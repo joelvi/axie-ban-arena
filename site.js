@@ -2,6 +2,32 @@
 (function () {
   const PAGE = /admin/.test(location.pathname) ? "admin" : /torneo/.test(location.pathname) ? "torneo" : "arena";
 
+  // Ventana modal reutilizable (reemplaza a confirm/alert del navegador)
+  window.modalBox = ({ icon = "❓", title = "", body = "", html = false, danger = false, buttons = [{ label: "Aceptar", kind: "gold", value: true }] }) => new Promise((resolve) => {
+    const ov = document.createElement("div");
+    ov.className = "overlay-modal mbox" + (danger ? " danger" : ""); ov.style.zIndex = 1000;
+    ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.innerHTML = '<div class="mbox-card"><div class="mbox-ico"></div><h3></h3><div class="mbox-body"></div><div class="mbox-btns"></div></div>';
+    ov.querySelector(".mbox-ico").textContent = icon;
+    ov.querySelector("h3").textContent = title;
+    const b = ov.querySelector(".mbox-body"); if (html) b.innerHTML = body; else b.textContent = body;
+    const done = (v) => { document.removeEventListener("keydown", onKey); ov.remove(); resolve(v); };
+    const onKey = (e) => { if (e.key === "Escape") done(false); };
+    document.addEventListener("keydown", onKey);
+    buttons.forEach((btn) => {
+      const el = document.createElement("button");
+      el.type = "button"; el.className = "action-pill " + (btn.kind || "gold"); el.textContent = btn.label;
+      el.onclick = () => (btn.keep ? btn.onClick && btn.onClick(el, done) : done(btn.value));
+      ov.querySelector(".mbox-btns").appendChild(el);
+    });
+    document.body.appendChild(ov);
+    ov.querySelector("button").focus();
+  });
+  window.confirmBox = (o) => window.modalBox({
+    icon: o.icon || "⚠️", title: o.title, body: o.body || "", html: !!o.html, danger: !!o.danger,
+    buttons: [{ label: o.cancelLabel || "Volver", kind: "dark", value: false }, { label: o.okLabel || "Confirmar", kind: o.danger ? "danger" : "gold", value: true }]
+  });
+
   window.authMsg = (e) => {
     const c = (e && e.code) || "";
     if (/configuration-not-found/.test(c)) return "Authentication no está iniciado: en Firebase abre Authentication, pulsa «Comenzar» y activa el método Anónimo.";
@@ -41,9 +67,9 @@
       ov.className = "overlay-modal"; ov.style.zIndex = 999;
       ov.innerHTML = `<div class="modal-card" style="max-width:440px;display:flex;flex-direction:column;gap:12px">
         <h3>👋 Bienvenido</h3>
-        <p>¿Cual es tu nick?</p>
+        <p>¿Cómo te llamas? Así el administrador sabe quién usa la página.</p>
         <input id="site-name" class="text-input" maxlength="20" autocomplete="nickname" aria-label="Tu nombre" />
-        <p style="opacity:.75;font-size:.85rem">Bienvenido al competitivo privado de Axie Classic , divertirse es mucho mejor con amigos :D.</p>
+        <p style="opacity:.75;font-size:.85rem">Para administrar el sitio se guardan tu nombre, tu país aproximado, tu zona horaria y cuánto tiempo usas la página. No se guarda tu dirección IP.</p>
         <button type="button" id="site-ok" class="action-pill gold">Entrar</button></div>`;
       document.body.appendChild(ov);
       const inp = ov.querySelector("#site-name"), go = () => {

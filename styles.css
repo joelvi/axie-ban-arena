@@ -159,3 +159,24 @@ textarea.text-input{resize:vertical}
 .menu-txt .paste-row{margin-top:12px}
 .menu-card .action-pill{text-align:center;text-decoration:none;white-space:nowrap;min-width:140px}
 @media (max-width:640px){.menu-card{grid-template-columns:auto 1fr;gap:14px;padding:16px}.menu-card .action-pill{grid-column:1/-1}.menu-ico{width:54px;height:54px;font-size:1.8rem}}
+
+/* Ventanas de confirmación */
+.mbox{align-items:center;justify-content:center;background:rgba(0,0,0,.8);backdrop-filter:blur(3px)}
+.mbox-card{width:min(460px,100%);background:#14231a;border:2px solid var(--line);border-radius:22px;padding:clamp(22px,5vw,32px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;box-shadow:0 24px 70px rgba(0,0,0,.65)}
+.mbox-ico{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:2.3rem;background:rgba(245,208,97,.16)}
+.mbox.danger .mbox-ico{background:rgba(220,38,38,.22)}
+.mbox.danger .mbox-card{border-color:#ef4444}
+.mbox-card h3{font-family:"Montserrat",sans-serif;font-size:clamp(1.25rem,4.5vw,1.6rem);line-height:1.25}
+.mbox-body{color:#e4efe8;font-size:1.03rem;line-height:1.55;max-width:40ch}
+.mbox-body code{display:block;margin-top:10px;font-size:1.3rem;letter-spacing:1px;background:rgba(0,0,0,.5);padding:12px;border-radius:12px;word-break:break-all}
+.mbox-btns{display:flex;gap:12px;width:100%;margin-top:6px}
+.mbox-btns .action-pill{flex:1;padding:14px 10px;font-size:1rem}
+.action-pill.danger{background:#dc2626;color:#fff}
+@media (max-width:480px){.mbox-btns{flex-direction:column-reverse}}
+
+/* Formulario dentro de una ventana */
+.mbox-form{display:flex;flex-direction:column;gap:8px;text-align:left;width:100%}
+.mbox-form label{font-size:.9rem;color:var(--gold);font-weight:600}
+.mbox-form .chk{display:flex;gap:8px;align-items:center;color:#fff;font-weight:500}
+.mbox-form .err{color:#fca5a5;min-height:1.3em;font-size:.92rem}
+.mbox-form .hint{color:#cfe0d5;font-size:.85rem}

@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 let initMsg = "Aún conectando con Firebase: espera unos segundos y vuelve a intentarlo. Si no se arregla, recarga la página.";
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let uid = ""; // se asigna al iniciar sesión (Firebase Auth)
+const ask = (o) => (window.confirmBox ? window.confirmBox(o) : Promise.resolve(window.confirm(o.title)));
 const parseIds = (raw) => raw.split(/[\s,;|]+/).map((t) => t.replace(/\D/g, "")).filter(Boolean).slice(0, 10);
 const thumbs = (ids) => (ids || []).map((id) => `<figure class="acard"><img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="Axie ${esc(id)}" loading="lazy" onerror="this.style.opacity=.3"><figcaption>#${esc(id)}</figcaption></figure>`).join("");
 const makeCode = (len) => Array.from({ length: len }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
@@ -47,7 +48,11 @@ function buildBracket(order, n) {
 let db, offset = 0, tid = null, tab = "players", playedAt = 0, formInit = false, playersLoaded = false, raf, saveTimer;
 let me = { admin: false, helper: false, slot: 0 };
 const T = { meta: null, players: {}, draw: null, bracket: null, presence: {} };
-const staff = () => me.admin || me.helper;
+let isOwner = false, lastList = null, autoBusy = false, lastAuto = "", lastCheck = 0;
+const closed = () => !!T.meta && T.meta.status === "cancelado";
+const staff = () => (me.admin || me.helper || isOwner) && !closed();
+const manager = () => (me.admin || isOwner) && !!T.meta && !closed() && T.meta.status !== "final";
+const rawName = (s) => (T.players[s] || {}).name || "Jugador " + s;
 const now = () => Date.now() + offset;
 const pn = (s) => (s ? esc((T.players[s] || {}).name || "Jugador " + s) : "Por definir");
 const readyCount = () => Object.values(T.players).filter((p) => p && p.ready).length;
@@ -59,13 +64,19 @@ function showErr(msg) { const e = $("t-error"); e.textContent = typeof msg === "
 function copyText(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(() => window.prompt("Copia manualmente:", t)); }
 
 // ---------- Inicio ----------
-function renderList(snap) {
-  const all = snap.val() || {}, ids = Object.keys(all).sort((a, b) => all[b].created - all[a].created);
-  const lbl = { progreso: "EN PROGRESO", registro: "Inscripciones abiertas", final: "Finalizado" };
-  $("t-list").innerHTML = ids.length ? ids.map((id) => {
-    const t = all[id];
-    return `<button type="button" class="t-item" data-t="${esc(id)}"><span class="dot ${esc(t.status)}"></span><span><strong>${esc(t.name)}</strong><br><small>Admin: ${esc(t.adminName)} · ${t.size} jugadores · ${lbl[t.status] || ""}</small></span></button>`;
-  }).join("") : '<p class="muted">Aún no hay torneos. Crea el primero.</p>';
+function renderList(snap) { lastList = snap.val() || {}; drawList(); }
+function drawList() {
+  const all = lastList || {}, ids = Object.keys(all).sort((a, b) => all[b].created - all[a].created);
+  const lbl = { progreso: "En progreso", registro: "Inscripciones abiertas", final: "Finalizado", cancelado: "Cancelado" };
+  const fmt = (ts) => (ts ? new Date(ts).toLocaleDateString("es", { day: "2-digit", month: "short", year: "numeric" }) : "");
+  const item = (id) => {
+    const t = all[id], active = t.status === "registro" || t.status === "progreso";
+    const extra = t.status === "final" && t.championName ? ` · 🏆 ${esc(t.championName)}` : "";
+    return `<div class="t-row"><button type="button" class="t-item" data-t="${esc(id)}"><span class="dot ${esc(t.status)}"></span><span><strong>${esc(t.name)}</strong><br><small>${lbl[t.status] || ""}${extra} · ${t.size} jugadores · Admin: ${esc(t.adminName)} · ${fmt(t.created)}</small></span></button>${isOwner && active ? `<button type="button" class="hud-btn danger" data-cancel="${esc(id)}">⛔ Cancelar</button>` : ""}</div>`;
+  };
+  const act = ids.filter((id) => all[id].status === "registro" || all[id].status === "progreso"), hist = ids.filter((id) => !act.includes(id));
+  $("t-list").innerHTML = (act.length ? act.map(item).join("") : '<p class="muted">No hay torneos activos. Crea uno nuevo más abajo.</p>') +
+    (hist.length ? `<details class="hist"><summary>📜 Historial (${hist.length})</summary>${hist.map(item).join("")}</details>` : "");
 }
 
 $("btn-create").addEventListener("click", async () => {
@@ -120,7 +131,7 @@ async function openTourney(id) {
   db.ref("tlist/" + id).on("value", (s) => { T.meta = s.val(); if (!T.meta) { showErr("Ese torneo no existe."); return; } render(); }, showErr);
   ["players", "draw", "bracket", "presence"].forEach((k) => db.ref(`${base()}/${k}`).on("value", (s) => {
     T[k] = s.val() || (k === "players" || k === "presence" ? {} : null);
-    if (k === "players") playersLoaded = true;
+    if (k === "players") { playersLoaded = true; recheck(); }
     render();
   }, showErr));
   await resolveAccess();
@@ -128,7 +139,7 @@ async function openTourney(id) {
     if (!s.val()) return;
     const p = db.ref(`${base()}/presence/${uid}`);
     p.onDisconnect().remove();
-    p.set({ n: me.slot ? (T.players[me.slot] || {}).name || "Jugador " + me.slot : me.admin || me.helper ? "Staff" : "Espectador", r: me.admin ? "admin" : me.helper ? "ayudante" : me.slot ? "jugador" : "espectador" });
+    p.set({ n: me.slot ? (T.players[me.slot] || {}).name || "Jugador " + me.slot : isOwner ? "Administrador supremo" : me.admin || me.helper ? "Staff" : "Espectador", r: isOwner ? "supremo" : me.admin ? "admin" : me.helper ? "ayudante" : me.slot ? "jugador" : "espectador" });
   });
   render();
 }
@@ -136,14 +147,16 @@ async function openTourney(id) {
 function render() {
   if (!T.meta) return;
   const m = T.meta, vac = m.size - Object.values(T.players).filter((p) => p && (p.joined || p.name)).length;
-  const lbl = { progreso: "🟢 TORNEO EN PROGRESO", registro: "🟡 Inscripciones abiertas", final: "🏁 Finalizado" }[m.status];
+  const lbl = { progreso: "🟢 TORNEO EN PROGRESO", registro: "🟡 Inscripciones abiertas", final: "🏁 Finalizado", cancelado: "⛔ Cancelado" }[m.status];
   $("t-title").textContent = m.name;
   $("t-sub").innerHTML = `<span class="chip">${lbl}</span><span class="chip">Administrador: <strong>${esc(m.adminName)}</strong></span><span class="chip">${m.size} jugadores</span><span class="chip">Vacantes: ${vac}</span>${m.champion ? `<span class="chip champ">🏆 Campeón: ${pn(m.champion)}</span>` : ""}`;
-  $("t-me").textContent = "Tú: " + ([me.admin && "Administrador", me.helper && "Ayudante", me.slot && "Jugador " + me.slot].filter(Boolean).join(" + ") || "Espectador");
+  $("t-me").textContent = "Tú: " + ([isOwner && "👑 Administrador supremo", me.admin && "Administrador", me.helper && "Ayudante", me.slot && "Jugador " + me.slot].filter(Boolean).join(" + ") || "Espectador");
   $("tab-admin").classList.toggle("hidden", !staff());
+  if (tab === "admin" && !staff()) tab = "players";
   renderForm(); renderPlayers(); renderDraw(); renderBracket(); renderAdmin();
   ["players", "draw", "bracket", "admin"].forEach((t) => $("p-" + t).classList.toggle("hidden", t !== tab));
   document.querySelectorAll(".t-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+  autoForfeit();
 }
 document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); } });
 
@@ -174,12 +187,12 @@ function renderForm() {
   $("f-prev").innerHTML = thumbs(ids); $("f-count").textContent = `${ids.length}/10 Axies`;
   saveTimer = setTimeout(() => db.ref(`${base()}/players/${me.slot}`).update({ ...readForm(), joined: true }), 500);
 }));
-$("btn-ready").addEventListener("click", () => {
+$("btn-ready").addEventListener("click", async () => {
   const d = readForm();
   if (!d.name || !/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet) || d.ids.length !== 10 || new Set(d.ids).size !== 10) {
     $("f-note").textContent = "Completa tu nombre, una dirección Ronin válida y 10 IDs distintos."; return;
   }
-  if (!window.confirm("Al confirmar, tus 10 Axies NO podrán modificarse. Si te equivocas, solo el administrador puede desbloquearlos. ¿Confirmar?")) return;
+  if (!(await ask({ icon: "🔒", title: "¿Confirmar tus 10 Axies?", body: "Después de confirmar no podrás modificarlos. Si te equivocas, solo el administrador puede desbloquearlos.", okLabel: "Sí, confirmar mis Axies" }))) return;
   db.ref(`${base()}/players/${me.slot}`).update({ ...d, joined: true, ready: true });
 });
 $("btn-alert").addEventListener("click", () => db.ref(`${base()}/players/${me.slot}/alert`).set(true));
@@ -250,26 +263,48 @@ document.addEventListener("click", async (e) => {
   if (e.target.id === "btn-replay") { playRace(now()); }
   const c = e.target.closest("[data-copy]"); if (c) copyText(c.dataset.copy);
   const ci = e.target.closest("[data-copyinput]"); if (ci) copyText($(ci.dataset.copyinput).value);
-  const u = e.target.closest("[data-unlock]"); if (u && staff()) db.ref(`${base()}/players/${u.dataset.unlock}`).update({ ready: false, alert: null });
+  const u = e.target.closest("[data-unlock]"); if (u && staff()) unlockPlayer(+u.dataset.unlock);
+  const cx = e.target.closest("[data-cancel]"); if (cx) cancelTournament(cx.dataset.cancel);
+  const rc = e.target.closest("[data-resetcode]"); if (rc) resetCode(+rc.dataset.resetcode);
+  const ffb = e.target.closest("[data-ff]"); if (ffb) setForfeit(+ffb.dataset.ff, true);
+  const uf = e.target.closest("[data-unff]"); if (uf) setForfeit(+uf.dataset.unff, false);
+  const ed = e.target.closest("[data-edit]"); if (ed) editPlayer(+ed.dataset.edit);
   const t = e.target.closest("[data-t]"); if (t) openTourney(t.dataset.t);
 });
 
 // ---------- Brackets ----------
-function addGame(id, side, delta) {
+// Cierra una serie: avanza al ganador, manda al perdedor a su destino y, si es la Gran Final, cierra el torneo
+function resolve(m, side, ff) {
+  const need = m.bo === 7 ? 4 : 3, win = m[side], lose = m[side === "a" ? "b" : "a"], key = side === "a" ? "wa" : "wb";
+  const up = { [`${m.id}/winner`]: win, [`${m.id}/${key}`]: Math.max(need, m[key] || 0), [`${m.winTo[0]}/${m.winTo[1]}`]: win };
+  if (ff) up[`${m.id}/ff`] = lose;
+  if (m.loseTo) up[`${m.loseTo[0]}/${m.loseTo[1]}`] = lose;
+  if (m.id === "GF") db.ref("tlist/" + tid).update({ status: "final", champion: win, championName: (T.players[win] || {}).name || "" });
+  return db.ref(`${base()}/bracket`).update(up);
+}
+async function addGame(id, side, delta) {
   const m = T.bracket[id];
   if (!staff() || m.winner || !m.a || !m.b) return;
   const key = side === "a" ? "wa" : "wb", w = (m[key] || 0) + delta, min = id === "GF" && side === "a" ? 1 : 0;
   if (w < min) return;
-  const up = { [`${id}/${key}`]: w };
   if (w >= (m.bo === 7 ? 4 : 3)) {
-    const win = m[side], lose = m[side === "a" ? "b" : "a"];
-    if (!window.confirm(`¿Confirmar que ${pn(win)} gana la serie?`)) return;
-    up[`${id}/winner`] = win;
-    up[`${m.winTo[0]}/${m.winTo[1]}`] = win;
-    if (m.loseTo) up[`${m.loseTo[0]}/${m.loseTo[1]}`] = lose;
-    if (id === "GF") db.ref("tlist/" + tid).update({ status: "final", champion: win });
+    const ok = await ask({ icon: "🏆", title: `¿${rawName(m[side])} gana la serie?`, body: "Avanzará de ronda y el perdedor pasará a su destino. Revisa el marcador antes de confirmar.", okLabel: "Sí, confirmar resultado" });
+    if (ok) resolve(m, side, false);
+    return;
   }
-  db.ref(`${base()}/bracket`).update(up);
+  db.ref(`${base()}/bracket/${id}`).update({ [key]: w });
+}
+// Forfeit automático: si un jugador está eliminado por forfeit, su rival avanza solo
+async function autoForfeit() {
+  if (autoBusy || !staff() || !T.bracket || !T.meta || T.meta.status !== "progreso" || !drawDone()) return;
+  const ff = (s) => !!(s && T.players[s] && T.players[s].ff);
+  const m = Object.values(T.bracket).find((x) => !x.winner && x.a && x.b && ff(x.a) !== ff(x.b));
+  if (!m) return;
+  const side = ff(m.a) ? "b" : "a", key = `${m.id}:${side}`;
+  if (key === lastAuto) return;
+  lastAuto = key; setTimeout(() => { if (lastAuto === key) lastAuto = ""; }, 5000);
+  autoBusy = true;
+  try { await resolve(m, side, true); } finally { autoBusy = false; }
 }
 // J1/J2 salen de la carrera: quien llegó antes (menor puesto) es Jugador 1
 let rankMemo = { k: "", v: [] };
@@ -292,9 +327,9 @@ function openRoom(id) {
 function matchCard(m, num) {
   const row = (s, w, side) => {
     const won = m.winner && m.winner === s, lost = m.winner && m.winner !== s;
-    return `<div class="mrow ${won ? "win" : ""} ${lost ? "lose" : ""}"><i class="seed">${s ? rankOf(s) : "·"}</i><span class="nm">${pn(s)}</span>${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}<b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
+    return `<div class="mrow ${won ? "win" : ""} ${lost ? "lose" : ""}"><i class="seed">${s ? rankOf(s) : "·"}</i><span class="nm">${pn(s)}</span>${m.ff && m.ff === s ? '<small class="jtag ff">FF</small>' : ""}${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}<b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
   };
-  const play = m.a && m.b && !m.winner && (staff() || me.slot === m.a || me.slot === m.b);
+  const play = m.a && m.b && !m.winner && !closed() && (staff() || me.slot === m.a || me.slot === m.b);
   const started = m.id === "GF" ? m.wa > 1 || m.wb : m.wa || m.wb;
   return `<div class="mcard">${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">⚔️ Baneos</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}</div></div>`;
 }
@@ -331,14 +366,95 @@ $("bracket").addEventListener("click", (e) => {
 });
 
 // ---------- Admin ----------
+async function unlockPlayer(i) {
+  const ok = await ask({ icon: "🔓", title: `¿Desbloquear los Axies de ${rawName(i)}?`, body: "Podrá corregir su inscripción y tendrá que volver a pulsar Listo. Úsalo solo si avisó de un error.", okLabel: "Sí, desbloquear" });
+  if (ok) db.ref(`${base()}/players/${i}`).update({ ready: false, alert: null });
+}
+async function cancelTournament(id) {
+  const t = (await db.ref("tlist/" + id).once("value")).val();
+  if (!t || t.status === "cancelado" || t.status === "final") return;
+  const ok = await ask({ icon: "⛔", title: "¿Cancelar este torneo?", body: `«${t.name}» se cerrará para todos y quedará en el historial como cancelado. No se puede reabrir.`, okLabel: "Sí, cancelar torneo", cancelLabel: "No, volver", danger: true });
+  if (!ok) return;
+  await db.ref("tlist/" + id).update({ status: "cancelado", cancelledAt: firebase.database.ServerValue.TIMESTAMP, cancelledBy: isOwner ? "Administrador supremo" : t.adminName });
+}
+// Expulsar: el código anterior deja de funcionar y se crea uno nuevo para otra persona
+async function resetCode(slot) {
+  if (!staff() || T.meta.status !== "registro") return;
+  const p = T.players[slot] || {};
+  const ok = await ask({ icon: "🔁", title: `¿Reiniciar el código del puesto ${slot}?`, body: (p.name ? `«${p.name}» perderá el acceso y se borrarán sus datos (nombre, wallet y Axies). ` : "") + "El código anterior dejará de funcionar y recibirás uno nuevo para dárselo a otra persona.", okLabel: "Sí, reiniciar código", danger: true });
+  if (!ok) return;
+  const codes = (await db.ref(base() + "/codes").once("value")).val() || {}, up = {};
+  Object.entries(codes).forEach(([h, c]) => { if (c.role === "player" && c.slot === slot) up["codes/" + h] = null; });
+  const secret = makeCode(6);
+  up["codes/" + (await sha(`${tid}:${secret}`))] = { role: "player", slot };
+  up["players/" + slot] = null;
+  await db.ref(base()).update(up);
+  const full = `${tid}-${secret}`, roles = JSON.parse(localStorage["axieRoles_" + tid] || "[]"), label = `Jugador ${slot}`, idx = roles.findIndex((r) => r.label === label);
+  if (idx >= 0) roles[idx] = { label, code: full }; else roles.push({ label, code: full });
+  localStorage["axieRoles_" + tid] = JSON.stringify(roles);
+  await window.modalBox({ icon: "🔑", title: "Código nuevo listo", html: true, body: `Entrega este código a la nueva persona para el puesto ${slot}.<code>${esc(full)}</code>`, buttons: [{ label: "Copiar código", kind: "gold", keep: true, onClick: (b) => { copyText(full); b.textContent = "✅ Copiado"; } }, { label: "Listo", kind: "dark", value: true }] });
+  render();
+}
+async function setForfeit(slot, on) {
+  if (!staff()) return;
+  if (on && !(await ask({ icon: "🏳️", title: `¿Eliminar a ${rawName(slot)} por forfeit?`, body: "Pierde por incomparecencia todas sus partidas pendientes y sus rivales avanzan solos. Las series ya resueltas no cambian.", okLabel: "Sí, eliminar por forfeit", danger: true }))) return;
+  db.ref(`${base()}/players/${slot}/ff`).set(on ? true : null);
+}
+// Si el administrador cambió mi código, pierdo el acceso sin tener que recargar
+function recheck() {
+  if (!me.slot || Date.now() - lastCheck < 15000) return;
+  lastCheck = Date.now();
+  resolveAccess().then(render);
+}
+
+// ---------- El administrador inscribe por un jugador ----------
+async function editPlayer(slot) {
+  if (!staff() || T.meta.status !== "registro") return;
+  const p = T.players[slot] || {}, hasIds = !!(p.ids && p.ids.length === 10), fresh = !(p.joined || p.name || (p.ids && p.ids.length));
+  let busy = false;
+  const save = async (done, goNext) => {
+    if (busy) return;
+    const err = (t) => ($("ed-err").textContent = t), d = { name: $("ed-name").value.trim().slice(0, 10), wallet: $("ed-wallet").value.trim(), ids: parseIds($("ed-ids").value) };
+    if (!d.name) return err("Escribe el nombre (máx. 10 letras).");
+    if (!/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet)) return err("La dirección Ronin no es válida.");
+    const keep = !d.ids.length && hasIds;
+    if (!keep && (d.ids.length !== 10 || new Set(d.ids).size !== 10)) return err("Se necesitan 10 IDs distintos.");
+    const up = { name: d.name, wallet: d.wallet, joined: true, ready: $("ed-ready").checked, alert: null };
+    if (!keep) up.ids = d.ids;
+    busy = true;
+    try { await db.ref(`${base()}/players/${slot}`).update(up); done(goNext ? "next" : true); } catch (e) { busy = false; err("No se pudo guardar: " + e.message); }
+  };
+  const buttons = [{ label: "Cancelar", kind: "dark", value: false }, { label: "Guardar", kind: slot < T.meta.size ? "dark" : "gold", keep: true, onClick: (el, done) => save(done, false) }];
+  if (slot < T.meta.size) buttons.push({ label: "Guardar y siguiente ›", kind: "gold", keep: true, onClick: (el, done) => save(done, true) });
+  const pr = window.modalBox({
+    icon: "✏️", title: `Registrar datos · puesto ${slot}`, html: true,
+    body: `<div class="mbox-form"><label for="ed-name">Nombre (máx. 10 letras)</label><input id="ed-name" class="text-input" maxlength="10"><label for="ed-wallet">Dirección Ronin</label><input id="ed-wallet" class="text-input" placeholder="ronin:0x…"><label for="ed-ids">Los 10 Axies (IDs)</label><textarea id="ed-ids" class="text-input" rows="3"></textarea>${hasIds ? '<span class="hint">Ya hay Axies guardados y no se muestran. Si lo dejas vacío se conservan; si escribes 10 IDs, los reemplazas.</span>' : ""}<label class="chk"><input type="checkbox" id="ed-ready"> Marcar como listo (confirmar sus Axies)</label><div class="err" id="ed-err"></div></div>`,
+    buttons
+  });
+  $("ed-name").value = p.name || ""; $("ed-wallet").value = p.wallet || ""; $("ed-ready").checked = fresh ? true : !!p.ready;
+  if ((await pr) === "next") editPlayer(slot + 1);
+}
+
 function renderAdmin() {
   if (!staff()) return;
-  const roles = JSON.parse(localStorage["axieRoles_" + tid] || "[]");
-  $("codes-box").innerHTML = roles.length
-    ? "<h3>Códigos de acceso</h3><p class='muted'>Entrega cada código a una persona. Estos códigos solo se guardan en el dispositivo donde creaste el torneo: cópialos ahora.</p>" +
+  const m = T.meta, n = m.size, roles = JSON.parse(localStorage["axieRoles_" + tid] || "[]");
+  let h = isOwner ? '<div class="t-card sup"><h3>👑 Administrador supremo</h3><p>Puedes cancelar cualquier torneo, reiniciar cualquier código y gestionar a todos los participantes.</p></div>' : "";
+  h += '<div class="t-card"><h3>👥 Participantes</h3><p class="muted">Reiniciar el código expulsa al participante y libera su puesto (solo durante las inscripciones). Después del sorteo, usa el forfeit. «Registrar datos» te deja llenar la inscripción por un jugador que no puede hacerlo.</p><div class="mng">';
+  for (let i = 1; i <= n; i++) {
+    const p = T.players[i], on = p && (p.joined || p.name), st = p && p.ff ? "Forfeit" : !on ? "Vacante" : p.ready ? "Listo" : "Preparando…";
+    h += `<div class="mng-row"><div><strong>${p && p.name ? esc(p.name) : "Puesto " + i}</strong><small>Puesto ${i} · ${st}</small></div><div class="mng-btns">`;
+    if (m.status === "registro") h += `<button type="button" class="hud-btn" data-edit="${i}">✏️ Registrar datos</button><button type="button" class="hud-btn" data-resetcode="${i}">🔁 Reiniciar código</button>`;
+    if (m.status === "progreso") h += p && p.ff ? `<button type="button" class="hud-btn" data-unff="${i}">↩ Perdonar</button>` : `<button type="button" class="hud-btn danger" data-ff="${i}">🏳️ Forfeit</button>`;
+    h += "</div></div>";
+  }
+  h += "</div></div>";
+  h += '<div class="t-card"><h3>🔑 Códigos de acceso</h3>' + (roles.length
+    ? "<p class='muted'>Entrega cada código a una persona. Se guardan solo en el dispositivo donde creaste el torneo: cópialos ahora.</p>" +
       roles.map((r) => `<div class="code-row"><strong>${esc(r.label)}</strong><code>${esc(r.code)}</code><button type="button" class="mini-btn" data-copy="${esc(r.code)}">Copiar</button></div>`).join("") +
       `<button type="button" class="hud-btn" data-copy="${esc(roles.map((r) => r.label + ": " + r.code).join("\n"))}">Copiar todos</button>`
-    : "<p>Los códigos solo se muestran en el dispositivo donde se creó el torneo.</p>";
+    : "<p class='muted'>Los códigos solo se muestran en el dispositivo donde se creó el torneo. Desde aquí puedes reiniciar el de cualquier puesto para generar uno nuevo.</p>") + "</div>";
+  if (manager()) h += `<div class="t-card zone"><h3>⛔ Zona de peligro</h3><p>Cancelar cierra el torneo para todos. Quedará en el historial y no se puede reabrir.</p><button type="button" class="action-pill danger" data-cancel="${esc(tid)}">Cancelar torneo</button></div>`;
+  $("codes-box").innerHTML = h;
 }
 
 // ---------- Inicio ----------
@@ -346,6 +462,8 @@ function renderAdmin() {
   uid = user.uid;
   db = firebase.database();
   $("t-error").classList.add("hidden");
+  // Administrador supremo: solo el dueño autorizado en las reglas puede leer la lista de visitantes
+  db.ref("visitors").limitToFirst(1).once("value").then(() => { isOwner = true; drawList(); render(); }).catch(() => {});
   db.ref(".info/serverTimeOffset").on("value", (s) => (offset = s.val() || 0));
   db.ref("tlist").on("value", renderList, showErr);
   const saved = new URLSearchParams(location.search).get("t") || localStorage.axieTid;
