@@ -313,4 +313,4 @@ function renderAdmin() {
   db.ref("tlist").on("value", renderList, showErr);
   const saved = new URLSearchParams(location.search).get("t") || localStorage.axieTid;
   if (saved) openTourney(saved.toUpperCase());
-}).catch((e) => showErr(authMsg(e)));
+}).catch((e) => showErr(window.authMsg ? authMsg(e) : "Faltan archivos en GitHub: sube site.js, torneo.css y las versiones nuevas de torneo.html y torneo.js (todos en la raíz) y recarga con Ctrl+Shift+R."));

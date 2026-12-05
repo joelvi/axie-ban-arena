@@ -489,7 +489,7 @@ if (localStorage.axieName) $("lobby-name").value = localStorage.axieName;
   if (saved) joinRoom(saved);
 }).catch((e) => {
   const err = $("lobby-error");
-  err.textContent = authMsg(e) + " El modo local sigue disponible.";
+  err.textContent = (window.authMsg ? authMsg(e) : "Faltan archivos en GitHub: sube site.js y las versiones nuevas de index.html y app.js.") + " El modo local sigue disponible.";
   err.classList.remove("hidden");
   $("btn-create-room").disabled = $("btn-join-room").disabled = true;
 });
