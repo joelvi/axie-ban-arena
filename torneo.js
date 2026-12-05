@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+let initMsg = "Aún conectando con Firebase: espera unos segundos y vuelve a intentarlo. Si no se arregla, recarga la página.";
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let uid = ""; // se asigna al iniciar sesión (Firebase Auth)
 const parseIds = (raw) => raw.split(/[\s,;|]+/).map((t) => t.replace(/\D/g, "")).filter(Boolean).slice(0, 10);
@@ -68,6 +69,7 @@ function renderList(snap) {
 }
 
 $("btn-create").addEventListener("click", async () => {
+  if (!db) return showErr(initMsg);
   const adminName = $("c-admin").value.trim(), name = $("c-name").value.trim(), size = +$("c-size").value;
   if (!adminName || !name) return showErr("Escribe tu nombre y el nombre del torneo.");
   const id = makeCode(5);
@@ -86,6 +88,7 @@ $("btn-create").addEventListener("click", async () => {
 });
 
 async function enterWithCode(raw) {
+  if (!db) return showErr(initMsg);
   const [id, ...r] = raw.trim().toUpperCase().split("-"), sec = r.join("-");
   if (!id || !sec) return showErr("Formato del código: SALA-CODIGO");
   const snap = await db.ref(`tourn/${id}/codes/${await sha(`${id}:${sec}`)}`).once("value");
@@ -309,8 +312,12 @@ function renderAdmin() {
 (window.authReady || Promise.reject(new Error("config"))).then((user) => {
   uid = user.uid;
   db = firebase.database();
+  $("t-error").classList.add("hidden");
   db.ref(".info/serverTimeOffset").on("value", (s) => (offset = s.val() || 0));
   db.ref("tlist").on("value", renderList, showErr);
   const saved = new URLSearchParams(location.search).get("t") || localStorage.axieTid;
   if (saved) openTourney(saved.toUpperCase());
-}).catch((e) => showErr(window.authMsg ? authMsg(e) : "Faltan archivos en GitHub: sube site.js, torneo.css y las versiones nuevas de torneo.html y torneo.js (todos en la raíz) y recarga con Ctrl+Shift+R."));
+}).catch((e) => {
+  initMsg = window.authMsg ? authMsg(e) : "Faltan archivos en GitHub: sube site.js y las versiones nuevas de torneo.html y torneo.js (todos en la raíz) y recarga con Ctrl+Shift+R.";
+  showErr(initMsg);
+});
