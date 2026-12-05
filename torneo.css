@@ -77,3 +77,34 @@ select.text-input{appearance:auto}
 .code-row code{background:rgba(0,0,0,.45);padding:5px 9px;border-radius:6px}
 
 @media (max-width:600px){.lane{grid-template-columns:70px 1fr}.bcol{min-width:210px}.pcard header small{margin-left:0;width:100%}}
+
+/* Carrera con Axies */
+.lane{grid-template-columns:100px 1fr}
+.track{height:62px}
+.racer{position:absolute;bottom:2px;width:56px;height:56px;object-fit:contain;transform:scaleX(-1);transition:left .12s linear;animation:hop .55s ease-in-out infinite;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.racer.emo{width:auto;height:auto;font-size:1.8rem;animation:none}
+.racer.mini{position:static;width:34px;height:34px;animation:none;vertical-align:middle}
+@keyframes hop{0%,100%{transform:scaleX(-1) translateY(0)}50%{transform:scaleX(-1) translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.racer{animation:none}}
+.order span{display:inline-flex;align-items:center;gap:6px}
+
+/* Brackets en árbol: Winners arriba con la Gran Final a la derecha, Losers debajo */
+.bscroll{padding:6px 2px 14px}
+.bround{display:flex;gap:28px;align-items:stretch;width:max-content}
+.bcol2{display:flex;flex-direction:column;width:232px;flex:none}
+.bcol2>h4{min-height:42px;margin-bottom:4px;font-size:.92rem;color:#fff;background:rgba(255,255,255,.1);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;justify-content:center}
+.bcol2>h4 small{font-weight:400;font-size:.78rem;color:#cfe0d5}
+.mslots{flex:1;display:flex;flex-direction:column}
+.mslot{position:relative;flex:1;display:flex;align-items:center;padding:7px 0;min-height:132px}
+.mslot .mcard{width:100%;position:relative}
+.mslot.top::after,.mslot.bot::after,.mslot.one::after{content:"";position:absolute;right:-14px;width:14px;top:50%;border-top:2px solid #86b096}
+.mslot.top::before{content:"";position:absolute;right:-14px;top:50%;bottom:0;border-right:2px solid #86b096}
+.mslot.bot::before{content:"";position:absolute;right:-14px;top:0;bottom:50%;border-right:2px solid #86b096}
+.mslot.in .mcard::before{content:"";position:absolute;left:-14px;width:14px;top:50%;border-top:2px solid #86b096}
+.mrow{gap:6px;padding:5px 6px}
+.mrow.lose{opacity:.55}
+.mrow .seed{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;background:rgba(255,255,255,.18);font-style:normal;font-size:.75rem;font-weight:700}
+.mrow .nm{font-size:.95rem}
+.mrow b{min-width:24px;height:24px;display:grid;place-items:center;border-radius:6px;background:rgba(255,255,255,.18)}
+.mrow.win b{background:var(--gold);color:var(--ink)}
+.mno{font-weight:800;color:var(--gold)}

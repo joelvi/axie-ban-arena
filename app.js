@@ -120,6 +120,7 @@ function renderGrids() {
 
 function phaseInfo() {
   const p = state.phase, n = nameOf;
+  if (p === "LOBBY") return ["Elige cómo quieres jugar para empezar", "INICIO", "Elige un modo"];
   if (p === "COIN_CALL") return [`${n(state.coinCaller)} elige Cara o Cruz`, "MONEDA", "Sorteo inicial"];
   if (p === "COIN_FLIP") return ["Lanzando la moneda…", "MONEDA", "Girando"];
   if (p === "COIN_DECIDE") return [`¡${n(state.coinWinner)} ganó la moneda! Decide quién tiene el último baneo`, "ORDEN", "Elige ventaja"];

@@ -204,19 +204,23 @@ function renderPlayers() {
 }
 
 // ---------- Sorteo: carrera de botes ----------
+const firstId = (s) => ((T.players[s] || {}).ids || [])[0];
+const racer = (s, cls = "") => firstId(s)
+  ? `<img class="racer ${cls}" src="https://axiecdn.axieinfinity.com/axies/${esc(firstId(s))}/axie/axie-full-transparent.png" alt="" onerror="this.style.opacity=.3">`
+  : '<span class="racer emo">🛶</span>';
 function raceResult(d) {
   const { order } = simulate(d.seed, T.meta.size, d.duration);
-  $("race-res").innerHTML = '<h3 class="bsec">Orden de llegada</h3><div class="order">' + order.map((s, i) => `<span>${i + 1}° ${pn(s)}</span>`).join("") + "</div>";
+  $("race-res").innerHTML = '<h3 class="bsec">Orden de llegada</h3><div class="order">' + order.map((s, i) => `<span>${i + 1}° ${racer(s, "mini")} ${pn(s)}</span>`).join("") + "</div>";
 }
 function playRace(startAt) {
   cancelAnimationFrame(raf);
   const d = T.draw, n = T.meta.size, { hist, max } = simulate(d.seed, n, d.duration);
-  $("race").innerHTML = Array.from({ length: n }, (_, i) => `<div class="lane"><span class="lname">${pn(i + 1)}</span><div class="track"><span class="boat">🛶</span></div></div>`).join("");
+  $("race").innerHTML = Array.from({ length: n }, (_, i) => `<div class="lane"><span class="lname">${pn(i + 1)}</span><div class="track">${racer(i + 1)}</div></div>`).join("");
   $("race-res").innerHTML = "";
-  const boats = $("race").querySelectorAll(".boat");
+  const boats = $("race").querySelectorAll(".racer");
   const tick = () => {
     const el = Math.max(0, Math.min((now() - startAt) / 1000, d.duration)), k = Math.floor(el * 10);
-    boats.forEach((b, i) => (b.style.left = `calc(${(hist[i][k] / max) * 100}% - ${(hist[i][k] / max) * 32}px)`));
+    boats.forEach((b, i) => (b.style.left = `calc(${(hist[i][k] / max) * 100}% - ${(hist[i][k] / max) * 60}px)`));
     if (el < d.duration) raf = requestAnimationFrame(tick); else raceResult(d);
   };
   tick();
@@ -229,7 +233,7 @@ function renderDraw() {
       : staff() ? `<p>Todos listos. Sortea los enfrentamientos con una carrera de botes.</p><label class="field-label" for="race-dur">Duración</label><select id="race-dur" class="text-input"><option value="10">10 segundos</option><option value="15">15 segundos</option><option value="20">20 segundos</option></select><button type="button" id="btn-draw" class="action-pill gold">🎲 Iniciar sorteo</button>`
       : "<p>Todos están listos. Esperando a que el administrador inicie el sorteo…</p>";
   } else if (d) h = '<button type="button" id="btn-replay" class="action-pill dark">🔁 Ver repetición del sorteo</button>';
-  $("draw-ctl").innerHTML = h;
+  $("draw-ctl").innerHTML = '<p class="muted">Cada participante corre con el <strong>primer Axie de su lista</strong>. El orden de llegada decide los enfrentamientos, y quien llegue antes será Jugador 1 en los baneos.</p>' + h;
   if ($("race-dur")) $("race-dur").value = keep;
   if (d && d.at && d.at !== playedAt) {
     playedAt = d.at;
@@ -285,27 +289,41 @@ function openRoom(id) {
   } else localStorage.removeItem("axiePrefill");
   window.open("index.html?sala=" + (tid + id).replace(/[^A-Za-z0-9]/g, "").toUpperCase() + q, "_blank");
 }
-function matchCard(m) {
-  const row = (s, w, side) => `<div class="mrow ${m.winner && m.winner === s ? "win" : ""}"><span>${pn(s)}${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}</span><b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
+function matchCard(m, num) {
+  const row = (s, w, side) => {
+    const won = m.winner && m.winner === s, lost = m.winner && m.winner !== s;
+    return `<div class="mrow ${won ? "win" : ""} ${lost ? "lose" : ""}"><i class="seed">${s ? rankOf(s) : "·"}</i><span class="nm">${pn(s)}</span>${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}<b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
+  };
   const play = m.a && m.b && !m.winner && (staff() || me.slot === m.a || me.slot === m.b);
-  return `<div class="mcard">${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span>Mejor de ${m.bo}</span>${m.id === "GF" ? "<span>+1 ventaja al invicto</span>" : ""}${play ? `<button type="button" data-room="${m.id}">⚔️ Sala de baneos</button>` : ""}${staff() && !m.winner && (m.wa || m.wb) ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}</div></div>`;
+  const started = m.id === "GF" ? m.wa > 1 || m.wb : m.wa || m.wb;
+  return `<div class="mcard">${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">⚔️ Baneos</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}</div></div>`;
 }
 function renderBracket() {
   const B = T.bracket, n = T.meta.size;
   if (!B) { $("bracket").innerHTML = '<div class="t-card"><p>Aún no hay brackets: se crean al hacer el sorteo.</p></div>'; return; }
   if (!drawDone()) { $("bracket").innerHTML = '<div class="t-card"><p>🎲 Sorteo en curso… los brackets aparecerán al terminar la carrera.</p></div>'; return; }
-  const k = Math.log2(n), list = Object.values(B), sorted = (f) => list.filter(f).sort((a, b) => +a.id.split("-")[1] - +b.id.split("-")[1]);
-  const col = (t, ms) => `<div class="bcol"><h4>${t}</h4>${ms.map(matchCard).join("")}</div>`;
+  const k = Math.log2(n), list = Object.values(B);
+  const get = (br, r) => list.filter((m) => m.br === br && m.round === r).sort((a, b) => +a.id.split("-")[1] - +b.id.split("-")[1]);
+  const nums = {}; let c = 0;
+  for (let r = 1; r <= k; r++) get("W", r).forEach((m) => (nums[m.id] = ++c));
+  for (let r = 1; r <= 2 * (k - 1); r++) get("L", r).forEach((m) => (nums[m.id] = ++c));
+  nums.GF = ++c;
+  // Árbol: cada partida queda centrada entre las dos que la alimentan; las líneas las dibuja el CSS
+  const col = (title, ms, nextCount, hasIn) => `<div class="bcol2"><h4>${title}</h4><div class="mslots">${ms.map((m, i) => `<div class="mslot ${nextCount === 0 ? "" : nextCount === ms.length ? "one" : i % 2 ? "bot" : "top"}${hasIn ? " in" : ""}">${matchCard(m, nums[m.id])}</div>`).join("")}</div></div>`;
   const elim = new Set(), lb = new Set();
   list.forEach((m) => { if (m.winner) (m.br === "W" ? lb : elim).add(m.winner === m.a ? m.b : m.a); });
   const chips = (set, cls) => [...set].filter((s) => cls === "out" || !elim.has(s)).map((s) => `<span class="chip ${cls}">${pn(s)}</span>`).join("") || "—";
   let h = `<div class="t-card"><div class="chips"><b>En Losers:</b> ${chips(lb, "lb")}</div><div class="chips"><b>Eliminados:</b> ${chips(elim, "out")}</div>${T.meta.champion ? `<div class="chips"><span class="chip champ">🏆 Campeón: ${pn(T.meta.champion)}</span></div>` : ""}</div>`;
-  h += '<h3 class="bsec">Winners Bracket</h3><div class="bscroll">';
-  for (let r = 1; r <= k; r++) h += col(r === k ? "Final de Winners" : "Ronda " + r, sorted((m) => m.br === "W" && m.round === r));
-  h += '</div><h3 class="bsec">Losers Bracket</h3><div class="bscroll">';
-  for (let r = 1; r <= 2 * (k - 1); r++) h += col(r === 2 * (k - 1) ? "Final de Losers" : "Ronda " + r, sorted((m) => m.br === "L" && m.round === r));
-  h += '</div><h3 class="bsec">Gran Final (mejor de 7)</h3><div class="bscroll">' + col("Final", [B.GF]) + "</div>";
-  $("bracket").innerHTML = h;
+  h += '<p class="muted">Desliza hacia los lados para ver todas las rondas. El número gris es el puesto en la carrera; J1 y J2 indican quién es Jugador 1 o 2 en los baneos.</p>';
+  h += '<h3 class="bsec">Winners Bracket</h3><div class="bscroll"><div class="bround">';
+  for (let r = 1; r <= k; r++) h += col(r === k ? "Final de Winners" : r === k - 1 ? "Semifinales" : "Ronda " + r, get("W", r), r < k ? get("W", r + 1).length : 1, r > 1);
+  h += col("Gran Final<small>mejor de 7</small>", [B.GF], 0, true) + "</div></div>";
+  h += '<h3 class="bsec">Losers Bracket</h3><div class="bscroll"><div class="bround">';
+  for (let r = 1; r <= 2 * (k - 1); r++) {
+    const last = r === 2 * (k - 1), sub = last ? "el ganador pasa a la Gran Final" : r === 1 ? "caen de Winners R1" : r % 2 === 0 ? `+ caen de Winners R${r / 2 + 1}` : "solo ganadores de Losers";
+    h += col(`${last ? "Final de Losers" : "Losers R" + r}<small>${sub}</small>`, get("L", r), last ? 0 : get("L", r + 1).length, r > 1);
+  }
+  $("bracket").innerHTML = h + "</div></div>";
 }
 $("bracket").addEventListener("click", (e) => {
   const g = e.target.closest("[data-g]"); if (g) { const [id, side, d] = g.dataset.g.split("|"); addGame(id, side, +d); }

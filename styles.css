@@ -145,3 +145,17 @@ textarea.text-input{resize:vertical}
 #summary-modal .summary-col{background:rgba(14,28,20,.92);border:1px solid var(--line);border-radius:18px;padding:clamp(12px,3vw,22px);gap:14px}
 #summary-modal .summary-col h4{font-family:"Montserrat",sans-serif;font-size:clamp(1.2rem,4vw,1.8rem)}
 #summary-modal .summary-col h4 small{display:block;font-family:"Fredoka",sans-serif;font-weight:500;font-size:.62em;color:#bbf7d0;margin-top:2px}
+
+/* Menú de inicio */
+#lobby .modal-card{width:min(860px,100%);max-height:94vh;overflow:auto}
+.menu{display:flex;flex-direction:column;gap:18px}
+.menu-name{display:flex;flex-direction:column;gap:6px}
+.menu-name .field-label span{opacity:.7}
+.menu-card{display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center;padding:20px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:18px;transition:border-color .15s,background .15s}
+.menu-card:hover{border-color:var(--gold);background:rgba(255,255,255,.08)}
+.menu-ico{font-size:2.2rem;width:68px;height:68px;display:grid;place-items:center;border-radius:18px;background:rgba(245,208,97,.15)}
+.menu-txt h4{font-family:"Montserrat",sans-serif;font-size:1.2rem;margin-bottom:6px}
+.menu-txt p{color:#d6e4db;font-size:.98rem;line-height:1.5;max-width:52ch}
+.menu-txt .paste-row{margin-top:12px}
+.menu-card .action-pill{text-align:center;text-decoration:none;white-space:nowrap;min-width:140px}
+@media (max-width:640px){.menu-card{grid-template-columns:auto 1fr;gap:14px;padding:16px}.menu-card .action-pill{grid-column:1/-1}.menu-ico{width:54px;height:54px;font-size:1.8rem}}
