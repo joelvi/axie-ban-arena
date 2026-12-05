@@ -3,7 +3,7 @@ let initMsg = "Aún conectando con Firebase: espera unos segundos y vuelve a int
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let uid = ""; // se asigna al iniciar sesión (Firebase Auth)
 const parseIds = (raw) => raw.split(/[\s,;|]+/).map((t) => t.replace(/\D/g, "")).filter(Boolean).slice(0, 10);
-const thumbs = (ids) => (ids || []).map((id) => `<img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="Axie ${esc(id)}" loading="lazy" onerror="this.style.opacity=.3">`).join("");
+const thumbs = (ids) => (ids || []).map((id) => `<figure class="acard"><img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="Axie ${esc(id)}" loading="lazy" onerror="this.style.opacity=.3"><figcaption>#${esc(id)}</figcaption></figure>`).join("");
 const makeCode = (len) => Array.from({ length: len }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
 async function sha(s) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -138,7 +138,7 @@ function render() {
   const m = T.meta, vac = m.size - Object.values(T.players).filter((p) => p && (p.joined || p.name)).length;
   const lbl = { progreso: "🟢 TORNEO EN PROGRESO", registro: "🟡 Inscripciones abiertas", final: "🏁 Finalizado" }[m.status];
   $("t-title").textContent = m.name;
-  $("t-sub").innerHTML = `${lbl}${m.champion ? " · Campeón: <strong>" + pn(m.champion) + "</strong>" : ""} · Administrador: <strong>${esc(m.adminName)}</strong> · ${m.size} jugadores · Vacantes: ${vac}`;
+  $("t-sub").innerHTML = `<span class="chip">${lbl}</span><span class="chip">Administrador: <strong>${esc(m.adminName)}</strong></span><span class="chip">${m.size} jugadores</span><span class="chip">Vacantes: ${vac}</span>${m.champion ? `<span class="chip champ">🏆 Campeón: ${pn(m.champion)}</span>` : ""}`;
   $("t-me").textContent = "Tú: " + ([me.admin && "Administrador", me.helper && "Ayudante", me.slot && "Jugador " + me.slot].filter(Boolean).join(" + ") || "Espectador");
   $("tab-admin").classList.toggle("hidden", !staff());
   renderForm(); renderPlayers(); renderDraw(); renderBracket(); renderAdmin();
@@ -186,12 +186,14 @@ $("btn-alert").addEventListener("click", () => db.ref(`${base()}/players/${me.sl
 
 function renderPlayers() {
   const n = T.meta.size, all = allReady();
-  let h = "";
+  let h = '<nav class="pnav" aria-label="Ir a un jugador">';
+  for (let i = 1; i <= n; i++) { const p = T.players[i]; h += `<a href="#pl-${i}" class="${p && p.ready ? "ok" : ""}">${p && p.name ? esc(p.name) : "#" + i}</a>`; }
+  h += "</nav>";
   for (let i = 1; i <= n; i++) {
     const p = T.players[i], st = !p || !(p.joined || p.name) ? "vac" : p.ready ? "ok" : "wip", own = i === me.slot;
-    h += `<article class="pcard ${st}${own ? " mine" : ""}"><header><span class="light"></span><strong>${p && p.name ? esc(p.name) : "Vacante"}</strong><small>#${i}</small></header>`;
-    h += `<div class="pstate">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ pide revisión" : ""}</div>`;
-    if (p && p.ids && p.ids.length && st !== "vac") h += all || own ? `<div class="thumbs big">${thumbs(p.ids)}</div>` : `<div class="locked">${"<i>🔒</i>".repeat(10)}</div>`;
+    h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}"><header><span class="light"></span><h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>Puesto ${i}${own ? " · tú" : ""}</small></header>`;
+    if (p && p.ids && p.ids.length && st !== "vac") h += all || own ? `<div class="acards">${thumbs(p.ids)}</div>` : `<div class="acards">${'<figure class="acard lock"><span>🔒</span><figcaption>Oculto</figcaption></figure>'.repeat(10)}</div>`;
+    else if (st === "vac") h += '<p class="muted">Esperando a que alguien entre con su código.</p>';
     if (staff() && p && p.wallet) h += `<div class="wallet"><code>${esc(p.wallet)}</code><button type="button" class="mini-btn" data-copy="${esc(p.wallet)}">Copiar</button></div>`;
     if (staff() && p && p.ready && T.meta.status === "registro") h += `<button type="button" class="hud-btn" data-unlock="${i}">🔓 Desbloquear</button>`;
     h += "</article>";
@@ -265,13 +267,26 @@ function addGame(id, side, delta) {
   }
   db.ref(`${base()}/bracket`).update(up);
 }
+// J1/J2 salen de la carrera: quien llegó antes (menor puesto) es Jugador 1
+let rankMemo = { k: "", v: [] };
+function rankOf(s) {
+  if (!T.draw) return s;
+  const k = `${T.draw.seed}-${T.meta.size}-${T.draw.duration}`;
+  if (rankMemo.k !== k) rankMemo = { k, v: simulate(T.draw.seed, T.meta.size, T.draw.duration).order };
+  return rankMemo.v.indexOf(s) + 1;
+}
+const seatOf = (m, s) => ((s === m.a) === (rankOf(m.a) < rankOf(m.b)) ? 1 : 2);
 function openRoom(id) {
   const m = T.bracket[id], mine = T.players[me.slot];
-  if (mine && (me.slot === m.a || me.slot === m.b) && mine.ids) { localStorage.axiePrefill = mine.ids.join(" "); localStorage.axieName = mine.name || ""; }
-  window.open("index.html?sala=" + (tid + id).replace(/[^A-Za-z0-9]/g, "").toUpperCase(), "_blank");
+  let q = "";
+  if (mine && (me.slot === m.a || me.slot === m.b) && mine.ids) {
+    localStorage.axiePrefill = mine.ids.join(" "); localStorage.axieName = mine.name || "";
+    q = "&j=" + seatOf(m, me.slot);
+  } else localStorage.removeItem("axiePrefill");
+  window.open("index.html?sala=" + (tid + id).replace(/[^A-Za-z0-9]/g, "").toUpperCase() + q, "_blank");
 }
 function matchCard(m) {
-  const row = (s, w, side) => `<div class="mrow ${m.winner && m.winner === s ? "win" : ""}"><span>${pn(s)}</span><b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
+  const row = (s, w, side) => `<div class="mrow ${m.winner && m.winner === s ? "win" : ""}"><span>${pn(s)}${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}</span><b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
   const play = m.a && m.b && !m.winner && (staff() || me.slot === m.a || me.slot === m.b);
   return `<div class="mcard">${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span>Mejor de ${m.bo}</span>${m.id === "GF" ? "<span>+1 ventaja al invicto</span>" : ""}${play ? `<button type="button" data-room="${m.id}">⚔️ Sala de baneos</button>` : ""}${staff() && !m.winner && (m.wa || m.wb) ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}</div></div>`;
 }

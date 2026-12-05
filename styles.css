@@ -123,3 +123,25 @@ textarea.text-input{resize:vertical}
 .seat-card.me{border-color:var(--gold)}
 .thumbs{display:flex;flex-wrap:wrap;gap:4px}
 .thumbs img{width:38px;height:38px;object-fit:contain;background:rgba(0,0,0,.35);border-radius:6px}
+
+/* Tarjetas de Axie compartidas: grandes, legibles, 5 por fila (5 arriba y 5 abajo) */
+.acards{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(6px,1.6vw,14px);width:100%}
+.acard{position:relative;margin:0;display:flex;flex-direction:column;background:linear-gradient(180deg,#2c4036,#1c2b23);border:2px solid rgba(255,255,255,.22);border-radius:clamp(10px,2vw,16px);overflow:hidden}
+.acard img{width:100%;aspect-ratio:1;object-fit:contain;padding:6%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55))}
+.acard figcaption{text-align:center;font-weight:700;font-size:clamp(.6rem,2.5vw,.9rem);padding:4px 2px 6px;background:rgba(0,0,0,.4);color:#fff}
+.acard figcaption small{display:block;font-size:.82em;color:#fca5a5}
+.acard.ok{border-color:#4ade80}
+.acard.banned{border-color:#dc2626}
+.acard.banned img{filter:grayscale(1) brightness(.5)}
+.acard.banned::after{content:"✕";position:absolute;inset:0 0 24% 0;display:grid;place-items:center;font-size:clamp(2rem,9vw,4.5rem);font-weight:900;color:#ef4444;text-shadow:0 2px 8px #000;pointer-events:none}
+.acard.lock{aspect-ratio:.82;justify-content:center;align-items:center;border-style:dashed;background:rgba(0,0,0,.4)}
+.acard.lock span{font-size:clamp(1.2rem,5vw,2.2rem);margin:auto}
+
+/* Resumen final: un paso a pantalla completa, un jugador debajo del otro */
+#summary-modal{align-items:flex-start;padding:0;background:radial-gradient(circle at 50% 0%,#1f4a2c,#0a140e);overflow:auto}
+#summary-modal .modal-card{width:100%;max-width:920px;margin:0 auto;border:0;background:transparent;padding:clamp(12px,3vw,28px);gap:18px}
+#summary-modal h3{font-family:"Montserrat",sans-serif;font-size:clamp(1.2rem,4vw,1.9rem);color:var(--gold)}
+#summary-modal .summary-grid{display:flex;flex-direction:column;gap:24px}
+#summary-modal .summary-col{background:rgba(14,28,20,.92);border:1px solid var(--line);border-radius:18px;padding:clamp(12px,3vw,22px);gap:14px}
+#summary-modal .summary-col h4{font-family:"Montserrat",sans-serif;font-size:clamp(1.2rem,4vw,1.8rem)}
+#summary-modal .summary-col h4 small{display:block;font-family:"Fredoka",sans-serif;font-weight:500;font-size:.62em;color:#bbf7d0;margin-top:2px}

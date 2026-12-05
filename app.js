@@ -8,6 +8,15 @@ const makeImg = (id, alt = "") => {
   img.onerror = () => { img.onerror = null; img.src = FALLBACK_SVG; };
   return img;
 };
+const makeCard = (id, st) => { // st: undefined | "ok" | "banned"
+  const f = document.createElement("figure");
+  f.className = "acard" + (st ? " " + st : "");
+  const cap = document.createElement("figcaption");
+  cap.textContent = `#${id}`;
+  if (st === "banned") { const b = document.createElement("small"); b.textContent = "BANEADO"; cap.appendChild(b); }
+  f.append(makeImg(id, `Axie ${id}`), cap);
+  return f;
+};
 const parseIds = (raw) => raw.split(/[\s,;|]+/).map((t) => t.replace(/\D/g, "")).filter(Boolean).slice(0, 10);
 const other = (n) => (n === 1 ? 2 : 1);
 let uid = ""; // se asigna al iniciar sesión (Firebase Auth)
@@ -29,6 +38,12 @@ const KEYS = ["p1Name","p2Name","p1Axies","p2Axies","phase","coinCaller","coinRe
 let db, room = null, code = null, myRole = 0, seats = {}, blind = {}, reveal = {};
 let hasGame = false, lastNonce = 0, lastHist = 0, rot = 0;
 let mode = "online", prevPhase = "LOBBY", localPicks = {};
+// Desde un torneo, el puesto (J1/J2) llega asignado por la carrera: ?j=1 o ?j=2
+const AUTO = [1, 2].includes(+new URLSearchParams(location.search).get("j")) ? +new URLSearchParams(location.search).get("j") : 0;
+let autoTried = false;
+function claimSeat(n) {
+  room.child("seats/" + n).transaction((c) => (c ? undefined : { uid, name: ($("lobby-name").value.trim() || localStorage.axieName || `Jugador ${n}`).slice(0, 20), ready: false }));
+}
 const can = (n) => mode === "local" || myRole === n; // en local, una sola persona opera ambos lados
 
 const nameOf = (n) => (n === 1 ? state.p1Name : state.p2Name);
@@ -119,7 +134,7 @@ function phaseInfo() {
     const a = state.seqQueue[state.seqStep], t = state.seqQueue.length, k = state.seqStep + 1;
     return [`Baneo secuencial (${k}/${t})${k === t ? " [ÚLTIMO BAN]" : ""}: turno de ${n(a)}`, `BAN ${k}/${t}`, n(a)];
   }
-  return ["¡Draft completado! Quedan 7 vs 7. Pulsa PLAY para ver el resumen", "PLAY", "Ver 7 vs 7"];
+  return ["¡Baneos completados! Pulsa VER DRAFT para ver los Axies que le quedan a cada jugador", "VER DRAFT", "Draft restante"];
 }
 
 function updateHUD() {
@@ -273,19 +288,17 @@ $("btn-new-match").addEventListener("click", resetMatch);
 // ---------- Resumen ----------
 $("btn-main-play").addEventListener("click", () => {
   if (state.phase !== "COMPLETED") return;
-  const lists = [1, 2].map((s) => teamOf(s).filter((a) => !a.banned));
   [1, 2].forEach((s) => {
-    $(`summary-p${s}-title`).textContent = `${nameOf(s)} (${lists[s - 1].length} Habilitados)`;
-    $(`btn-copy-p${s}`).textContent = `📋 Copiar ${lists[s - 1].length} IDs de ${nameOf(s)}`;
+    const team = teamOf(s), alive = team.filter((x) => !x.banned).length;
+    const title = $(`summary-p${s}-title`);
+    title.textContent = nameOf(s);
+    const sub = document.createElement("small");
+    sub.textContent = `Draft disponible: ${alive} Axies · ${team.length - alive} baneados`;
+    title.appendChild(sub);
+    $(`btn-copy-p${s}`).textContent = `📋 Copiar ${alive} IDs disponibles de ${nameOf(s)}`;
     const box = $(`summary-p${s}-axies`);
-    box.innerHTML = "";
-    lists[s - 1].forEach((axie) => {
-      const card = document.createElement("div");
-      card.className = "summary-axie-card";
-      const l = document.createElement("span"); l.textContent = `#${axie.id}`;
-      card.append(makeImg(axie.id, `Axie ${axie.id}`), l);
-      box.appendChild(card);
-    });
+    box.className = "acards"; box.innerHTML = "";
+    team.forEach((axie) => box.appendChild(makeCard(axie.id, axie.banned ? "banned" : "ok")));
   });
   $("summary-modal").classList.remove("hidden");
 });
@@ -342,15 +355,15 @@ function renderLobby() {
     const t = document.createElement("h4");
     t.textContent = s ? `Jugador ${n}: ${s.name}${s.ready ? " ✅ listo" : " (preparando…)"}` : `Jugador ${n}: libre`;
     card.appendChild(t);
-    if (!s && !myRole) {
+    if (!s && !myRole && !AUTO) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "action-pill gold"; b.textContent = `Ser Jugador ${n}`;
-      b.onclick = () => room.child("seats/" + n).transaction((c) => (c ? undefined : { uid, name: $("lobby-name").value.trim() || `Jugador ${n}`, ready: false }));
+      b.onclick = () => claimSeat(n);
       card.appendChild(b);
     }
     if (s && s.ids) {
-      const th = document.createElement("div"); th.className = "thumbs";
-      s.ids.forEach((id) => th.appendChild(makeImg(id, `Axie ${id}`)));
+      const th = document.createElement("div"); th.className = "acards";
+      s.ids.forEach((id) => th.appendChild(makeCard(id)));
       card.appendChild(th);
     }
     box.appendChild(card);
@@ -378,7 +391,7 @@ $("ids-input").addEventListener("input", () => {
   const ids = parseIds($("ids-input").value);
   const pv = $("ids-preview");
   pv.innerHTML = "";
-  ids.forEach((id) => pv.appendChild(makeImg(id)));
+  ids.forEach((id) => pv.appendChild(makeCard(id)));
   clearTimeout(idsTimer);
   // Se publica mientras escribe para que los espectadores vean la selección
   idsTimer = setTimeout(() => room && myRole && room.child("seats/" + myRole).update({ ids, ready: false }), 400);
@@ -406,6 +419,7 @@ function joinRoom(c) {
   room.child("seats").on("value", (s) => {
     seats = s.val() || {};
     myRole = [1, 2].find((n) => seats[n] && seats[n].uid === uid) || 0;
+    if (AUTO && !myRole && !seats[AUTO] && !autoTried) { autoTried = true; claimSeat(AUTO); }
     renderLobby(); refresh();
   }, dbErr);
   room.child("blind").on("value", (s) => { blind = s.val() || {}; onBlind(); });
@@ -455,7 +469,7 @@ $("btn-local").addEventListener("click", () => {
 [1, 2].forEach((n) => $(`local-ids-${n}`).addEventListener("input", () => {
   const pv = $(`local-prev-${n}`);
   pv.innerHTML = "";
-  parseIds($(`local-ids-${n}`).value).forEach((id) => pv.appendChild(makeImg(id)));
+  parseIds($(`local-ids-${n}`).value).forEach((id) => pv.appendChild(makeCard(id)));
 }));
 $("btn-local-sample").addEventListener("click", () => [1, 2].forEach((n) => {
   $(`local-ids-${n}`).value = SAMPLE[n].join(" ");

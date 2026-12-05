@@ -1,63 +1,79 @@
-.t-body{min-height:100vh;background:linear-gradient(rgba(10,20,14,.72),rgba(10,20,14,.88)),url("./fondo-arena.jpg") center/cover fixed,#10241a}
-.t-top{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--panel);border-bottom:2px solid var(--line);flex-wrap:wrap}
-.t-top h1{font-family:"Montserrat",sans-serif;font-size:1.15rem;color:var(--gold)}
-.t-top a{text-decoration:none}
-.t-wrap{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:16px}
-.t-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.t-error{margin:12px auto;max-width:1200px;padding:10px 16px;background:#7f1d1d;border-radius:10px;font-weight:600}
-.muted{opacity:.75;font-size:.9rem}
+.t-body{min-height:100vh;color:#f4f7f5;font-size:1rem;line-height:1.5;background:linear-gradient(rgba(10,20,14,.8),rgba(10,20,14,.92)),url("./fondo-arena.jpg") center/cover fixed,#10241a}
+.t-body a{color:inherit}
+.t-body .hud-btn{color:#fff;text-decoration:none;font-size:.95rem;padding:8px 14px}
+.t-top{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px clamp(10px,3vw,20px);background:rgba(14,28,20,.96);border-bottom:2px solid var(--line);flex-wrap:wrap}
+.t-top h1{font-family:"Montserrat",sans-serif;font-size:clamp(1rem,3.2vw,1.25rem);color:var(--gold)}
+.t-wrap{max-width:960px;margin:0 auto;padding:clamp(10px,3vw,20px);display:grid;gap:18px}
+.t-card{background:rgba(14,28,20,.94);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,3vw,22px);display:flex;flex-direction:column;gap:12px}
+.t-card h2{font-size:clamp(1.3rem,4vw,1.7rem)}
+.t-card p{max-width:68ch}
+.t-error{margin:12px auto;max-width:960px;padding:12px 16px;background:#7f1d1d;border-radius:12px;font-weight:600;color:#fff}
+.muted{color:#cfe0d5;font-size:.95rem}
+.field-label{font-size:.95rem}
 select.text-input{appearance:auto}
+.text-input{font-size:1rem}
 
-.t-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.t-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:8px;color:#fff}
 .t-item:hover{border-color:var(--gold)}
-.dot{width:12px;height:12px;border-radius:50%;flex:none;background:#64748b}
+.t-item small{color:#cfe0d5}
+.dot{width:13px;height:13px;border-radius:50%;flex:none;background:#64748b}
 .dot.progreso{background:#22c55e;box-shadow:0 0 10px #22c55e;animation:pulse 1.4s infinite}
 .dot.registro{background:#f59e0b}
 .dot.final{background:#94a3b8}
 
-.t-tabs{display:flex;gap:8px;flex-wrap:wrap}
-.t-tabs button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{background:rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;font-size:.92rem;color:#fff}
+.chip.out{background:rgba(220,38,38,.45)}.chip.lb{background:rgba(245,158,11,.4)}.chip.champ{background:var(--gold);color:var(--ink);font-weight:800}
+#t-sub{display:flex;flex-wrap:wrap;gap:8px}
+
+.t-tabs{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:5;padding:8px 0;background:linear-gradient(rgba(10,20,14,.95),rgba(10,20,14,.7))}
+.t-tabs button{background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-weight:700;font-size:.95rem;color:#fff}
 .t-tabs button.on{background:var(--gold);color:var(--ink)}
 
-.p-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
-.pcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+/* Participantes: un jugador por bloque, con sus 10 Axies grandes (5 + 5) */
+.p-list{display:flex;flex-direction:column;gap:20px}
+.pnav{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.pnav a{flex:none;text-decoration:none;background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.9rem;color:#fff}
+.pnav a.ok{border-color:#22c55e}
+.pcard{scroll-margin-top:70px;background:rgba(14,28,20,.94);border:1px solid var(--line);border-radius:18px;padding:clamp(12px,3vw,20px);display:flex;flex-direction:column;gap:14px}
 .pcard.mine{border-color:var(--gold)}
-.pcard header{display:flex;align-items:center;gap:8px}
-.pcard header small{margin-left:auto;opacity:.6}
-.light{width:12px;height:12px;border-radius:50%;background:#64748b}
+.pcard header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pcard h3{font-family:"Montserrat",sans-serif;font-size:clamp(1.2rem,4vw,1.6rem);overflow-wrap:anywhere}
+.pcard header small{margin-left:auto;color:#cfe0d5}
+.pill{background:rgba(255,255,255,.12);border-radius:999px;padding:3px 12px;font-size:.88rem}
+.light{width:14px;height:14px;border-radius:50%;background:#64748b;flex:none}
 .pcard.ok .light{background:#22c55e;box-shadow:0 0 8px #22c55e}
+.pcard.ok .pill{background:rgba(34,197,94,.3)}
 .pcard.wip .light{background:#f59e0b}
-.pstate{font-size:.85rem;opacity:.85}
-.locked{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.locked i{aspect-ratio:1;display:grid;place-items:center;font-style:normal;background:rgba(0,0,0,.5);border:1px dashed var(--line);border-radius:8px}
-.thumbs.big{gap:6px}.thumbs.big img{width:calc(20% - 6px);min-width:46px;height:auto;aspect-ratio:1}
-.wallet{display:flex;gap:6px;align-items:center}
-.wallet code{font-size:.7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.wallet{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wallet code{flex:1;min-width:0;font-size:.82rem;word-break:break-all;background:rgba(0,0,0,.4);padding:6px 8px;border-radius:8px}
+#f-prev{margin:4px 0}
 
+/* Sorteo */
 #race{display:flex;flex-direction:column;gap:8px}
-.lane{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center}
-.lname{font-weight:700;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.track{position:relative;height:30px;border-radius:15px;background:linear-gradient(90deg,#1e5a8a,#2d7fb8);border:1px solid var(--line)}
-.track::after{content:"🏁";position:absolute;right:6px;top:3px}
-.boat{position:absolute;top:2px;font-size:1.3rem;transition:left .12s linear}
+.lane{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:center}
+.lname{font-weight:700;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{position:relative;height:32px;border-radius:16px;background:linear-gradient(90deg,#1e5a8a,#2d7fb8);border:1px solid var(--line)}
+.track::after{content:"🏁";position:absolute;right:6px;top:4px}
+.boat{position:absolute;top:2px;font-size:1.4rem;transition:left .12s linear}
 .order{display:flex;flex-wrap:wrap;gap:8px}
-.order span{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.order span{background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
 
-.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
-.chip{background:rgba(255,255,255,.1);border-radius:999px;padding:4px 10px;font-size:.85rem}
-.chip.out{background:rgba(220,38,38,.35)}.chip.lb{background:rgba(245,158,11,.3)}.chip.champ{background:var(--gold);color:var(--ink);font-weight:800}
-.bsec{font-family:"Montserrat",sans-serif;color:var(--gold);margin:14px 0 6px}
+/* Brackets */
+.bsec{font-family:"Montserrat",sans-serif;color:var(--gold);margin:16px 0 8px;font-size:1.15rem}
 .bscroll{display:flex;gap:14px;overflow-x:auto;padding-bottom:10px}
-.bcol{min-width:215px;display:flex;flex-direction:column;gap:10px;justify-content:space-around}
-.bcol h4{font-size:.8rem;opacity:.8}
-.mcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
-.mrow{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;background:rgba(0,0,0,.25)}
-.mrow.win{background:rgba(34,197,94,.3);font-weight:700}
+.bcol{min-width:230px;display:flex;flex-direction:column;gap:10px;justify-content:space-around}
+.bcol h4{font-size:.9rem;color:#cfe0d5}
+.mcard{background:rgba(14,28,20,.94);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.mrow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.08)}
+.mrow.win{background:rgba(34,197,94,.35);font-weight:700}
 .mrow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mrow button{background:var(--gold);color:var(--ink);border:0;border-radius:6px;width:28px;height:26px;font-weight:800}
-.mfoot{display:flex;gap:6px;flex-wrap:wrap;font-size:.75rem;opacity:.9}
-.mfoot button{background:rgba(255,255,255,.12);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:.75rem}
+.mrow b{font-size:1.05rem}
+.mrow button{background:var(--gold);color:var(--ink);border:0;border-radius:6px;width:30px;height:28px;font-weight:800}
+.jtag{margin-left:6px;background:var(--gold);color:var(--ink);border-radius:6px;padding:1px 6px;font-size:.72rem;font-weight:800}
+.mfoot{display:flex;gap:6px;flex-wrap:wrap;font-size:.82rem;color:#cfe0d5}
+.mfoot button{background:rgba(255,255,255,.14);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:.82rem;color:#fff}
 .code-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.code-row code{background:rgba(0,0,0,.4);padding:4px 8px;border-radius:6px}
+.code-row code{background:rgba(0,0,0,.45);padding:5px 9px;border-radius:6px}
 
-@media (max-width:600px){.t-wrap{padding:10px}.lane{grid-template-columns:70px 1fr}.bcol{min-width:190px}}
+@media (max-width:600px){.lane{grid-template-columns:70px 1fr}.bcol{min-width:210px}.pcard header small{margin-left:0;width:100%}}
