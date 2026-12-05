@@ -41,6 +41,7 @@ let mode = "online", prevPhase = "LOBBY", localPicks = {};
 // Desde un torneo, el puesto (J1/J2) llega asignado por la carrera: ?j=1 o ?j=2
 const AUTO = [1, 2].includes(+new URLSearchParams(location.search).get("j")) ? +new URLSearchParams(location.search).get("j") : 0;
 let autoTried = false;
+const NOSEAT = new URLSearchParams(location.search).get("e") === "1"; // espectador/staff: sin botones para ocupar puesto
 function claimSeat(n) {
   room.child("seats/" + n).transaction((c) => (c ? undefined : { uid, name: ($("lobby-name").value.trim() || localStorage.axieName || `Jugador ${n}`).slice(0, 20), ready: false }));
 }
@@ -274,7 +275,11 @@ $("btn-undo").addEventListener("click", () => {
 });
 
 async function resetMatch() {
-  if (!(mode === "local" || myRole) || !window.confirm("¿Reiniciar la partida?")) return;
+  if (!(mode === "local" || myRole)) return;
+  const ok = window.confirmBox
+    ? await window.confirmBox({ icon: "🔄", title: "¿Reiniciar la partida?", body: "Se borrarán los baneos y se volverá al sorteo de la moneda.", okLabel: "Sí, reiniciar" })
+    : window.confirm("¿Reiniciar la partida?");
+  if (!ok) return;
   if (mode !== "local") await Promise.all([room.child("blind").remove(), room.child("reveal").remove()]);
   $("privacy-curtain").classList.add("hidden");
   localPicks = {};
@@ -356,7 +361,7 @@ function renderLobby() {
     const t = document.createElement("h4");
     t.textContent = s ? `Jugador ${n}: ${s.name}${s.ready ? " ✅ listo" : " (preparando…)"}` : `Jugador ${n}: libre`;
     card.appendChild(t);
-    if (!s && !myRole && !AUTO) {
+    if (!s && !myRole && !AUTO && !NOSEAT) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "action-pill gold"; b.textContent = `Ser Jugador ${n}`;
       b.onclick = () => claimSeat(n);

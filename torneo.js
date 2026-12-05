@@ -49,7 +49,7 @@ let db, offset = 0, tid = null, tab = "players", playedAt = 0, formInit = false,
 let me = { admin: false, helper: false, slot: 0 };
 const T = { meta: null, players: {}, draw: null, bracket: null, presence: {} };
 let isOwner = false, lastList = null, autoBusy = false, lastAuto = "", lastCheck = 0;
-const closed = () => !!T.meta && T.meta.status === "cancelado";
+const closed = () => !!T.meta && (T.meta.status === "cancelado" || T.meta.status === "final");
 const staff = () => (me.admin || me.helper || isOwner) && !closed();
 const manager = () => (me.admin || isOwner) && !!T.meta && !closed() && T.meta.status !== "final";
 const rawName = (s) => (T.players[s] || {}).name || "Jugador " + s;
@@ -274,13 +274,15 @@ document.addEventListener("click", async (e) => {
 
 // ---------- Brackets ----------
 // Cierra una serie: avanza al ganador, manda al perdedor a su destino y, si es la Gran Final, cierra el torneo
-function resolve(m, side, ff) {
+async function resolve(m, side, ff) {
   const need = m.bo === 7 ? 4 : 3, win = m[side], lose = m[side === "a" ? "b" : "a"], key = side === "a" ? "wa" : "wb";
-  const up = { [`${m.id}/winner`]: win, [`${m.id}/${key}`]: Math.max(need, m[key] || 0), [`${m.winTo[0]}/${m.winTo[1]}`]: win };
+  const up = { [`${m.id}/winner`]: win, [`${m.id}/${key}`]: Math.max(need, m[key] || 0) };
+  if (m.winTo) up[`${m.winTo[0]}/${m.winTo[1]}`] = win; // la Gran Final no tiene siguiente partida
   if (ff) up[`${m.id}/ff`] = lose;
   if (m.loseTo) up[`${m.loseTo[0]}/${m.loseTo[1]}`] = lose;
-  if (m.id === "GF") db.ref("tlist/" + tid).update({ status: "final", champion: win, championName: (T.players[win] || {}).name || "" });
-  return db.ref(`${base()}/bracket`).update(up);
+  await db.ref(`${base()}/bracket`).update(up);
+  // Ganar la Gran Final cierra el torneo automáticamente
+  if (m.id === "GF") await db.ref("tlist/" + tid).update({ status: "final", champion: win, championName: (T.players[win] || {}).name || "" });
 }
 async function addGame(id, side, delta) {
   const m = T.bracket[id];
@@ -288,17 +290,30 @@ async function addGame(id, side, delta) {
   const key = side === "a" ? "wa" : "wb", w = (m[key] || 0) + delta, min = id === "GF" && side === "a" ? 1 : 0;
   if (w < min) return;
   if (w >= (m.bo === 7 ? 4 : 3)) {
-    const ok = await ask({ icon: "🏆", title: `¿${rawName(m[side])} gana la serie?`, body: "Avanzará de ronda y el perdedor pasará a su destino. Revisa el marcador antes de confirmar.", okLabel: "Sí, confirmar resultado" });
-    if (ok) resolve(m, side, false);
+    const final = id === "GF", sa = side === "a" ? w : m.wa || 0, sb = side === "b" ? w : m.wb || 0;
+    const ok = await ask(final
+      ? { icon: "🏆", title: `¿${rawName(m[side])} es el campeón del torneo?`, body: `Resultado de la Gran Final: ${sa} a ${sb}. Al confirmar, el torneo se cierra automáticamente y pasa al historial.`, okLabel: "Sí, cerrar el torneo", cancelLabel: "No, corregir" }
+      : { icon: "🏆", title: `¿${rawName(m[side])} gana la serie?`, body: "Avanzará de ronda y el perdedor pasará a su destino. Revisa el marcador antes de confirmar.", okLabel: "Sí, confirmar resultado" });
+    if (!ok) return;
+    await resolve(m, side, false);
+    if (final) await window.modalBox({ icon: "🏆", title: `¡${rawName(m[side])} es el campeón!`, body: "El torneo quedó cerrado y guardado en el historial.", buttons: [{ label: "Ver brackets", kind: "gold", value: true }] });
     return;
   }
   db.ref(`${base()}/bracket/${id}`).update({ [key]: w });
+}
+// Reinicia una partida atascada: sala de baneos nueva y marcador a cero
+async function resetMatchRoom(id) {
+  const m = T.bracket[id];
+  if (!staff() || !m || m.winner || !m.a || !m.b) return;
+  const ok = await ask({ icon: "🔄", title: "¿Reiniciar esta partida?", body: `Se abrirá una sala de baneos nueva para ${rawName(m.a)} y ${rawName(m.b)}, y el marcador volverá a ${id === "GF" ? "1 a 0 (ventaja del invicto)" : "0 a 0"}. Los jugadores deberán entrar otra vez con el botón «Baneos».`, okLabel: "Sí, reiniciar partida", danger: true });
+  if (!ok) return;
+  await db.ref(`${base()}/bracket/${id}`).update({ wa: id === "GF" ? 1 : 0, wb: 0, ff: null, rn: (m.rn || 0) + 1 });
 }
 // Forfeit automático: si un jugador está eliminado por forfeit, su rival avanza solo
 async function autoForfeit() {
   if (autoBusy || !staff() || !T.bracket || !T.meta || T.meta.status !== "progreso" || !drawDone()) return;
   const ff = (s) => !!(s && T.players[s] && T.players[s].ff);
-  const m = Object.values(T.bracket).find((x) => !x.winner && x.a && x.b && ff(x.a) !== ff(x.b));
+  const m = Object.values(T.bracket).find((x) => x.id !== "GF" && !x.winner && x.a && x.b && ff(x.a) !== ff(x.b));
   if (!m) return;
   const side = ff(m.a) ? "b" : "a", key = `${m.id}:${side}`;
   if (key === lastAuto) return;
@@ -315,14 +330,15 @@ function rankOf(s) {
   return rankMemo.v.indexOf(s) + 1;
 }
 const seatOf = (m, s) => ((s === m.a) === (rankOf(m.a) < rankOf(m.b)) ? 1 : 2);
+const roomCode = (m) => (tid + m.id + (m.rn || "")).replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 function openRoom(id) {
   const m = T.bracket[id], mine = T.players[me.slot];
-  let q = "";
+  let q = "&e=1"; // por defecto entra a mirar: no puede ocupar un puesto de otro
   if (mine && (me.slot === m.a || me.slot === m.b) && mine.ids) {
     localStorage.axiePrefill = mine.ids.join(" "); localStorage.axieName = mine.name || "";
     q = "&j=" + seatOf(m, me.slot);
   } else localStorage.removeItem("axiePrefill");
-  window.open("index.html?sala=" + (tid + id).replace(/[^A-Za-z0-9]/g, "").toUpperCase() + q, "_blank");
+  window.open("index.html?sala=" + roomCode(m) + q, "_blank");
 }
 function matchCard(m, num) {
   const row = (s, w, side) => {
@@ -331,7 +347,7 @@ function matchCard(m, num) {
   };
   const play = m.a && m.b && !m.winner && !closed() && (staff() || me.slot === m.a || me.slot === m.b);
   const started = m.id === "GF" ? m.wa > 1 || m.wb : m.wa || m.wb;
-  return `<div class="mcard">${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">⚔️ Baneos</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}</div></div>`;
+  return `<div class="mcard">${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">⚔️ Baneos</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}${staff() && m.a && m.b && !m.winner ? `<button type="button" data-reset="${m.id}" title="Reiniciar baneos y marcador">🔄 Reiniciar</button>` : ""}</div></div>`;
 }
 function renderBracket() {
   const B = T.bracket, n = T.meta.size;
@@ -363,6 +379,7 @@ function renderBracket() {
 $("bracket").addEventListener("click", (e) => {
   const g = e.target.closest("[data-g]"); if (g) { const [id, side, d] = g.dataset.g.split("|"); addGame(id, side, +d); }
   const r = e.target.closest("[data-room]"); if (r) openRoom(r.dataset.room);
+  const rs = e.target.closest("[data-reset]"); if (rs) resetMatchRoom(rs.dataset.reset);
 });
 
 // ---------- Admin ----------

@@ -180,3 +180,5 @@ textarea.text-input{resize:vertical}
 .mbox-form .chk{display:flex;gap:8px;align-items:center;color:#fff;font-weight:500}
 .mbox-form .err{color:#fca5a5;min-height:1.3em;font-size:.92rem}
 .mbox-form .hint{color:#cfe0d5;font-size:.85rem}
+
+#lobby .acard figcaption{font-size:.62rem;letter-spacing:-.2px;padding:3px 1px 5px}
