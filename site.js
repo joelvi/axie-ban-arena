@@ -4,6 +4,7 @@
 
   window.authMsg = (e) => {
     const c = (e && e.code) || "";
+    if (/configuration-not-found/.test(c)) return "Authentication no está iniciado: en Firebase abre Authentication, pulsa «Comenzar» y activa el método Anónimo.";
     if (/operation-not-allowed|admin-restricted/.test(c)) return "Activa el método «Anónimo» en Firebase > Authentication > Método de acceso.";
     if (/unauthorized-domain/.test(c)) return "Añade tu dominio (joelvi.github.io) en Firebase > Authentication > Configuración > Dominios autorizados.";
     if (e && e.message === "config") return "Falta configurar Firebase en firebase-config.js.";
