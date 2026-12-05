@@ -41,7 +41,7 @@
       ov.className = "overlay-modal"; ov.style.zIndex = 999;
       ov.innerHTML = `<div class="modal-card" style="max-width:440px;display:flex;flex-direction:column;gap:12px">
         <h3>👋 Bienvenido</h3>
-        <p>¿Cómo te llamas? Así el administrador sabe quién usa la página.</p>
+        <p>¿Cual es tu nick?</p>
         <input id="site-name" class="text-input" maxlength="20" autocomplete="nickname" aria-label="Tu nombre" />
         <p style="opacity:.75;font-size:.85rem">Bienvenido al competitivo privado de Axie Classic , divertirse es mucho mejor con amigos :D.</p>
         <button type="button" id="site-ok" class="action-pill gold">Entrar</button></div>`;
