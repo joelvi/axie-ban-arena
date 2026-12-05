@@ -1,0 +1,76 @@
+// Compartido por todas las páginas: Firebase Auth (anónimo), nombre del visitante y registro de uso.
+(function () {
+  const PAGE = /admin/.test(location.pathname) ? "admin" : /torneo/.test(location.pathname) ? "torneo" : "arena";
+
+  window.authMsg = (e) => {
+    const c = (e && e.code) || "";
+    if (/operation-not-allowed|admin-restricted/.test(c)) return "Activa el método «Anónimo» en Firebase > Authentication > Método de acceso.";
+    if (/unauthorized-domain/.test(c)) return "Añade tu dominio (joelvi.github.io) en Firebase > Authentication > Configuración > Dominios autorizados.";
+    if (e && e.message === "config") return "Falta configurar Firebase en firebase-config.js.";
+    return "Error de autenticación: " + ((e && (e.code || e.message)) || "desconocido");
+  };
+
+  window.authReady = new Promise((resolve, reject) => {
+    try {
+      if (typeof FIREBASE_CONFIG === "undefined" || FIREBASE_CONFIG.apiKey.startsWith("TU_")) throw new Error("config");
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      if (PAGE === "admin") return; // el panel del dueño gestiona su propio inicio de sesión (Google)
+      const auth = firebase.auth();
+      auth.onAuthStateChanged((u) => { if (u) resolve(u); else auth.signInAnonymously().catch(reject); });
+    } catch (e) { reject(e); }
+  });
+  if (PAGE === "admin") return;
+
+  async function geo() {
+    try { const g = sessionStorage.axieGeo; if (g) return JSON.parse(g); } catch (e) { /* sigue */ }
+    try {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
+      const j = await (await fetch("https://get.geojs.io/v1/ip/country.json", { signal: ctl.signal })).json();
+      const g = { c: String(j.country || "").slice(0, 2), cn: String(j.name || "").slice(0, 60) }; // solo país; la IP no se guarda
+      sessionStorage.axieGeo = JSON.stringify(g);
+      return g;
+    } catch (e) { return { c: "", cn: "" }; }
+  }
+
+  function askName() {
+    return new Promise((resolve) => {
+      const saved = localStorage.axieVisitorName;
+      if (saved) return resolve(saved);
+      const ov = document.createElement("div");
+      ov.className = "overlay-modal"; ov.style.zIndex = 999;
+      ov.innerHTML = `<div class="modal-card" style="max-width:440px;display:flex;flex-direction:column;gap:12px">
+        <h3>👋 Bienvenido</h3>
+        <p>¿Cómo te llamas? Así el administrador sabe quién usa la página.</p>
+        <input id="site-name" class="text-input" maxlength="20" autocomplete="nickname" aria-label="Tu nombre" />
+        <p style="opacity:.75;font-size:.85rem">Para administrar el sitio se guardan tu nombre, tu país aproximado, tu zona horaria y cuánto tiempo usas la página. No se guarda tu dirección IP.</p>
+        <button type="button" id="site-ok" class="action-pill gold">Entrar</button></div>`;
+      document.body.appendChild(ov);
+      const inp = ov.querySelector("#site-name"), go = () => {
+        const n = inp.value.trim().slice(0, 20);
+        if (n.length < 2) { inp.focus(); return; }
+        localStorage.axieVisitorName = n; ov.remove(); resolve(n);
+      };
+      ov.querySelector("#site-ok").onclick = go;
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+      inp.focus();
+    });
+  }
+
+  async function track(user) {
+    const name = await askName();
+    ["lobby-name", "c-admin"].forEach((id) => { const el = document.getElementById(id); if (el && !el.value) el.value = name; });
+    const ref = firebase.database().ref("visitors/" + user.uid), TS = firebase.database.ServerValue.TIMESTAMP;
+    const g = await geo();
+    const base = { name, c: g.c, cn: g.cn, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "", p: PAGE, last: TS };
+    const snap = await ref.once("value");
+    if (!snap.exists()) Object.assign(base, { first: TS, visits: 1, secs: 0 });
+    else if (!sessionStorage.axieCounted) base.visits = firebase.database.ServerValue.increment(1);
+    sessionStorage.axieCounted = "1";
+    await ref.update(base);
+    // Latido cada 30 s con la pestaña visible: mide «en línea» y tiempo de uso
+    setInterval(() => {
+      if (document.visibilityState === "visible") ref.update({ last: TS, p: PAGE, secs: firebase.database.ServerValue.increment(30) });
+    }, 30000);
+  }
+  window.authReady.then(track).catch(() => { /* sin Firebase la página sigue funcionando */ });
+})();

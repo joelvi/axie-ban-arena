@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Panel del dueño – Axie Classic</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="torneo.css" />
+  <style>
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+    .stat{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:12px}
+    .stat b{display:block;font-size:1.6rem;font-family:"Montserrat",sans-serif;color:var(--gold)}
+    .vt{width:100%;border-collapse:collapse;font-size:.92rem}
+    .vt th,.vt td{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1);white-space:nowrap}
+    .vt th{color:var(--gold);font-size:.8rem}
+    .on-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#64748b;margin-right:6px}
+    .on-dot.live{background:#22c55e;box-shadow:0 0 8px #22c55e}
+    .scroll-x{overflow-x:auto}
+  </style>
+</head>
+<body class="t-body">
+  <header class="t-top">
+    <a href="index.html" class="hud-btn">← Volver al sitio</a>
+    <h1>🔑 Panel del dueño</h1>
+    <button type="button" id="btn-out" class="hud-btn hidden">Cerrar sesión</button>
+  </header>
+  <p id="a-msg" class="t-error hidden"></p>
+  <main class="t-wrap">
+    <section id="a-login" class="t-card">
+      <h2>Acceso del administrador final</h2>
+      <p>Entra con tu cuenta de Google. Solo el UID autorizado en las reglas de Firebase puede ver los datos.</p>
+      <button type="button" id="btn-google" class="action-pill gold">Entrar con Google</button>
+    </section>
+    <section id="a-uid" class="t-card hidden">
+      <p>Sesión: <strong id="a-mail"></strong></p>
+      <div class="code-row"><span>Tu UID:</span><code id="a-uidv"></code><button type="button" class="mini-btn" id="btn-copy-uid">Copiar</button></div>
+    </section>
+    <section id="a-data" class="hidden" style="display:grid;gap:16px">
+      <div class="stats" id="a-stats"></div>
+      <div class="t-card">
+        <div class="paste-row">
+          <input id="a-q" class="text-input" placeholder="Buscar por nombre o país" />
+          <select id="a-sort" class="text-input" style="width:auto"><option value="last">Más recientes</option><option value="secs">Más uso</option><option value="visits">Más visitas</option><option value="first">Más nuevos</option></select>
+        </div>
+        <div class="scroll-x"><table class="vt"><thead><tr><th>Estado</th><th>Nombre</th><th>País</th><th>Hora allá</th><th>Última vez</th><th>Visitas</th><th>Tiempo de uso</th><th>Página</th></tr></thead><tbody id="a-rows"></tbody></table></div>
+      </div>
+    </section>
+  </main>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="site.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

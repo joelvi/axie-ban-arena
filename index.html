@@ -198,6 +198,7 @@
         <label class="field-label" for="lobby-name">Tu nombre (opcional)</label>
         <input type="text" id="lobby-name" class="text-input" maxlength="20" placeholder="Jugador" />
         <button type="button" id="btn-create-room" class="action-pill gold">Crear sala en vivo (2 jugadores + espectadores)</button>
+        <a href="torneo.html" class="action-pill gold" style="text-align:center;text-decoration:none">🏆 Torneos de 8 o 16 jugadores</a>
         <button type="button" id="btn-local" class="action-pill dark">Jugar local: una sola pantalla, una persona opera todo</button>
         <label class="field-label" for="room-code-input">O entra con un código (como jugador o espectador)</label>
         <div class="paste-row"><input type="text" id="room-code-input" class="text-input" maxlength="5" placeholder="Ej: K7M2P" /><button type="button" id="btn-join-room" class="mini-btn">Entrar</button></div>
@@ -241,8 +242,10 @@
   </div>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="firebase-config.js"></script>
+  <script src="site.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

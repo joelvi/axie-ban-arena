@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torneos – Axie Classic</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="torneo.css" />
+</head>
+<body class="t-body">
+  <header class="t-top">
+    <a href="index.html" class="hud-btn">⚔️ Arena de baneos</a>
+    <h1>🏆 Torneos Axie Classic</h1>
+    <button type="button" id="t-home" class="hud-btn hidden">← Todos los torneos</button>
+  </header>
+  <p id="t-error" class="t-error hidden"></p>
+
+  <!-- INICIO: lista, entrar con código, crear -->
+  <main id="v-home" class="t-wrap">
+    <section class="t-card"><h2>Torneos</h2><div id="t-list"><p class="muted">Cargando…</p></div></section>
+    <section class="t-card">
+      <h2>Entrar con código de acceso</h2>
+      <div class="paste-row"><input id="code-in" class="text-input" placeholder="Ej: K7M2P-A9F3KX" /><button type="button" id="btn-code" class="mini-btn">Entrar</button></div>
+    </section>
+    <section class="t-card">
+      <h2>Crear torneo</h2>
+      <label class="field-label" for="c-admin">Tu nombre (administrador)</label>
+      <input id="c-admin" class="text-input" maxlength="20" />
+      <label class="field-label" for="c-name">Nombre del torneo</label>
+      <input id="c-name" class="text-input" maxlength="40" />
+      <label class="field-label" for="c-size">Participantes</label>
+      <select id="c-size" class="text-input"><option value="8">8 jugadores</option><option value="16">16 jugadores</option></select>
+      <button type="button" id="btn-create" class="action-pill gold">Crear torneo</button>
+    </section>
+  </main>
+
+  <!-- TORNEO -->
+  <main id="v-t" class="t-wrap hidden">
+    <section class="t-card">
+      <h2 id="t-title"></h2>
+      <p id="t-sub"></p>
+      <p id="t-me" class="muted"></p>
+      <div class="paste-row"><input id="code-in2" class="text-input" placeholder="Añadir otro código (SALA-CODIGO)" /><button type="button" id="btn-code2" class="mini-btn">Añadir</button></div>
+    </section>
+    <nav class="t-tabs">
+      <button type="button" data-tab="players" class="on">👥 Participantes</button>
+      <button type="button" data-tab="draw">🎲 Sorteo</button>
+      <button type="button" data-tab="bracket">🏆 Brackets</button>
+      <button type="button" data-tab="admin" id="tab-admin" class="hidden">🔑 Admin</button>
+    </nav>
+
+    <section id="p-players">
+      <div id="me-form" class="t-card hidden">
+        <h3>Mi inscripción</h3>
+        <p id="f-note" class="muted"></p>
+        <label class="field-label" for="f-name">Nombre (máx. 10 letras)</label>
+        <input id="f-name" class="text-input" maxlength="10" />
+        <label class="field-label" for="f-wallet">Dirección Ronin</label>
+        <div class="paste-row"><input id="f-wallet" class="text-input" placeholder="ronin:0x…" /><button type="button" class="mini-btn" data-copyinput="f-wallet">Copiar</button></div>
+        <label class="field-label" for="f-ids">Tus 10 Axies (IDs separados por espacios, comas o líneas)</label>
+        <textarea id="f-ids" class="text-input" rows="4"></textarea>
+        <div id="f-prev" class="thumbs"></div>
+        <p id="f-count" class="muted"></p>
+        <div class="btn-row">
+          <button type="button" id="btn-ready" class="action-pill gold">✅ Listo: confirmar mis Axies</button>
+          <button type="button" id="btn-alert" class="hud-btn hidden">⚠️ Avisar al administrador de un error</button>
+        </div>
+      </div>
+      <div id="players-grid" class="p-grid"></div>
+      <p id="presence" class="muted"></p>
+    </section>
+
+    <section id="p-draw" class="t-card hidden">
+      <div id="draw-ctl"></div>
+      <div id="race"></div>
+      <div id="race-res"></div>
+    </section>
+    <section id="p-bracket" class="hidden"><div id="bracket"></div></section>
+    <section id="p-admin" class="t-card hidden"><div id="codes-box"></div></section>
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="site.js"></script>
+  <script src="torneo.js"></script>
+</body>
+</html>

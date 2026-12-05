@@ -10,7 +10,7 @@ const makeImg = (id, alt = "") => {
 };
 const parseIds = (raw) => raw.split(/[\s,;|]+/).map((t) => t.replace(/\D/g, "")).filter(Boolean).slice(0, 10);
 const other = (n) => (n === 1 ? 2 : 1);
-const uid = localStorage.axieUid || (localStorage.axieUid = Math.random().toString(36).slice(2) + Date.now().toString(36));
+let uid = ""; // se asigna al iniciar sesión (Firebase Auth)
 
 async function sha(s) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -360,6 +360,7 @@ function renderLobby() {
   if (mine) {
     const ta = $("ids-input");
     if (!ta.value && mine.ids) ta.value = mine.ids.join(" ");
+    else if (!ta.value && localStorage.axiePrefill) { ta.value = localStorage.axiePrefill; ta.dispatchEvent(new Event("input")); }
     $("btn-ready").textContent = mine.ready ? "Cancelar listo" : "Listo";
   }
   // Cuando ambos están listos, un jugador crea la partida (la transacción evita duplicados)
@@ -474,9 +475,9 @@ $("btn-start-local").addEventListener("click", () => {
 });
 
 // ---------- Inicio ----------
-try {
-  if (typeof FIREBASE_CONFIG === "undefined" || FIREBASE_CONFIG.apiKey.startsWith("TU_")) throw new Error("config");
-  firebase.initializeApp(FIREBASE_CONFIG);
+if (localStorage.axieName) $("lobby-name").value = localStorage.axieName;
+(window.authReady || Promise.reject(new Error("config"))).then((user) => {
+  uid = user.uid;
   db = firebase.database();
   let connTimer;
   db.ref(".info/connected").on("value", (s) => {
@@ -486,11 +487,10 @@ try {
   });
   const saved = new URLSearchParams(location.search).get("sala") || sessionStorage.axieRoom;
   if (saved) joinRoom(saved);
-} catch (e) {
+}).catch((e) => {
   const err = $("lobby-error");
-  err.textContent = "Falta configurar Firebase: edita firebase-config.js con los datos de tu proyecto.";
+  err.textContent = authMsg(e) + " El modo local sigue disponible.";
   err.classList.remove("hidden");
-  err.textContent = "Las salas en vivo necesitan configurar Firebase (firebase-config.js). El modo local sigue disponible.";
   $("btn-create-room").disabled = $("btn-join-room").disabled = true;
-}
+});
 refresh();

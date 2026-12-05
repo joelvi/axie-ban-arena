@@ -1,1 +1,48 @@
-{ "rules": { "rooms": { "$room": { ".read": true, ".write": true } } } }
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "visitors": {
+      ".read": "auth != null && auth.uid === 'OWNER_UID_AQUI'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['name', 'first'])",
+        "name":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20" },
+        "c":      { ".validate": "newData.isString() && newData.val().length <= 2" },
+        "cn":     { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "tz":     { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "p":      { ".validate": "newData.isString() && newData.val().length <= 10" },
+        "first":  { ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val())" },
+        "last":   { ".validate": "newData.isNumber()" },
+        "visits": { ".validate": "newData.isNumber()" },
+        "secs":   { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": "false" }
+      }
+    },
+
+    "rooms": {
+      "$room": {
+        ".read": "auth != null",
+        "seats": {
+          "$n": {
+            ".write": "auth != null && ($n === '1' || $n === '2') && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid)"
+          }
+        },
+        "game":   { ".write": "auth != null && (root.child('rooms/' + $room + '/seats/1/uid').val() === auth.uid || root.child('rooms/' + $room + '/seats/2/uid').val() === auth.uid)" },
+        "blind":  { ".write": "auth != null && (root.child('rooms/' + $room + '/seats/1/uid').val() === auth.uid || root.child('rooms/' + $room + '/seats/2/uid').val() === auth.uid)" },
+        "reveal": { ".write": "auth != null && (root.child('rooms/' + $room + '/seats/1/uid').val() === auth.uid || root.child('rooms/' + $room + '/seats/2/uid').val() === auth.uid)" }
+      }
+    },
+
+    "tlist": {
+      ".read": "auth != null",
+      "$t": { ".write": "auth != null" }
+    },
+    "tourn": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    }
+  }
+}
