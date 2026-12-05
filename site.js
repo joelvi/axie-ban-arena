@@ -69,7 +69,7 @@
         <h3>👋 Bienvenido</h3>
         <p>¿Cómo te llamas? Así el administrador sabe quién usa la página.</p>
         <input id="site-name" class="text-input" maxlength="20" autocomplete="nickname" aria-label="Tu nombre" />
-        <p style="opacity:.75;font-size:.85rem">Para administrar el sitio se guardan tu nombre, tu país aproximado, tu zona horaria y cuánto tiempo usas la página. No se guarda tu dirección IP.</p>
+        <p style="opacity:.75;font-size:.85rem">Jugar con amigos es mucho mas divertido , have fun!.</p>
         <button type="button" id="site-ok" class="action-pill gold">Entrar</button></div>`;
       document.body.appendChild(ov);
       const inp = ov.querySelector("#site-name"), go = () => {
