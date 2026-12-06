@@ -319,14 +319,6 @@ function copyIds(side, btn) {
 $("btn-copy-p1").addEventListener("click", () => copyIds(1, $("btn-copy-p1")));
 $("btn-copy-p2").addEventListener("click", () => copyIds(2, $("btn-copy-p2")));
 
-$("bg-upload").addEventListener("change", (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (!f) return;
-  const r = new FileReader();
-  r.onload = (ev) => { $("arena-app").style.backgroundImage = `linear-gradient(rgba(10,20,14,.25),rgba(10,20,14,.45)),url("${ev.target.result}")`; };
-  r.readAsDataURL(f);
-});
-
 // ---------- Sala en vivo ----------
 function applyGame(g) {
   Object.assign(state, g, { seqQueue: g.seqQueue || [], history: g.history || [], coinResult: g.coinResult || null, coinWinner: g.coinWinner || null });
