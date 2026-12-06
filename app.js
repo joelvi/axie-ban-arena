@@ -436,7 +436,12 @@ $("btn-create-room").addEventListener("click", () => {
 });
 $("btn-join-room").addEventListener("click", () => {
   const c = $("room-code-input").value.trim();
+  if (c.includes("-")) { location.href = "torneo.html?code=" + encodeURIComponent(c); return; } // es un código de torneo (SALA-CODIGO)
   if (c.length >= 4) joinRoom(c);
+});
+$("btn-tcode").addEventListener("click", () => {
+  const c = $("tcode-input").value.trim();
+  if (c) location.href = "torneo.html?code=" + encodeURIComponent(c);
 });
 $("btn-copy-link").addEventListener("click", () => {
   const url = `${location.origin}${location.pathname}?sala=${code}`;

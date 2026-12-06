@@ -127,3 +127,31 @@ details.hist summary{cursor:pointer;font-weight:700;padding:8px 0;color:var(--go
 .mng-btns{display:flex;gap:8px;flex-wrap:wrap}
 
 @media (max-width:600px){.lane{grid-template-columns:70px 1fr}.bcol2{width:216px}.pcard header small{margin-left:0;width:100%}.t-row{flex-direction:column}}
+
+/* Número del participante, en todos lados */
+.num{flex:none;min-width:34px;height:34px;padding:0 6px;display:grid;place-items:center;border-radius:10px;background:rgba(242,193,78,.14);color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
+.pnum{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 6px;border-radius:7px;background:rgba(242,193,78,.16);color:var(--gold);font-size:.74rem;font-weight:800}
+.pnav a b{color:var(--gold);margin-right:4px}
+.pcard.wip .pill{background:rgba(242,193,78,.14);color:var(--gold)}
+.lname b{color:var(--gold)}
+.lane{grid-template-columns:130px 1fr}
+
+/* Participantes y códigos: filas amplias y cómodas */
+.mng{gap:14px}
+.mrow2{display:grid;grid-template-columns:minmax(170px,1fr) minmax(230px,1.5fr) auto;gap:14px 20px;align-items:center;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:14px;padding:16px 18px}
+.mrow2 .who{display:flex;align-items:center;gap:12px;min-width:0}
+.mrow2 .who strong{display:block;overflow-wrap:anywhere}
+.mrow2 .who small{color:var(--muted)}
+.codebox{display:flex;flex-direction:column;gap:10px;min-width:0}
+.codebox code{background:rgba(0,0,0,.35);padding:9px 12px;border-radius:9px;font-size:.95rem;letter-spacing:.5px;overflow-wrap:anywhere}
+.codebox .btns{display:flex;gap:8px;flex-wrap:wrap}
+.mrow2 .mng-btns{flex-direction:column;align-items:stretch}
+@media (max-width:860px){.mrow2{grid-template-columns:1fr}.mrow2 .mng-btns{flex-direction:row;flex-wrap:wrap}}
+
+/* Menú principal de torneos */
+.home-head h2{font-family:"Montserrat",sans-serif;font-size:clamp(1.5rem,5vw,2rem)}
+.home-head p{margin-top:4px}
+.sec-title{font-family:"Montserrat",sans-serif;font-size:1.1rem}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.form-grid>div{display:flex;flex-direction:column;gap:6px}
+#t-list{margin-top:6px}
