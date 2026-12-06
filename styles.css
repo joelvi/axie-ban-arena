@@ -181,3 +181,7 @@ textarea.text-input{resize:vertical}
 .mbox-form .hint{color:#b7c2da;font-size:.85rem}
 
 #lobby .acard figcaption{font-size:.62rem;letter-spacing:-.2px;padding:3px 1px 5px}
+
+.mbox-card{max-height:92vh;overflow:auto}
+.mbox.wide .mbox-card{width:min(780px,100%)}
+.mbox.wide .mbox-body{max-width:none;width:100%}

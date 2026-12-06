@@ -3,9 +3,9 @@
   const PAGE = /admin/.test(location.pathname) ? "admin" : /torneo/.test(location.pathname) ? "torneo" : "arena";
 
   // Ventana modal reutilizable (reemplaza a confirm/alert del navegador)
-  window.modalBox = ({ icon = "❓", title = "", body = "", html = false, danger = false, buttons = [{ label: "Aceptar", kind: "gold", value: true }] }) => new Promise((resolve) => {
+  window.modalBox = ({ icon = "❓", title = "", body = "", html = false, danger = false, wide = false, buttons = [{ label: "Aceptar", kind: "gold", value: true }] }) => new Promise((resolve) => {
     const ov = document.createElement("div");
-    ov.className = "overlay-modal mbox" + (danger ? " danger" : ""); ov.style.zIndex = 1000;
+    ov.className = "overlay-modal mbox" + (danger ? " danger" : "") + (wide ? " wide" : ""); ov.style.zIndex = 1000;
     ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
     ov.innerHTML = '<div class="mbox-card"><div class="mbox-ico"></div><h3></h3><div class="mbox-body"></div><div class="mbox-btns"></div></div>';
     ov.querySelector(".mbox-ico").textContent = icon;
@@ -67,9 +67,9 @@
       ov.className = "overlay-modal"; ov.style.zIndex = 999;
       ov.innerHTML = `<div class="modal-card" style="max-width:440px;display:flex;flex-direction:column;gap:12px">
         <h3>👋 Bienvenido</h3>
-        <p>¿Cual es tu nick?</p>
+        <p>¿Cómo te llamas? Así el administrador sabe quién usa la página.</p>
         <input id="site-name" class="text-input" maxlength="20" autocomplete="nickname" aria-label="Tu nombre" />
-        <p style="opacity:.75;font-size:.85rem">Bienvenido a nuestra comunidad de torneos de Axie Classic 🏆🎮 Aquí nos reunimos para revivir la emoción de las batallas clásicas con la mejor vibra. Prepara tus equipos, disfruta cada jugada y recuerda que lo más importante es pasarla bien y disfrutar del juego en buena compañía. ¡Nos vemos en la arena! ⚔️😄.</p>
+        <p style="opacity:.75;font-size:.85rem">Para administrar el sitio se guardan tu nombre, tu país aproximado, tu zona horaria y cuánto tiempo usas la página. No se guarda tu dirección IP.</p>
         <button type="button" id="site-ok" class="action-pill gold">Entrar</button></div>`;
       document.body.appendChild(ov);
       const inp = ov.querySelector("#site-name"), go = () => {

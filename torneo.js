@@ -27,7 +27,7 @@ function simulate(seed, n, dur) {
 }
 // Doble eliminación. Mejor de 5 (gana 3); final mejor de 7 (gana 4) y el invicto parte con 1 victoria.
 function buildBracket(order, n) {
-  const k = Math.log2(n), M = {}, sl = (i) => (i % 2 ? "a" : "b");
+  const k = Math.log2(n), M = {}, sl = (i) => (i % 2 ? "a" : "b"), lay = seedLayout(n);
   const add = (id, br, round, bo) => (M[id] = { id, br, round, bo, a: 0, b: 0, wa: 0, wb: 0, winner: 0, winTo: null, loseTo: null });
   for (let r = 1; r <= k; r++) for (let i = 1; i <= n >> r; i++) add(`W${r}-${i}`, "W", r, 5);
   for (let lr = 1; lr <= 2 * (k - 1); lr++) for (let i = 1; i <= n >> (Math.ceil(lr / 2) + 1); i++) add(`L${lr}-${i}`, "L", lr, 5);
@@ -35,14 +35,17 @@ function buildBracket(order, n) {
   for (let r = 1; r <= k; r++) for (let i = 1; i <= n >> r; i++) {
     const m = M[`W${r}-${i}`];
     m.winTo = r < k ? [`W${r + 1}-${Math.ceil(i / 2)}`, sl(i)] : ["GF", "a"];
-    m.loseTo = r === 1 ? [`L1-${Math.ceil(i / 2)}`, sl(i)] : [`L${2 * (r - 1)}-${i}`, "b"];
+    // Los perdedores de la ronda 2 entran invertidos para evitar revanchas inmediatas
+    m.loseTo = r === 1 ? [`L1-${Math.ceil(i / 2)}`, sl(i)] : r === 2 ? [`L2-${(n >> 2) + 1 - i}`, "b"] : [`L${2 * (r - 1)}-${i}`, "b"];
   }
   for (let lr = 1; lr <= 2 * (k - 1); lr++) for (let i = 1; i <= n >> (Math.ceil(lr / 2) + 1); i++) {
     M[`L${lr}-${i}`].winTo = lr === 2 * (k - 1) ? ["GF", "b"] : lr % 2 ? [`L${lr + 1}-${i}`, "a"] : [`L${lr + 1}-${Math.ceil(i / 2)}`, sl(i)];
   }
-  for (let i = 1; i <= n / 2; i++) { M[`W1-${i}`].a = order[2 * i - 2]; M[`W1-${i}`].b = order[2 * i - 1]; }
+  // order[p - 1] es quien ocupa la posición p. Ronda 1 con sembrado estándar: 1 vs 16, 8 vs 9, 4 vs 13…
+  for (let i = 1; i <= n / 2; i++) { M[`W1-${i}`].a = order[lay[2 * i - 2] - 1]; M[`W1-${i}`].b = order[lay[2 * i - 1] - 1]; }
   return M;
 }
+function seedLayout(n) { let s = [1]; while (s.length < n) { const t = s.length * 2 + 1; s = s.flatMap((x) => [x, t - x]); } return s; }
 // </pure>
 
 let db, offset = 0, tid = null, tab = "players", playedAt = 0, seen = {}, pendingSave = {}, playersLoaded = false, raf, saveTimer;
@@ -54,12 +57,13 @@ const closed = () => !!T.meta && (T.meta.status === "cancelado" || T.meta.status
 const staff = () => (me.admin || me.helper || isOwner) && !closed();
 const manager = () => (me.admin || isOwner) && !!T.meta && !closed() && T.meta.status !== "final";
 const rawName = (s) => `#${s} ${(T.players[s] || {}).name || "sin nombre"}`;
+const psd = (s) => (s ? `<span class="pnum">${rankOf(s)}</span> ${pn(s)}` : "Por definir"); // sembrado + nombre
 const pl = (s) => (s ? `<span class="pnum">#${s}</span> ${pn(s)}` : "Por definir"); // número + nombre, en todos lados
 const now = () => Date.now() + offset;
 const pn = (s) => (s ? esc((T.players[s] || {}).name || "Jugador " + s) : "Por definir");
 const readyCount = () => Object.values(T.players).filter((p) => p && p.ready).length;
 const allReady = () => T.meta && readyCount() === T.meta.size;
-const drawDone = () => T.draw && now() > T.draw.at + T.draw.duration * 1000 + 1000;
+const drawDone = () => T.draw && (T.draw.manual || now() > T.draw.at + T.draw.duration * 1000 + 1000);
 const base = () => `tourn/${tid}`;
 
 function showErr(msg) { const e = $("t-error"); e.textContent = typeof msg === "string" ? msg : "Error de Firebase: " + msg.message; e.classList.remove("hidden"); }
@@ -155,7 +159,7 @@ function render() {
   const m = T.meta, vac = m.size - Object.values(T.players).filter((p) => p && (p.joined || p.name)).length;
   const lbl = { progreso: "🟢 TORNEO EN PROGRESO", registro: "🟡 Inscripciones abiertas", final: "🏁 Finalizado", cancelado: "⛔ Cancelado" }[m.status];
   $("t-title").textContent = m.name;
-  $("t-sub").innerHTML = `<span class="chip">${lbl}</span><span class="chip">Administrador: <strong>${esc(m.adminName)}</strong></span><span class="chip">${m.size} jugadores</span><span class="chip">Vacantes: ${vac}</span>${m.champion ? `<span class="chip champ">🏆 Campeón: ${pl(m.champion)}</span>` : ""}`;
+  $("t-sub").innerHTML = `<span class="chip">${lbl}</span><span class="chip">Administrador: <strong>${esc(m.adminName)}</strong></span><span class="chip">${m.size} jugadores</span><span class="chip">Vacantes: ${vac}</span>${T.draw && T.draw.manual ? '<span class="chip">✍️ Sorteo manual</span>' : ""}${m.champion ? `<span class="chip champ">🏆 Campeón: ${pl(m.champion)}</span>` : ""}`;
   $("t-me").textContent = "Tú: " + ([isOwner && "👑 Administrador supremo", me.admin && "Administrador", me.helper && "Ayudante", me.slot && "Jugador " + me.slot].filter(Boolean).join(" + ") || "Espectador · si participas, entra con tu código aquí abajo");
   $("tab-admin").classList.toggle("hidden", !staff());
   if (tab === "admin" && !staff()) tab = "players";
@@ -259,24 +263,100 @@ function playRace(startAt) {
   };
   tick();
 }
+const drawStarted = () => !!T.bracket && Object.values(T.bracket).some((m) => m.winner || (m.wb || 0) > 0 || (m.wa || 0) > (m.id === "GF" ? 1 : 0));
 function renderDraw() {
   const m = T.meta, n = m.size, d = T.draw, keep = $("race-dur") ? $("race-dur").value : "15";
+  const raceCtl = '<label class="field-label" for="race-dur">Duración de la carrera</label><select id="race-dur" class="text-input"><option value="10">10 segundos</option><option value="15">15 segundos</option><option value="20">20 segundos</option></select>';
   let h = "";
   if (m.status === "registro") {
     h = !allReady() ? `<p>Faltan participantes por confirmar sus Axies: <strong>${readyCount()}/${n}</strong>. El sorteo se habilita cuando todos estén listos.</p>`
-      : staff() ? `<p>Todos listos. Sortea los enfrentamientos con una carrera de botes.</p><label class="field-label" for="race-dur">Duración</label><select id="race-dur" class="text-input"><option value="10">10 segundos</option><option value="15">15 segundos</option><option value="20">20 segundos</option></select><button type="button" id="btn-draw" class="action-pill gold">🎲 Iniciar sorteo</button>`
-      : "<p>Todos están listos. Esperando a que el administrador inicie el sorteo…</p>";
-  } else if (d) h = '<button type="button" id="btn-replay" class="action-pill dark">🔁 Ver repetición del sorteo</button>';
-  $("draw-ctl").innerHTML = '<p class="muted">Cada participante corre con el <strong>primer Axie de su lista</strong>. El orden de llegada decide los enfrentamientos, y quien llegue antes será Jugador 1 en los baneos.</p>' + h;
+      : staff() ? `<div class="draw-opts"><div class="draw-opt"><h4>🎲 Sorteo con carrera</h4><p class="muted">Cada participante corre con el <strong>primer Axie de su lista</strong>. El orden de llegada define el sembrado: el 1.º enfrenta al último, el 2.º al penúltimo, y quien llegue antes será Jugador 1 en los baneos.</p>${raceCtl}<button type="button" id="btn-draw" class="action-pill gold">Iniciar carrera</button></div><div class="draw-opt"><h4>✍️ Sorteo manual</h4><p class="muted">Tú defines la posición de cada participante, por ejemplo con el resultado de una carrera hecha por fuera. Se avisará a todos que el sorteo fue manual.</p><button type="button" id="btn-manual" class="action-pill dark">Armar sorteo manual</button></div></div>`
+      : "<p>Todos están listos. Esperando a que el administrador haga el sorteo…</p>";
+  } else if (d) {
+    h = d.manual
+      ? `<div class="notice">✍️ Este sorteo fue hecho manualmente por el administrador.</div><div class="order">${(d.order || []).map((s, i) => `<span><b>${i + 1}</b> ${pl(s)}</span>`).join("")}</div>`
+      : '<button type="button" id="btn-replay" class="action-pill dark">🔁 Ver repetición del sorteo</button>';
+    if (staff()) h += drawStarted()
+      ? '<p class="muted">El sorteo ya no se puede modificar porque hay partidas con puntos o resultado.</p>'
+      : `<div class="draw-opt"><h4>Modificar el sorteo</h4><p class="muted">Mientras no se haya jugado ninguna partida puedes rehacerlo.</p><div class="mng-btns"><button type="button" id="btn-manual" class="hud-btn">✍️ Modificar manualmente</button></div>${raceCtl}<button type="button" id="btn-draw" class="hud-btn">🎲 Repetir con carrera</button></div>`;
+  }
+  $("draw-ctl").innerHTML = h;
   if ($("race-dur")) $("race-dur").value = keep;
   if (d && d.at && d.at !== playedAt) {
     playedAt = d.at;
+    if (d.manual) { cancelAnimationFrame(raf); $("race").innerHTML = ""; $("race-res").innerHTML = ""; return; }
     const left = d.at + d.duration * 1000 - now();
     if (left > -3000) { tab = "draw"; playRace(d.at); setTimeout(render, Math.max(0, left + 1200)); } else { raceResult(d); }
   }
 }
+
+// ---------- Sorteo manual ----------
+const norm = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+// Convierte un listado pegado (columna de Excel, uno por línea) en la posición de cada participante
+function parseOrder(text, n) {
+  const names = {}; for (let s = 1; s <= n; s++) names[s] = norm((T.players[s] || {}).name || "");
+  const lines = String(text).split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((line) => {
+    const cells = line.split(/\t|;/).map((x) => x.trim()).filter(Boolean);
+    const cell = (cells.find((x) => /[a-zA-Z]/.test(x) && !/^\+?[\d.,:]+\s*s$/i.test(x)) || cells[0] || "").replace(/^\s*\d+\s*[.)\-:]\s*/, "");
+    return cell;
+  }).filter((cell) => !/^(rank|puesto|name|nombre|time|tiempo|pos)/i.test(cell));
+  const out = lines.map(() => 0), used = new Set();
+  const score = (a, q) => { if (!a || !q) return 0; if (a === q) return 100; const m = Math.min(a.length, q.length); if (m < 3) return 0; const s = a.startsWith(q) || q.startsWith(a) ? 80 : a.includes(q) || q.includes(a) ? 60 : 0; return s ? s - Math.abs(a.length - q.length) / 100 : 0; };
+  [100, 1].forEach((min, pass) => lines.forEach((cell, li) => {
+    if (out[li]) return;
+    if (/^\d+$/.test(cell) && +cell >= 1 && +cell <= n && !used.has(+cell)) { out[li] = +cell; used.add(+cell); return; } // número de participante
+    const q = norm(cell); let best = 0, bs = 0;
+    for (let s = 1; s <= n; s++) { if (used.has(s)) continue; const sc = score(names[s], q); if (sc >= min && sc > bs && (pass === 1 || sc === 100)) { bs = sc; best = s; } }
+    if (best) { out[li] = best; used.add(best); }
+  }));
+  return Array.from({ length: n }, (_, i) => out[i] || 0);
+}
+async function manualDraw() {
+  if (!staff() || !T.meta) return;
+  const info = (o) => window.modalBox({ icon: o.icon, title: o.title, body: o.body, buttons: [{ label: "Entendido", kind: "gold", value: true }] });
+  if (T.draw && drawStarted()) { await info({ icon: "⛔", title: "Ya hay partidas en juego", body: "El sorteo ya no se puede modificar porque hay partidas con puntos o resultado." }); return; }
+  const n = T.meta.size, cur = T.draw ? (T.draw.manual ? T.draw.order || [] : simulate(T.draw.seed, n, T.draw.duration).order) : [];
+  const optList = ['<option value="0">— elegir —</option>'].concat(Array.from({ length: n }, (_, i) => `<option value="${i + 1}">#${i + 1} ${esc((T.players[i + 1] || {}).name || "sin nombre")}</option>`)).join("");
+  const rows = Array.from({ length: n }, (_, i) => `<div class="mrow3"><span class="num">${i + 1}</span><select class="text-input">${optList}</select></div>`).join("");
+  const sels = () => [...document.querySelectorAll("#md-grid select")];
+  const refresh = () => {
+    const vals = sels().map((s) => +s.value), lay = seedLayout(n), nm = (p) => (vals[p - 1] ? esc((T.players[vals[p - 1]] || {}).name || "#" + vals[p - 1]) : "—");
+    sels().forEach((s) => { [...s.options].forEach((o) => (o.disabled = +o.value !== 0 && +o.value !== +s.value && vals.includes(+o.value))); s.classList.toggle("miss", +s.value === 0); });
+    $("md-prev").innerHTML = Array.from({ length: n / 2 }, (_, i) => `<div><b>${lay[2 * i]}</b> ${nm(lay[2 * i])} <span>vs</span> <b>${lay[2 * i + 1]}</b> ${nm(lay[2 * i + 1])}</div>`).join("");
+  };
+  const save = async (el, done) => {
+    const vals = sels().map((s) => +s.value);
+    if (vals.includes(0)) { $("md-err").textContent = "Faltan posiciones por asignar."; return; }
+    if (new Set(vals).size !== n) { $("md-err").textContent = "Hay participantes repetidos."; return; }
+    el.disabled = true;
+    try {
+      await db.ref(base()).update({ draw: { manual: true, duration: 0, at: firebase.database.ServerValue.TIMESTAMP, order: vals, by: isOwner ? "Administrador supremo" : me.admin ? "Administrador" : "Ayudante" }, bracket: buildBracket(vals, n) });
+      await db.ref("tlist/" + tid).update({ status: "progreso" });
+      done(true);
+    } catch (e) { el.disabled = false; $("md-err").textContent = "No se pudo guardar: " + e.message; }
+  };
+  const pr = window.modalBox({
+    icon: "✍️", title: "Sorteo manual", wide: true, html: true,
+    body: `<div class="mbox-form"><span class="hint">Asigna un participante a cada posición (la 1 es el mejor sembrado: enfrenta a la ${n}, la 2 a la ${n - 1}…). La posición decide también quién es Jugador 1 en los baneos.</span><label for="md-paste">Pegar el orden (opcional)</label><textarea id="md-paste" class="text-input" rows="4" placeholder="Un nombre por línea, de la posición 1 a la ${n}. Puedes pegar directamente la columna de un Excel."></textarea><button type="button" class="hud-btn" id="md-apply">Aplicar el orden pegado</button><label>Posiciones</label><div class="mdgrid" id="md-grid">${rows}</div><label>Así quedará la Ronda 1</label><div id="md-prev" class="md-prev"></div><div class="err" id="md-err"></div></div>`,
+    buttons: [{ label: "Cancelar", kind: "dark", value: false }, { label: "Guardar sorteo manual", kind: "gold", keep: true, onClick: save }]
+  });
+  sels().forEach((s, i) => { s.value = cur[i] || 0; s.addEventListener("change", refresh); });
+  $("md-apply").addEventListener("click", () => {
+    const r = parseOrder($("md-paste").value, n);
+    sels().forEach((s, i) => (s.value = r[i] || 0)); refresh();
+    const miss = r.filter((x) => !x).length;
+    $("md-err").textContent = miss ? `${miss} posición(es) no se reconocieron: elígelas a mano en la lista.` : "";
+  });
+  refresh();
+  await pr;
+}
 document.addEventListener("click", async (e) => {
+  if (e.target.id === "btn-manual") manualDraw();
   if (e.target.id === "btn-draw") {
+    if (T.draw) {
+      if (drawStarted()) { await window.modalBox({ icon: "⛔", title: "Ya hay partidas en juego", body: "El sorteo ya no se puede modificar porque hay partidas con puntos o resultado.", buttons: [{ label: "Entendido", kind: "gold", value: true }] }); return; }
+      if (!(await ask({ icon: "🎲", title: "¿Repetir el sorteo?", body: "Se reemplazarán los enfrentamientos actuales. Todavía no se ha jugado ninguna partida.", okLabel: "Sí, repetir" }))) return;
+    }
     const dur = +$("race-dur").value, n = T.meta.size, seed = Math.floor(Math.random() * 2147483647);
     await db.ref(base()).update({ draw: { seed, duration: dur, at: firebase.database.ServerValue.TIMESTAMP }, bracket: buildBracket(simulate(seed, n, dur).order, n) });
     db.ref("tlist/" + tid).update({ status: "progreso" });
@@ -375,6 +455,7 @@ async function autoForfeit() {
 let rankMemo = { k: "", v: [] };
 function rankOf(s) {
   if (!T.draw) return s;
+  if (T.draw.manual) return (T.draw.order || []).indexOf(s) + 1;
   const k = `${T.draw.seed}-${T.meta.size}-${T.draw.duration}`;
   if (rankMemo.k !== k) rankMemo = { k, v: simulate(T.draw.seed, T.meta.size, T.draw.duration).order };
   return rankMemo.v.indexOf(s) + 1;
@@ -393,7 +474,7 @@ function openRoom(id) {
 function matchCard(m, num) {
   const row = (s, w, side) => {
     const won = m.winner && m.winner === s, lost = m.winner && m.winner !== s;
-    return `<div class="mrow ${won ? "win" : ""} ${lost ? "lose" : ""}"><i class="seed">${s || "·"}</i><span class="nm">${pn(s)}</span>${m.ff && m.ff === s ? '<small class="jtag ff">FF</small>' : ""}${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}<b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
+    return `<div class="mrow ${won ? "win" : ""} ${lost ? "lose" : ""}"><i class="seed">${s ? rankOf(s) : "·"}</i><span class="nm">${pn(s)}</span>${m.ff && m.ff === s ? '<small class="jtag ff">FF</small>' : ""}${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}<b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
   };
   const play = m.a && m.b && !m.winner && !closed() && (staff() || me.slot === m.a || me.slot === m.b);
   const started = m.id === "GF" ? m.wa > 1 || m.wb : m.wa || m.wb;
@@ -406,18 +487,20 @@ function renderBracket() {
   if (!drawDone()) { $("bracket").innerHTML = '<div class="t-card"><p>🎲 Sorteo en curso… los brackets aparecerán al terminar la carrera.</p></div>'; return; }
   const k = Math.log2(n), list = Object.values(B);
   const get = (br, r) => list.filter((m) => m.br === br && m.round === r).sort((a, b) => +a.id.split("-")[1] - +b.id.split("-")[1]);
+  const seq = ["W1", "L1", "W2", "L2"]; // orden de numeración: W1, L1, W2, L2, L3, W3, L4, L5, W4, L6…
+  for (let r = 3; r <= k; r++) seq.push(`L${2 * r - 3}`, `W${r}`, `L${2 * r - 2}`);
   const nums = {}; let c = 0;
-  for (let r = 1; r <= k; r++) get("W", r).forEach((m) => (nums[m.id] = ++c));
-  for (let r = 1; r <= 2 * (k - 1); r++) get("L", r).forEach((m) => (nums[m.id] = ++c));
+  seq.forEach((tag) => { const ms = get(tag[0], +tag.slice(1)); (tag === "L2" || tag === "L3" ? [...ms].reverse() : ms).forEach((m) => (nums[m.id] = ++c)); });
   nums.GF = ++c;
   lastNums = nums;
   // Árbol: cada partida queda centrada entre las dos que la alimentan; las líneas las dibuja el CSS
   const col = (title, ms, nextCount, hasIn) => `<div class="bcol2"><h4>${title}</h4><div class="mslots">${ms.map((m, i) => `<div class="mslot ${nextCount === 0 ? "" : nextCount === ms.length ? "one" : i % 2 ? "bot" : "top"}${hasIn ? " in" : ""}">${matchCard(m, nums[m.id])}</div>`).join("")}</div></div>`;
   const elim = new Set(), lb = new Set();
   list.forEach((m) => { if (m.winner) (m.br === "W" ? lb : elim).add(m.winner === m.a ? m.b : m.a); });
-  const chips = (set, cls) => [...set].filter((s) => cls === "out" || !elim.has(s)).map((s) => `<span class="chip ${cls}">${pl(s)}</span>`).join("") || "—";
-  let h = `<div class="t-card"><div class="chips"><b>En Losers:</b> ${chips(lb, "lb")}</div><div class="chips"><b>Eliminados:</b> ${chips(elim, "out")}</div>${T.meta.champion ? `<div class="chips"><span class="chip champ">🏆 Campeón: ${pl(T.meta.champion)}</span></div>` : ""}</div>`;
-  h += '<p class="muted">Desliza hacia los lados para ver todas las rondas. El número gris es el número del participante; J1 y J2 indican quién es Jugador 1 o 2 en los baneos (según la carrera).</p>';
+  const chips = (set, cls) => [...set].filter((s) => cls === "out" || !elim.has(s)).map((s) => `<span class="chip ${cls}">${psd(s)}</span>`).join("") || "—";
+  let h = `<div class="t-card"><div class="chips"><b>En Losers:</b> ${chips(lb, "lb")}</div><div class="chips"><b>Eliminados:</b> ${chips(elim, "out")}</div>${T.meta.champion ? `<div class="chips"><span class="chip champ">🏆 Campeón: ${psd(T.meta.champion)}</span></div>` : ""}</div>`;
+  if (T.draw && T.draw.manual) h += '<p class="notice">✍️ Este sorteo fue hecho manualmente por el administrador.</p>';
+  h += '<p class="muted">Desliza hacia los lados para ver todas las rondas. El número gris es el sembrado (su posición en el sorteo); J1 y J2 indican quién es Jugador 1 o 2 en los baneos.</p>';
   h += '<h3 class="bsec">Winners Bracket</h3><div class="bscroll"><div class="bround">';
   for (let r = 1; r <= k; r++) h += col(r === k ? "Final de Winners" : r === k - 1 ? "Semifinales" : "Ronda " + r, get("W", r), r < k ? get("W", r + 1).length : 1, r > 1);
   h += col("Gran Final<small>mejor de 7</small>", [B.GF], 0, true) + "</div></div>";
