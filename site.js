@@ -69,7 +69,9 @@
         <h3>👋 Bienvenido</h3>
         <p>¿Cómo te llamas? Así el administrador sabe quién usa la página.</p>
         <input id="site-name" class="text-input" maxlength="20" autocomplete="nickname" aria-label="Tu nombre" />
-        <p style="opacity:.75;font-size:.85rem">Jugar con amigos es mucho mas divertido , have fun!.</p>
+        <p style="opacity:.75;font-size:.85rem">Bienvenido a nuestra comunidad de torneos de Axie Classic 🏆🎮
+
+Aquí nos reunimos para revivir la emoción de las batallas clásicas con la mejor vibra. Prepara tus equipos, disfruta cada jugada y recuerda que lo más importante es pasarla bien y disfrutar del juego en buena compañía. ¡Nos vemos en la arena! ⚔️😄.</p>
         <button type="button" id="site-ok" class="action-pill gold">Entrar</button></div>`;
       document.body.appendChild(ov);
       const inp = ov.querySelector("#site-name"), go = () => {
