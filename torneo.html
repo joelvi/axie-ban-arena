@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Torneos – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=14" />
-  <link rel="stylesheet" href="torneo.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="torneo.css?v=15" />
 </head>
 <body class="t-body">
   <header class="t-top">
@@ -88,11 +88,20 @@
     <section id="p-admin" class="hidden"><div id="codes-box" class="adm-stack"></div></section>
   </main>
 
+  <!-- Chat del torneo: fijo a la izquierda en pantallas anchas; en móvil se abre con el botón 💬 -->
+  <aside id="chat" class="chat hidden" aria-label="Chat del torneo">
+    <div class="chat-head"><h3>💬 Chat del torneo</h3><small id="chat-online"></small><button type="button" id="chat-close" class="hud-btn" aria-label="Cerrar chat">✕</button></div>
+    <div id="chat-list" class="chat-list" aria-live="polite"></div>
+    <div id="chat-note" class="chat-note"></div>
+    <form id="chat-form" class="chat-form" autocomplete="off"><input id="chat-in" class="text-input" maxlength="280" placeholder="Escribe un mensaje…" aria-label="Mensaje"><button type="submit" class="mini-btn">Enviar</button></form>
+  </aside>
+  <button type="button" id="chat-fab" class="chat-fab hidden" aria-label="Abrir chat">💬<span id="chat-badge" class="hidden"></span></button>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=14"></script>
-  <script src="site.js?v=14"></script>
-  <script src="torneo.js?v=14"></script>
+  <script src="firebase-config.js?v=15"></script>
+  <script src="site.js?v=15"></script>
+  <script src="torneo.js?v=15"></script>
 </body>
 </html>

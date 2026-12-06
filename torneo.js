@@ -152,6 +152,7 @@ async function openTourney(id) {
     p.set({ n: me.slot ? (T.players[me.slot] || {}).name || "Jugador " + me.slot : isOwner ? "Administrador supremo" : me.admin || me.helper ? "Staff" : "Espectador", r: isOwner ? "supremo" : me.admin ? "admin" : me.helper ? "ayudante" : me.slot ? "jugador" : "espectador" });
   });
   render();
+  startChat();
 }
 
 function render() {
@@ -167,6 +168,7 @@ function render() {
   ["players", "draw", "bracket", "admin"].forEach((t) => $("p-" + t).classList.toggle("hidden", t !== tab));
   document.querySelectorAll(".t-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   autoForfeit();
+  updateChatUI();
 }
 document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); } });
 
@@ -372,6 +374,7 @@ document.addEventListener("click", async (e) => {
   const uf = e.target.closest("[data-unff]"); if (uf) setForfeit(+uf.dataset.unff, false);
   const ed = e.target.closest("[data-edit]"); if (ed) editPlayer(+ed.dataset.edit);
   const t = e.target.closest("[data-t]"); if (t) openTourney(t.dataset.t);
+  const cd = e.target.closest("[data-cdel]"); if (cd && canMod()) db.ref(`${base()}/chat/${cd.dataset.cdel}`).remove();
 });
 
 // ---------- Brackets ----------
@@ -618,6 +621,60 @@ function renderAdmin() {
   if (manager()) h += `<div class="t-card zone"><h3>⛔ Zona de peligro</h3><p>Cancelar cierra el torneo para todos. Quedará en el historial y no se puede reabrir.</p><button type="button" class="action-pill danger" data-cancel="${esc(tid)}">Cancelar torneo</button></div>`;
   $("codes-box").innerHTML = h;
 }
+
+// ---------- Chat del torneo ----------
+let chatMsgs = {}, chatOpen = false, chatUnread = 0, lastSent = 0, chatStart = 0, chatOn = false, lastMod = null;
+const isSmall = () => window.matchMedia("(max-width: 1279px)").matches;
+const canMod = () => !!(me.admin || me.helper || isOwner);
+const chatRole = () => (isOwner ? "owner" : me.admin ? "admin" : me.helper ? "helper" : me.slot ? "player" : "spec");
+const chatName = () => (me.slot && (T.players[me.slot] || {}).name) || (me.admin && T.meta && T.meta.adminName) || localStorage.axieVisitorName || "Visitante";
+function renderChat() {
+  const box = $("chat-list"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 90, mod = canMod();
+  const tag = (m) => (m.r === "owner" ? "👑" : m.r === "admin" ? "ADMIN" : m.r === "helper" ? "AYUDANTE" : m.r === "player" ? "#" + (m.s || "") : "");
+  const items = Object.entries(chatMsgs).sort((a, b) => (a[1].t || Infinity) - (b[1].t || Infinity) || (a[0] < b[0] ? -1 : 1));
+  box.innerHTML = items.length ? items.map(([id, m]) => {
+    const time = m.t ? new Date(m.t).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) : "";
+    return `<div class="cmsg${m.uid === uid ? " me" : ""}"><div class="chead"><span class="cname r-${esc(m.r)}">${esc(m.n)}</span>${tag(m) ? `<span class="ctag">${esc(tag(m))}</span>` : ""}<time>${time}</time>${mod ? `<button type="button" class="cdel" data-cdel="${esc(id)}" title="Borrar mensaje">✕</button>` : ""}</div><div class="ctext">${esc(m.x)}</div></div>`;
+  }).join("") : '<p class="muted">Aún no hay mensajes. ¡Rompe el hielo! 👋</p>';
+  if (near) box.scrollTop = box.scrollHeight;
+}
+function setBadge() { const b = $("chat-badge"); b.textContent = chatUnread; b.classList.toggle("hidden", !chatUnread); }
+function setChatOpen(open) {
+  chatOpen = open; $("chat").classList.toggle("open", open);
+  if (open) { chatUnread = 0; setBadge(); const box = $("chat-list"); box.scrollTop = box.scrollHeight; if (!isSmall()) return; $("chat-in").focus(); }
+}
+function onChat(id, isNew) {
+  renderChat();
+  if (isNew && Date.now() - chatStart > 1500 && chatMsgs[id].uid !== uid && isSmall() && !chatOpen) { chatUnread++; setBadge(); }
+}
+function sendChat() {
+  const inp = $("chat-in"), text = inp.value.trim().slice(0, 280);
+  if (!text || !db || !T.meta || T.meta.status === "cancelado") return;
+  if (Date.now() - lastSent < 1500) { $("chat-note").textContent = "Vas muy rápido: espera un momento."; return; }
+  lastSent = Date.now(); inp.value = ""; $("chat-note").textContent = "";
+  db.ref(`${base()}/chat`).push({ uid, n: chatName(), r: chatRole(), s: me.slot || 0, x: text, t: firebase.database.ServerValue.TIMESTAMP }).catch((e) => ($("chat-note").textContent = "No se pudo enviar: " + e.message));
+}
+function updateChatUI() {
+  if (!chatOn || !T.meta) return;
+  const off = T.meta.status === "cancelado";
+  $("chat-in").disabled = off; $("chat-in").placeholder = off ? "El torneo está cancelado" : "Escribe un mensaje…";
+  $("chat-online").textContent = `🟢 ${Object.keys(T.presence).length} conectados`;
+  if (canMod() !== lastMod) { lastMod = canMod(); renderChat(); }
+}
+function startChat() {
+  if (chatOn) return;
+  chatOn = true; chatStart = Date.now();
+  $("chat").classList.remove("hidden"); $("chat-fab").classList.remove("hidden"); document.body.classList.add("has-chat");
+  const q = db.ref(`${base()}/chat`).limitToLast(100);
+  q.on("child_added", (s) => { chatMsgs[s.key] = s.val(); onChat(s.key, true); }, showErr);
+  q.on("child_changed", (s) => { chatMsgs[s.key] = s.val(); onChat(s.key, false); });
+  q.on("child_removed", (s) => { delete chatMsgs[s.key]; renderChat(); });
+  renderChat(); updateChatUI();
+}
+$("chat-form").addEventListener("submit", (e) => { e.preventDefault(); sendChat(); });
+$("chat-fab").addEventListener("click", () => setChatOpen(!chatOpen));
+$("chat-close").addEventListener("click", () => setChatOpen(false));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && chatOpen) setChatOpen(false); });
 
 // ---------- Inicio ----------
 (window.authReady || Promise.reject(new Error("config"))).then((user) => {
