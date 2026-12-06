@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Torneos – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=12" />
-  <link rel="stylesheet" href="torneo.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="torneo.css?v=13" />
 </head>
 <body class="t-body">
   <header class="t-top">
@@ -18,21 +18,25 @@
 
   <!-- INICIO: lista, entrar con código, crear -->
   <main id="v-home" class="t-wrap">
-    <section class="t-card"><h2>Torneos</h2><div id="t-list"><p class="muted">Cargando…</p></div></section>
+    <header class="home-head"><h2>Torneos</h2><p class="muted">Entra con tu código si participas, mira un torneo en vivo o crea uno nuevo.</p></header>
+    <article class="menu-card">
+      <div class="menu-ico" aria-hidden="true">🔑</div>
+      <div class="menu-txt"><h4>Entrar con mi código</h4><p>Participantes, ayudantes y administradores: pega tu código de acceso o abre el enlace que te enviaron.</p>
+        <div class="paste-row"><input id="code-in" class="text-input" placeholder="Ej: K7M2P-A9F3KX" /><button type="button" id="btn-code" class="mini-btn">Entrar</button></div></div>
+    </article>
     <section class="t-card">
-      <h2>🔑 Entrar con código de acceso</h2>
-      <p class="muted">Si el administrador te dio un código, pégalo aquí para entrar como jugador, ayudante o administrador.</p>
-      <div class="paste-row"><input id="code-in" class="text-input" placeholder="Ej: K7M2P-A9F3KX" /><button type="button" id="btn-code" class="mini-btn">Entrar</button></div>
+      <h3 class="sec-title">🏆 Torneos</h3>
+      <p class="muted">Cualquiera puede abrir un torneo para ver el progreso, los equipos y los brackets.</p>
+      <div id="t-list"><p class="muted">Cargando…</p></div>
     </section>
     <section class="t-card">
-      <h2>➕ Crear torneo</h2>
+      <h3 class="sec-title">➕ Crear un torneo</h3>
       <p class="muted">Serás el administrador: recibirás un código de acceso para cada jugador y otro para un ayudante.</p>
-      <label class="field-label" for="c-admin">Tu nombre (administrador)</label>
-      <input id="c-admin" class="text-input" maxlength="20" />
-      <label class="field-label" for="c-name">Nombre del torneo</label>
-      <input id="c-name" class="text-input" maxlength="40" />
-      <label class="field-label" for="c-size">Participantes</label>
-      <select id="c-size" class="text-input"><option value="8">8 jugadores</option><option value="16">16 jugadores</option></select>
+      <div class="form-grid">
+        <div><label class="field-label" for="c-admin">Tu nombre (administrador)</label><input id="c-admin" class="text-input" maxlength="20" /></div>
+        <div><label class="field-label" for="c-name">Nombre del torneo</label><input id="c-name" class="text-input" maxlength="40" /></div>
+        <div><label class="field-label" for="c-size">Participantes</label><select id="c-size" class="text-input"><option value="8">8 jugadores</option><option value="16">16 jugadores</option></select></div>
+      </div>
       <button type="button" id="btn-create" class="action-pill gold">Crear torneo</button>
     </section>
   </main>
@@ -43,6 +47,7 @@
       <h2 id="t-title"></h2>
       <p id="t-sub"></p>
       <p id="t-me" class="muted"></p>
+      <label class="field-label" for="code-in2">¿Tienes un código? Entra con él para participar o administrar</label>
       <div class="paste-row"><input id="code-in2" class="text-input" placeholder="Añadir otro código (SALA-CODIGO)" /><button type="button" id="btn-code2" class="mini-btn">Añadir</button></div>
     </section>
     <nav class="t-tabs">
@@ -86,8 +91,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=12"></script>
-  <script src="site.js?v=12"></script>
-  <script src="torneo.js?v=12"></script>
+  <script src="firebase-config.js?v=13"></script>
+  <script src="site.js?v=13"></script>
+  <script src="torneo.js?v=13"></script>
 </body>
 </html>

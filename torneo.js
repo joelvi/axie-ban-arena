@@ -53,7 +53,8 @@ const REVERT_MS = 24 * 3600 * 1000; // ventana para revertir un resultado
 const closed = () => !!T.meta && (T.meta.status === "cancelado" || T.meta.status === "final");
 const staff = () => (me.admin || me.helper || isOwner) && !closed();
 const manager = () => (me.admin || isOwner) && !!T.meta && !closed() && T.meta.status !== "final";
-const rawName = (s) => (T.players[s] || {}).name || "Jugador " + s;
+const rawName = (s) => `#${s} ${(T.players[s] || {}).name || "sin nombre"}`;
+const pl = (s) => (s ? `<span class="pnum">#${s}</span> ${pn(s)}` : "Por definir"); // número + nombre, en todos lados
 const now = () => Date.now() + offset;
 const pn = (s) => (s ? esc((T.players[s] || {}).name || "Jugador " + s) : "Por definir");
 const readyCount = () => Object.values(T.players).filter((p) => p && p.ready).length;
@@ -101,15 +102,19 @@ $("btn-create").addEventListener("click", async () => {
 
 async function enterWithCode(raw) {
   if (!db) return showErr(initMsg);
-  const [id, ...r] = raw.trim().toUpperCase().split("-"), sec = r.join("-");
-  if (!id || !sec) return showErr("Formato del código: SALA-CODIGO");
-  const snap = await db.ref(`tourn/${id}/codes/${await sha(`${id}:${sec}`)}`).once("value");
-  if (!snap.exists()) return showErr("Código no válido.");
+  const bad = (t) => window.modalBox({ icon: "🔑", title: "No se pudo entrar", body: t, buttons: [{ label: "Entendido", kind: "gold", value: true }] });
+  const [id, ...r] = String(raw).replace(/\s+/g, "").toUpperCase().split("-"), sec = r.join("-");
+  if (!id || !sec) return bad("Escribe el código completo: la sala y el código separados por un guion. Ejemplo: K7M2P-A9F3KX.");
+  let snap;
+  try { snap = await db.ref(`tourn/${id}/codes/${await sha(`${id}:${sec}`)}`).once("value"); } catch (e) { return bad("No se pudo comprobar el código: " + e.message); }
+  if (!snap.exists()) return bad("Ese código no existe o el administrador lo reemplazó por uno nuevo. Pídele que te dé otro.");
   $("t-error").classList.add("hidden");
   const list = JSON.parse(localStorage["axieAcc_" + id] || "[]");
   if (!list.includes(sec)) list.push(sec);
   localStorage["axieAcc_" + id] = JSON.stringify(list);
-  if (tid === id) { await resolveAccess(); render(); } else openTourney(id);
+  if (tid === id) { await resolveAccess(); render(); } else await openTourney(id);
+  const c = snap.val(), nm = c.role === "player" ? (T.players[c.slot] || {}).name : "";
+  await window.modalBox({ icon: "✅", title: "Acceso confirmado", body: c.role === "admin" ? "Entraste como administrador del torneo." : c.role === "helper" ? "Entraste como ayudante del administrador." : `Entraste como participante #${c.slot}${nm ? " · " + nm : ""}. Revisa tus datos y sigue desde aquí.`, buttons: [{ label: "Continuar", kind: "gold", value: true }] });
 }
 $("btn-code").addEventListener("click", () => enterWithCode($("code-in").value));
 $("btn-code2").addEventListener("click", () => enterWithCode($("code-in2").value));
@@ -150,8 +155,8 @@ function render() {
   const m = T.meta, vac = m.size - Object.values(T.players).filter((p) => p && (p.joined || p.name)).length;
   const lbl = { progreso: "🟢 TORNEO EN PROGRESO", registro: "🟡 Inscripciones abiertas", final: "🏁 Finalizado", cancelado: "⛔ Cancelado" }[m.status];
   $("t-title").textContent = m.name;
-  $("t-sub").innerHTML = `<span class="chip">${lbl}</span><span class="chip">Administrador: <strong>${esc(m.adminName)}</strong></span><span class="chip">${m.size} jugadores</span><span class="chip">Vacantes: ${vac}</span>${m.champion ? `<span class="chip champ">🏆 Campeón: ${pn(m.champion)}</span>` : ""}`;
-  $("t-me").textContent = "Tú: " + ([isOwner && "👑 Administrador supremo", me.admin && "Administrador", me.helper && "Ayudante", me.slot && "Jugador " + me.slot].filter(Boolean).join(" + ") || "Espectador");
+  $("t-sub").innerHTML = `<span class="chip">${lbl}</span><span class="chip">Administrador: <strong>${esc(m.adminName)}</strong></span><span class="chip">${m.size} jugadores</span><span class="chip">Vacantes: ${vac}</span>${m.champion ? `<span class="chip champ">🏆 Campeón: ${pl(m.champion)}</span>` : ""}`;
+  $("t-me").textContent = "Tú: " + ([isOwner && "👑 Administrador supremo", me.admin && "Administrador", me.helper && "Ayudante", me.slot && "Jugador " + me.slot].filter(Boolean).join(" + ") || "Espectador · si participas, entra con tu código aquí abajo");
   $("tab-admin").classList.toggle("hidden", !staff());
   if (tab === "admin" && !staff()) tab = "players";
   renderForm(); renderPlayers(); renderDraw(); renderBracket(); renderAdmin();
@@ -216,11 +221,11 @@ $("btn-alert").addEventListener("click", () => db.ref(`${base()}/players/${me.sl
 function renderPlayers() {
   const n = T.meta.size, all = allReady();
   let h = '<nav class="pnav" aria-label="Ir a un jugador">';
-  for (let i = 1; i <= n; i++) { const p = T.players[i]; h += `<a href="#pl-${i}" class="${p && p.ready ? "ok" : ""}">${p && p.name ? esc(p.name) : "#" + i}</a>`; }
+  for (let i = 1; i <= n; i++) { const p = T.players[i]; h += `<a href="#pl-${i}" class="${p && p.ready ? "ok" : ""}"><b>${i}</b> ${p && p.name ? esc(p.name) : "Vacante"}</a>`; }
   h += "</nav>";
   for (let i = 1; i <= n; i++) {
     const p = T.players[i], st = !p || !(p.joined || p.name) ? "vac" : p.ready ? "ok" : "wip", own = i === me.slot;
-    h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}"><header><span class="light"></span><h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>Puesto ${i}${own ? " · tú" : ""}</small></header>`;
+    h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}"><header><span class="num">${i}</span><h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>${own ? "Tú" : ""}</small></header>`;
     if (p && p.ids && p.ids.length && st !== "vac") h += all || own ? `<div class="acards">${thumbs(p.ids)}</div>` : `<div class="acards">${'<figure class="acard lock"><span>🔒</span><figcaption>Oculto</figcaption></figure>'.repeat(10)}</div>`;
     else if (st === "vac") h += '<p class="muted">Esperando a que alguien entre con su código.</p>';
     if (staff() && p && p.wallet) h += `<div class="wallet"><code>${esc(p.wallet)}</code><button type="button" class="mini-btn" data-copy="${esc(p.wallet)}">Copiar</button></div>`;
@@ -239,12 +244,12 @@ const racer = (s, cls = "") => firstId(s)
   : '<span class="racer emo">🛶</span>';
 function raceResult(d) {
   const { order } = simulate(d.seed, T.meta.size, d.duration);
-  $("race-res").innerHTML = '<h3 class="bsec">Orden de llegada</h3><div class="order">' + order.map((s, i) => `<span>${i + 1}° ${racer(s, "mini")} ${pn(s)}</span>`).join("") + "</div>";
+  $("race-res").innerHTML = '<h3 class="bsec">Orden de llegada</h3><div class="order">' + order.map((s, i) => `<span>${i + 1}° ${racer(s, "mini")} ${pl(s)}</span>`).join("") + "</div>";
 }
 function playRace(startAt) {
   cancelAnimationFrame(raf);
   const d = T.draw, n = T.meta.size, { hist, max } = simulate(d.seed, n, d.duration);
-  $("race").innerHTML = Array.from({ length: n }, (_, i) => `<div class="lane"><span class="lname">${pn(i + 1)}</span><div class="track">${racer(i + 1)}</div></div>`).join("");
+  $("race").innerHTML = Array.from({ length: n }, (_, i) => `<div class="lane"><span class="lname"><b>#${i + 1}</b> ${pn(i + 1)}</span><div class="track">${racer(i + 1)}</div></div>`).join("");
   $("race-res").innerHTML = "";
   const boats = $("race").querySelectorAll(".racer");
   const tick = () => {
@@ -388,7 +393,7 @@ function openRoom(id) {
 function matchCard(m, num) {
   const row = (s, w, side) => {
     const won = m.winner && m.winner === s, lost = m.winner && m.winner !== s;
-    return `<div class="mrow ${won ? "win" : ""} ${lost ? "lose" : ""}"><i class="seed">${s ? rankOf(s) : "·"}</i><span class="nm">${pn(s)}</span>${m.ff && m.ff === s ? '<small class="jtag ff">FF</small>' : ""}${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}<b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
+    return `<div class="mrow ${won ? "win" : ""} ${lost ? "lose" : ""}"><i class="seed">${s || "·"}</i><span class="nm">${pn(s)}</span>${m.ff && m.ff === s ? '<small class="jtag ff">FF</small>' : ""}${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}<b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
   };
   const play = m.a && m.b && !m.winner && !closed() && (staff() || me.slot === m.a || me.slot === m.b);
   const started = m.id === "GF" ? m.wa > 1 || m.wb : m.wa || m.wb;
@@ -410,9 +415,9 @@ function renderBracket() {
   const col = (title, ms, nextCount, hasIn) => `<div class="bcol2"><h4>${title}</h4><div class="mslots">${ms.map((m, i) => `<div class="mslot ${nextCount === 0 ? "" : nextCount === ms.length ? "one" : i % 2 ? "bot" : "top"}${hasIn ? " in" : ""}">${matchCard(m, nums[m.id])}</div>`).join("")}</div></div>`;
   const elim = new Set(), lb = new Set();
   list.forEach((m) => { if (m.winner) (m.br === "W" ? lb : elim).add(m.winner === m.a ? m.b : m.a); });
-  const chips = (set, cls) => [...set].filter((s) => cls === "out" || !elim.has(s)).map((s) => `<span class="chip ${cls}">${pn(s)}</span>`).join("") || "—";
-  let h = `<div class="t-card"><div class="chips"><b>En Losers:</b> ${chips(lb, "lb")}</div><div class="chips"><b>Eliminados:</b> ${chips(elim, "out")}</div>${T.meta.champion ? `<div class="chips"><span class="chip champ">🏆 Campeón: ${pn(T.meta.champion)}</span></div>` : ""}</div>`;
-  h += '<p class="muted">Desliza hacia los lados para ver todas las rondas. El número gris es el puesto en la carrera; J1 y J2 indican quién es Jugador 1 o 2 en los baneos.</p>';
+  const chips = (set, cls) => [...set].filter((s) => cls === "out" || !elim.has(s)).map((s) => `<span class="chip ${cls}">${pl(s)}</span>`).join("") || "—";
+  let h = `<div class="t-card"><div class="chips"><b>En Losers:</b> ${chips(lb, "lb")}</div><div class="chips"><b>Eliminados:</b> ${chips(elim, "out")}</div>${T.meta.champion ? `<div class="chips"><span class="chip champ">🏆 Campeón: ${pl(T.meta.champion)}</span></div>` : ""}</div>`;
+  h += '<p class="muted">Desliza hacia los lados para ver todas las rondas. El número gris es el número del participante; J1 y J2 indican quién es Jugador 1 o 2 en los baneos (según la carrera).</p>';
   h += '<h3 class="bsec">Winners Bracket</h3><div class="bscroll"><div class="bround">';
   for (let r = 1; r <= k; r++) h += col(r === k ? "Final de Winners" : r === k - 1 ? "Semifinales" : "Ronda " + r, get("W", r), r < k ? get("W", r + 1).length : 1, r > 1);
   h += col("Gran Final<small>mejor de 7</small>", [B.GF], 0, true) + "</div></div>";
@@ -505,22 +510,28 @@ async function editPlayer(slot) {
 function renderAdmin() {
   if (!staff()) return;
   const m = T.meta, n = m.size, roles = JSON.parse(localStorage["axieRoles_" + tid] || "[]");
+  const codeOf = (label) => (roles.find((r) => r.label === label) || {}).code;
+  const link = (c) => `${location.origin}${location.pathname}?code=${encodeURIComponent(c)}`;
+  const codeBox = (c) => c
+    ? `<div class="codebox"><code>${esc(c)}</code><div class="btns"><button type="button" class="mini-btn" data-copy="${esc(c)}">Copiar código</button><button type="button" class="hud-btn" data-copy="${esc(link(c))}">Copiar enlace</button></div></div>`
+    : '<div class="codebox"><span class="muted">Este código no está guardado en este dispositivo. Genera uno nuevo con «🔑 Código nuevo».</span></div>';
   let h = isOwner ? '<div class="t-card sup"><h3>👑 Administrador supremo</h3><p>Puedes cancelar cualquier torneo, reiniciar cualquier código y gestionar a todos los participantes.</p></div>' : "";
-  h += '<div class="t-card"><h3>👥 Participantes</h3><p class="muted"><b>Registrar datos:</b> llenas la inscripción por un jugador. <b>Código nuevo:</b> le entregas un código para que entre y continúe con esos datos. <b>Reiniciar código:</b> expulsa al participante y borra sus datos (solo en inscripciones). Después del sorteo, usa el forfeit.</p><div class="mng">';
+  h += '<div class="t-card"><h3>🛡️ Equipo de administración</h3><div class="mng">';
+  [["Administrador", "Acceso completo al torneo"], ["Ayudante", "Ayuda al administrador"]].forEach(([label, sub]) => {
+    h += `<div class="mrow2"><div class="who"><span class="num">★</span><div><strong>${label}</strong><small>${sub}</small></div></div>${codeBox(codeOf(label))}<div></div></div>`;
+  });
+  h += "</div></div>";
+  h += '<div class="t-card"><h3>👥 Participantes y códigos</h3><p class="muted"><b>Enlace de acceso:</b> el participante lo abre y entra directo, sin escribir nada. <b>Registrar datos:</b> llenas su inscripción. <b>Código nuevo:</b> entrega otro código conservando sus datos. <b>Reiniciar código:</b> expulsa al participante y borra sus datos (solo en inscripciones). Después del sorteo, usa el forfeit.</p><div class="mng">';
+  const lines = [];
   for (let i = 1; i <= n; i++) {
-    const p = T.players[i], on = p && (p.joined || p.name), st = p && p.ff ? "Forfeit" : !on ? "Vacante" : p.ready ? "Listo" : "Preparando…";
-    h += `<div class="mng-row"><div><strong>${p && p.name ? esc(p.name) : "Puesto " + i}</strong><small>Puesto ${i} · ${st}</small></div><div class="mng-btns">`;
+    const p = T.players[i], on = p && (p.joined || p.name), st = p && p.ff ? "Forfeit" : !on ? "Vacante" : p.ready ? "Listo" : "Preparando…", code = codeOf("Jugador " + i);
+    if (code) lines.push(`#${i} ${p && p.name ? p.name : "(sin nombre)"}: ${code}`);
+    h += `<div class="mrow2"><div class="who"><span class="num">${i}</span><div><strong>${p && p.name ? esc(p.name) : "Sin nombre"}</strong><small>${st}</small></div></div>${codeBox(code)}<div class="mng-btns">`;
     if (m.status === "registro") h += `<button type="button" class="hud-btn" data-edit="${i}">✏️ Registrar datos</button><button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button><button type="button" class="hud-btn" data-resetcode="${i}">🔁 Reiniciar código</button>`;
-    if (m.status === "progreso") h += `<button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>`;
-    if (m.status === "progreso") h += p && p.ff ? `<button type="button" class="hud-btn" data-unff="${i}">↩ Perdonar</button>` : `<button type="button" class="hud-btn danger" data-ff="${i}">🏳️ Forfeit</button>`;
+    if (m.status === "progreso") h += `<button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>` + (p && p.ff ? `<button type="button" class="hud-btn" data-unff="${i}">↩ Perdonar</button>` : `<button type="button" class="hud-btn danger" data-ff="${i}">🏳️ Forfeit</button>`);
     h += "</div></div>";
   }
-  h += "</div></div>";
-  h += '<div class="t-card"><h3>🔑 Códigos de acceso</h3>' + (roles.length
-    ? "<p class='muted'>Entrega cada código a una persona. Se guardan solo en el dispositivo donde creaste el torneo: cópialos ahora.</p>" +
-      roles.map((r) => `<div class="code-row"><strong>${esc(r.label)}</strong><code>${esc(r.code)}</code><button type="button" class="mini-btn" data-copy="${esc(r.code)}">Copiar</button></div>`).join("") +
-      `<button type="button" class="hud-btn" data-copy="${esc(roles.map((r) => r.label + ": " + r.code).join("\n"))}">Copiar todos</button>`
-    : "<p class='muted'>Los códigos solo se muestran en el dispositivo donde se creó el torneo. Desde aquí puedes reiniciar el de cualquier puesto para generar uno nuevo.</p>") + "</div>";
+  h += `</div>${lines.length ? `<button type="button" class="hud-btn" data-copy="${esc(lines.join("\n"))}">📋 Copiar todos los códigos</button>` : ""}</div>`;
   if (manager()) h += `<div class="t-card zone"><h3>⛔ Zona de peligro</h3><p>Cancelar cierra el torneo para todos. Quedará en el historial y no se puede reabrir.</p><button type="button" class="action-pill danger" data-cancel="${esc(tid)}">Cancelar torneo</button></div>`;
   $("codes-box").innerHTML = h;
 }
@@ -534,8 +545,9 @@ function renderAdmin() {
   db.ref("visitors").limitToFirst(1).once("value").then(() => { isOwner = true; drawList(); render(); }).catch(() => {});
   db.ref(".info/serverTimeOffset").on("value", (s) => (offset = s.val() || 0));
   db.ref("tlist").on("value", renderList, showErr);
-  const saved = new URLSearchParams(location.search).get("t") || localStorage.axieTid;
-  if (saved) openTourney(saved.toUpperCase());
+  const qs = new URLSearchParams(location.search), qc = qs.get("code"), saved = qs.get("t") || localStorage.axieTid;
+  if (qc) { history.replaceState(null, "", location.pathname); enterWithCode(qc); } // enlace de acceso: ?code=SALA-CODIGO
+  else if (saved) openTourney(saved.toUpperCase());
 }).catch((e) => {
   initMsg = window.authMsg ? authMsg(e) : "Faltan archivos en GitHub: sube site.js y las versiones nuevas de torneo.html y torneo.js (todos en la raíz) y recarga con Ctrl+Shift+R.";
   showErr(initMsg);
