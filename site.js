@@ -67,9 +67,11 @@
       ov.className = "overlay-modal"; ov.style.zIndex = 999;
       ov.innerHTML = `<div class="modal-card" style="max-width:440px;display:flex;flex-direction:column;gap:12px">
         <h3>👋 Bienvenido</h3>
-        <p>¿Cómo te llamas? Así el administrador sabe quién usa la página.</p>
+        <p>¿Cual es tu nick?</p>
         <input id="site-name" class="text-input" maxlength="20" autocomplete="nickname" aria-label="Tu nombre" />
-        <p style="opacity:.75;font-size:.85rem">Para administrar el sitio se guardan tu nombre, tu país aproximado, tu zona horaria y cuánto tiempo usas la página. No se guarda tu dirección IP.</p>
+        <p style="opacity:.75;font-size:.85rem">Bienvenido a nuestra comunidad de torneos de Axie Classic 🏆🎮
+
+Aquí nos reunimos para revivir la emoción de las batallas clásicas con la mejor vibra. Prepara tus equipos, disfruta cada jugada y recuerda que lo más importante es pasarla bien y disfrutar del juego en buena compañía. ¡Nos vemos en la arena! ⚔️😄</p>
         <button type="button" id="site-ok" class="action-pill gold">Entrar</button></div>`;
       document.body.appendChild(ov);
       const inp = ov.querySelector("#site-name"), go = () => {
