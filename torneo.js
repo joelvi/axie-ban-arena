@@ -114,8 +114,11 @@ async function enterWithCode(raw) {
   if (!snap.exists()) return bad("Ese código no existe o el administrador lo reemplazó por uno nuevo. Pídele que te dé otro.");
   $("t-error").classList.add("hidden");
   const list = JSON.parse(localStorage["axieAcc_" + id] || "[]");
-  if (!list.includes(sec)) list.push(sec);
+  if (list.includes(sec)) list.splice(list.indexOf(sec), 1);
+  list.push(sec); // el último código de jugador es el activo
   localStorage["axieAcc_" + id] = JSON.stringify(list);
+  const offList = JSON.parse(localStorage["axieOff_" + id] || "[]").filter((x) => x !== sec);
+  localStorage["axieOff_" + id] = JSON.stringify(offList);
   if (tid === id) { await resolveAccess(); render(); } else await openTourney(id);
   const c = snap.val(), nm = c.role === "player" ? (T.players[c.slot] || {}).name : "";
   await window.modalBox({ icon: "✅", title: "Acceso confirmado", body: c.role === "admin" ? "Entraste como administrador del torneo." : c.role === "helper" ? "Entraste como ayudante del administrador." : `Entraste como participante #${c.slot}${nm ? " · " + nm : ""}. Revisa tus datos y sigue desde aquí.`, buttons: [{ label: "Continuar", kind: "gold", value: true }] });
@@ -125,14 +128,47 @@ $("btn-code2").addEventListener("click", () => enterWithCode($("code-in2").value
 $("t-home").addEventListener("click", () => { localStorage.removeItem("axieTid"); location.href = location.pathname; });
 
 // ---------- Torneo ----------
+let access = []; // accesos guardados en este navegador: { sec, role, slot, off }
 async function resolveAccess() {
   me = { admin: false, helper: false, slot: 0 };
+  access = [];
+  const off = JSON.parse(localStorage["axieOff_" + tid] || "[]");
   for (const sec of JSON.parse(localStorage["axieAcc_" + tid] || "[]")) {
     const c = (await db.ref(`${base()}/codes/${await sha(`${tid}:${sec}`)}`).once("value")).val();
     if (!c) continue;
-    if (c.role === "admin") me.admin = true; else if (c.role === "helper") me.helper = true; else me.slot = c.slot;
+    access.push({ sec, role: c.role, slot: c.slot || 0, off: off.includes(sec) });
   }
+  // Solo puede haber un jugador activo: el último código de jugador que no esté desactivado
+  const sup = access.filter((a) => a.role === "player" && !a.off).slice(0, -1);
+  if (sup.length) { // los jugadores anteriores quedan desactivados de forma explícita, para que no reaparezcan al salir del actual
+    sup.forEach((a) => (a.off = true));
+    localStorage["axieOff_" + tid] = JSON.stringify([...new Set([...off, ...sup.map((a) => a.sec)])]);
+  }
+  access.filter((a) => !a.off).forEach((a) => { if (a.role === "admin") me.admin = true; else if (a.role === "helper") me.helper = true; else me.slot = a.slot; });
   if (me.slot) db.ref(`${base()}/players/${me.slot}/joined`).set(true);
+}
+// Salir de un rol (o volver a activarlo) sin perder el código
+async function toggleAccess(sec) {
+  const a = access.find((x) => x.sec === sec);
+  if (!a) return;
+  const offKey = "axieOff_" + tid, accKey = "axieAcc_" + tid, off = JSON.parse(localStorage[offKey] || "[]");
+  if (a.off) {
+    if (off.includes(sec)) off.splice(off.indexOf(sec), 1);
+    if (a.role === "player") { const list = JSON.parse(localStorage[accKey] || "[]").filter((x) => x !== sec); list.push(sec); localStorage[accKey] = JSON.stringify(list); } // pasa a ser el jugador activo
+  } else if (!off.includes(sec)) off.push(sec);
+  localStorage[offKey] = JSON.stringify(off);
+  await resolveAccess();
+  render();
+}
+function renderRoles() {
+  const chips = [];
+  if (isOwner) chips.push('<span class="role on solo">👑 Administrador supremo</span>');
+  access.forEach((a) => {
+    const nm = (T.players[a.slot] || {}).name;
+    const label = a.role === "admin" ? "Administrador" : a.role === "helper" ? "Ayudante" : `Jugador #${a.slot}${nm ? " · " + esc(nm) : ""}`;
+    chips.push(`<span class="role ${a.off ? "off" : "on"}">${label}<button type="button" class="rbtn" data-toggle="${esc(a.sec)}" title="${a.off ? "Volver a usar este acceso" : "Dejar de usar este acceso en este navegador"}">${a.off ? "Activar" : "Salir"}</button></span>`);
+  });
+  $("t-me").innerHTML = '<span class="muted">Estás como:</span>' + (chips.length ? chips.join("") : '<span class="role off solo">Espectador · si participas, entra con tu código aquí abajo</span>');
 }
 
 async function openTourney(id) {
@@ -161,7 +197,7 @@ function render() {
   const lbl = { progreso: "🟢 TORNEO EN PROGRESO", registro: "🟡 Inscripciones abiertas", final: "🏁 Finalizado", cancelado: "⛔ Cancelado" }[m.status];
   $("t-title").textContent = m.name;
   $("t-sub").innerHTML = `<span class="chip">${lbl}</span><span class="chip">Administrador: <strong>${esc(m.adminName)}</strong></span><span class="chip">${m.size} jugadores</span><span class="chip">Vacantes: ${vac}</span>${T.draw && T.draw.manual ? '<span class="chip">✍️ Sorteo manual</span>' : ""}${m.champion ? `<span class="chip champ">🏆 Campeón: ${pl(m.champion)}</span>` : ""}`;
-  $("t-me").textContent = "Tú: " + ([isOwner && "👑 Administrador supremo", me.admin && "Administrador", me.helper && "Ayudante", me.slot && "Jugador " + me.slot].filter(Boolean).join(" + ") || "Espectador · si participas, entra con tu código aquí abajo");
+  renderRoles();
   $("tab-admin").classList.toggle("hidden", !staff());
   if (tab === "admin" && !staff()) tab = "players";
   renderForm(); renderPlayers(); renderDraw(); renderBracket(); renderAdmin();
@@ -374,6 +410,8 @@ document.addEventListener("click", async (e) => {
   const uf = e.target.closest("[data-unff]"); if (uf) setForfeit(+uf.dataset.unff, false);
   const ed = e.target.closest("[data-edit]"); if (ed) editPlayer(+ed.dataset.edit);
   const t = e.target.closest("[data-t]"); if (t) openTourney(t.dataset.t);
+  const tg = e.target.closest("[data-toggle]"); if (tg) toggleAccess(tg.dataset.toggle);
+  const ap = e.target.closest("[data-asplayer]"); if (ap) enterWithCode(ap.dataset.asplayer);
   const cd = e.target.closest("[data-cdel]"); if (cd && canMod()) db.ref(`${base()}/chat/${cd.dataset.cdel}`).remove();
 });
 
@@ -612,7 +650,7 @@ function renderAdmin() {
   for (let i = 1; i <= n; i++) {
     const p = T.players[i], on = p && (p.joined || p.name), st = p && p.ff ? "Forfeit" : !on ? "Vacante" : p.ready ? "Listo" : "Preparando…", code = codeOf("Jugador " + i);
     if (code) lines.push(`#${i} ${p && p.name ? p.name : "(sin nombre)"}: ${code}`);
-    h += `<div class="mrow2"><div class="who"><span class="num">${i}</span><div><strong>${p && p.name ? esc(p.name) : "Sin nombre"}</strong><small>${st}</small></div></div>${codeBox(code)}<div class="mng-btns">`;
+    h += `<div class="mrow2"><div class="who"><span class="num">${i}</span><div><strong>${p && p.name ? esc(p.name) : "Sin nombre"}</strong><small>${st}</small></div></div>${codeBox(code)}<div class="mng-btns">${code ? `<button type="button" class="hud-btn" data-asplayer="${esc(code)}">🎮 Entrar como este jugador</button>` : ""}`;
     if (m.status === "registro") h += `<button type="button" class="hud-btn" data-edit="${i}">✏️ Registrar datos</button><button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button><button type="button" class="hud-btn" data-resetcode="${i}">🔁 Reiniciar código</button>`;
     if (m.status === "progreso") h += `<button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>` + (p && p.ff ? `<button type="button" class="hud-btn" data-unff="${i}">↩ Perdonar</button>` : `<button type="button" class="hud-btn danger" data-ff="${i}">🏳️ Forfeit</button>`);
     h += "</div></div>";

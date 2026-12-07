@@ -204,3 +204,12 @@ body.has-chat .t-wrap{margin-left:max(340px,calc(50vw - 480px));margin-right:aut
 }
 @media (min-width:1280px){.chat-fab{display:none!important}}
 @media (prefers-reduced-motion:reduce){.chat{transition:none}}
+
+/* Roles del navegador: salir o volver a un rol sin perder el código */
+.roles{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.role{display:inline-flex;align-items:center;gap:8px;padding:4px 5px 4px 12px;border-radius:999px;border:1px solid var(--line-soft);background:rgba(255,255,255,.06);font-size:.88rem}
+.role.solo{padding-right:12px}
+.role.on{border-color:rgba(52,211,153,.55)}
+.role.off{opacity:.7;border-style:dashed}
+.rbtn{border:1px solid var(--line-soft);background:transparent;color:var(--text);border-radius:999px;padding:3px 11px;font-size:.78rem;font-weight:600}
+.rbtn:hover{border-color:var(--gold);color:var(--gold)}
