@@ -205,6 +205,7 @@ function render() {
   document.querySelectorAll(".t-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   autoForfeit();
   updateChatUI();
+  renderHistory();
 }
 document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); } });
 
@@ -671,6 +672,27 @@ function renderAdmin() {
   $("codes-box").innerHTML = h;
 }
 
+// ---------- Historial de enfrentamientos (como el Battle Log, con el ganador y el perdedor) ----------
+function roundName(m, k) {
+  if (m.id === "GF") return "Gran Final";
+  return m.br === "W" ? (m.round === k ? "Final de Winners" : m.round === k - 1 ? "Semifinales" : "Ronda " + m.round) : (m.round === 2 * (k - 1) ? "Final de Losers" : "Losers R" + m.round);
+}
+const agoTxt = (ms) => { const s = Math.max(0, Math.round((now() - ms) / 1000)); return s < 90 ? "hace un momento" : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} d`; };
+function renderHistory() {
+  if (!T.meta || !$("hist-list")) return;
+  const k = Math.log2(T.meta.size);
+  const done = (T.bracket ? Object.values(T.bracket) : []).filter((m) => m.winner && m.a && m.b)
+    .sort((x, y) => (y.at || 0) - (x.at || 0) || (lastNums[y.id] || 0) - (lastNums[x.id] || 0));
+  $("hist-count").textContent = done.length ? `${done.length} partida${done.length === 1 ? "" : "s"}` : "";
+  const side = (s, m, right) => {
+    const win = m.winner === s, tag = win ? "VICTORIA" : m.ff === s ? "FORFEIT" : "DERROTA";
+    return `<div class="hside ${right ? "r " : ""}${win ? "win" : "lose"}"><span class="hname">${pn(s)}</span><span class="htag">${tag}</span></div>`;
+  };
+  $("hist-list").innerHTML = done.length ? done.map((m) =>
+    `<article class="hcard"><div class="hhead"><span>⚔️ ${esc(roundName(m, k))} · #${lastNums[m.id] || "—"}</span>${m.at ? `<time>${agoTxt(m.at)}</time>` : ""}</div><div class="hbody">${side(m.a, m, false)}<div class="hvs"><b>VS</b><span class="hscore">${m.wa || 0} – ${m.wb || 0}</span></div>${side(m.b, m, true)}</div></article>`).join("")
+    : '<p class="muted">Aún no hay enfrentamientos terminados. Aquí aparecerá cada resultado.</p>';
+}
+
 // ---------- Chat del torneo ----------
 let chatMsgs = {}, chatOpen = false, chatUnread = 0, lastSent = 0, chatStart = 0, chatOn = false, lastMod = null;
 const isSmall = () => window.matchMedia("(max-width: 1279px)").matches;
@@ -687,9 +709,9 @@ function renderChat() {
   }).join("") : '<p class="muted">Aún no hay mensajes. ¡Rompe el hielo! 👋</p>';
   if (near) box.scrollTop = box.scrollHeight;
 }
-function setBadge() { const b = $("chat-badge"); b.textContent = chatUnread; b.classList.toggle("hidden", !chatUnread); }
+function setBadge() { const b = $("chat-badge"); b.textContent = chatUnread; b.classList.toggle("hidden", !chatUnread); $("chat-fab").classList.toggle("has-unread", !!chatUnread); }
 function setChatOpen(open) {
-  chatOpen = open; $("chat").classList.toggle("open", open);
+  chatOpen = open; $("chat").classList.toggle("open", open); $("chat-scrim").classList.toggle("show", open);
   if (open) { chatUnread = 0; setBadge(); const box = $("chat-list"); box.scrollTop = box.scrollHeight; if (!isSmall()) return; $("chat-in").focus(); }
 }
 function onChat(id, isNew) {
@@ -723,6 +745,8 @@ function startChat() {
 $("chat-form").addEventListener("submit", (e) => { e.preventDefault(); sendChat(); });
 $("chat-fab").addEventListener("click", () => setChatOpen(!chatOpen));
 $("chat-close").addEventListener("click", () => setChatOpen(false));
+$("chat-scrim").addEventListener("click", () => setChatOpen(false));
+setInterval(() => chatOn && renderHistory(), 60000); // refresca el «hace X min»
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && chatOpen) setChatOpen(false); });
 
 // ---------- Inicio ----------

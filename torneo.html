@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Torneos – Axie Classic</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=17" />
-  <link rel="stylesheet" href="torneo.css?v=17" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;1,800;1,900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="torneo.css?v=18" />
 </head>
 <body class="t-body">
   <header class="t-top">
@@ -89,19 +89,26 @@
   </main>
 
   <!-- Chat del torneo: fijo a la izquierda en pantallas anchas; en móvil se abre con el botón 💬 -->
-  <aside id="chat" class="chat hidden" aria-label="Chat del torneo">
-    <div class="chat-head"><h3>💬 Chat del torneo</h3><small id="chat-online"></small><button type="button" id="chat-close" class="hud-btn" aria-label="Cerrar chat">✕</button></div>
-    <div id="chat-list" class="chat-list" aria-live="polite"></div>
-    <div id="chat-note" class="chat-note"></div>
-    <form id="chat-form" class="chat-form" autocomplete="off"><input id="chat-in" class="text-input" maxlength="280" placeholder="Escribe un mensaje…" aria-label="Mensaje"><button type="submit" class="mini-btn">Enviar</button></form>
+  <aside id="chat" class="chat hidden" aria-label="Chat e historial del torneo">
+    <section class="cpanel chat-pane">
+      <div class="chat-head"><h3>💬 Chat del torneo</h3><small id="chat-online"></small><button type="button" id="chat-close" class="hud-btn" aria-label="Cerrar chat">✕</button></div>
+      <div id="chat-list" class="chat-list" aria-live="polite"></div>
+      <div id="chat-note" class="chat-note"></div>
+      <form id="chat-form" class="chat-form" autocomplete="off"><input id="chat-in" class="text-input" maxlength="280" placeholder="Escribe un mensaje…" aria-label="Mensaje"><button type="submit" class="mini-btn">Enviar</button></form>
+    </section>
+    <section class="cpanel hist-pane">
+      <div class="chat-head"><h3>📜 Historial de enfrentamientos</h3><small id="hist-count"></small></div>
+      <div id="hist-list" class="hist-list"></div>
+    </section>
   </aside>
+  <div id="chat-scrim" class="chat-scrim"></div>
   <button type="button" id="chat-fab" class="chat-fab hidden" aria-label="Abrir chat">💬<span id="chat-badge" class="hidden"></span></button>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=17"></script>
-  <script src="site.js?v=17"></script>
-  <script src="torneo.js?v=17"></script>
+  <script src="firebase-config.js?v=18"></script>
+  <script src="site.js?v=18"></script>
+  <script src="torneo.js?v=18"></script>
 </body>
 </html>
