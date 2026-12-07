@@ -301,7 +301,8 @@ function playRace(startAt) {
   };
   tick();
 }
-const drawStarted = () => !!T.bracket && Object.values(T.bracket).some((m) => m.winner || (m.wb || 0) > 0 || (m.wa || 0) > (m.id === "GF" ? 1 : 0));
+const playedCount = () => (T.bracket ? Object.values(T.bracket).filter((m) => m.winner || (m.wb || 0) > 0 || (m.wa || 0) > (m.id === "GF" ? 1 : 0)).length : 0);
+const drawStarted = () => playedCount() > 0;
 function renderDraw() {
   const m = T.meta, n = m.size, d = T.draw, keep = $("race-dur") ? $("race-dur").value : "15";
   const raceCtl = '<label class="field-label" for="race-dur">Duración de la carrera</label><select id="race-dur" class="text-input"><option value="10">10 segundos</option><option value="15">15 segundos</option><option value="20">20 segundos</option></select>';
@@ -314,9 +315,12 @@ function renderDraw() {
     h = d.manual
       ? `<div class="notice">✍️ Este sorteo fue hecho manualmente por el administrador.</div><div class="order">${(d.order || []).map((s, i) => `<span><b>${i + 1}</b> ${pl(s)}</span>`).join("")}</div>`
       : '<button type="button" id="btn-replay" class="action-pill dark">🔁 Ver repetición del sorteo</button>';
-    if (staff()) h += drawStarted()
-      ? '<p class="muted">El sorteo ya no se puede modificar porque hay partidas con puntos o resultado.</p>'
-      : `<div class="draw-opt"><h4>Modificar el sorteo</h4><p class="muted">Mientras no se haya jugado ninguna partida puedes rehacerlo.</p><div class="mng-btns"><button type="button" id="btn-manual" class="hud-btn">✍️ Modificar manualmente</button></div>${raceCtl}<button type="button" id="btn-draw" class="hud-btn">🎲 Repetir con carrera</button></div>`;
+    if (staff()) {
+      const pc = playedCount();
+      h += pc && !manager()
+        ? '<p class="muted">Ya hay partidas con resultado. Solo el administrador puede rehacer el sorteo, y se perderían esos resultados.</p>'
+        : `<div class="draw-opt"><h4>Modificar el sorteo</h4>${pc ? `<p class="notice warn">⚠️ Ya hay ${pc} partida(s) con puntos o resultado. Si modificas el sorteo, el bracket se rehace desde cero y esos resultados se pierden.</p>` : '<p class="muted">Puedes rehacer el sorteo y el bracket se actualiza con los cambios.</p>'}<div class="mng-btns"><button type="button" id="btn-manual" class="hud-btn">✍️ Modificar manualmente</button></div>${raceCtl}<button type="button" id="btn-draw" class="hud-btn">🎲 Repetir con carrera</button></div>`;
+    }
   }
   $("draw-ctl").innerHTML = h;
   if ($("race-dur")) $("race-dur").value = keep;
@@ -352,7 +356,11 @@ function parseOrder(text, n) {
 async function manualDraw() {
   if (!staff() || !T.meta) return;
   const info = (o) => window.modalBox({ icon: o.icon, title: o.title, body: o.body, buttons: [{ label: "Entendido", kind: "gold", value: true }] });
-  if (T.draw && drawStarted()) { await info({ icon: "⛔", title: "Ya hay partidas en juego", body: "El sorteo ya no se puede modificar porque hay partidas con puntos o resultado." }); return; }
+  const pc = T.draw ? playedCount() : 0;
+  if (pc) {
+    if (!manager()) { await info({ icon: "⛔", title: "Solo el administrador", body: "Ya hay partidas con resultado. Solo el administrador puede rehacer el sorteo." }); return; }
+    if (!(await ask({ icon: "⚠️", title: "¿Rehacer el sorteo y reiniciar el bracket?", body: `Hay ${pc} partida(s) con puntos o resultado. Al guardar el nuevo sorteo se perderán y el bracket se armará de nuevo con las posiciones que elijas.`, okLabel: "Sí, continuar", cancelLabel: "No, volver", danger: true }))) return;
+  }
   const n = T.meta.size, cur = T.draw ? (T.draw.manual ? T.draw.order || [] : simulate(T.draw.seed, n, T.draw.duration).order) : [];
   const optList = ['<option value="0">— elegir —</option>'].concat(Array.from({ length: n }, (_, i) => `<option value="${i + 1}">#${i + 1} ${esc((T.players[i + 1] || {}).name || "sin nombre")}</option>`)).join("");
   const rows = Array.from({ length: n }, (_, i) => `<div class="mrow3"><span class="num">${i + 1}</span><select class="text-input">${optList}</select></div>`).join("");
@@ -368,7 +376,7 @@ async function manualDraw() {
     if (new Set(vals).size !== n) { $("md-err").textContent = "Hay participantes repetidos."; return; }
     el.disabled = true;
     try {
-      await db.ref(base()).update({ draw: { manual: true, duration: 0, at: firebase.database.ServerValue.TIMESTAMP, order: vals, by: isOwner ? "Administrador supremo" : me.admin ? "Administrador" : "Ayudante" }, bracket: buildBracket(vals, n) });
+      await db.ref(base()).update({ draw: { manual: true, duration: 0, at: firebase.database.ServerValue.TIMESTAMP, order: vals, ...(T.draw ? { v: (T.draw.v || 0) + 1 } : {}), by: isOwner ? "Administrador supremo" : me.admin ? "Administrador" : "Ayudante" }, bracket: buildBracket(vals, n) });
       await db.ref("tlist/" + tid).update({ status: "progreso" });
       done(true);
     } catch (e) { el.disabled = false; $("md-err").textContent = "No se pudo guardar: " + e.message; }
@@ -392,11 +400,14 @@ document.addEventListener("click", async (e) => {
   if (e.target.id === "btn-manual") manualDraw();
   if (e.target.id === "btn-draw") {
     if (T.draw) {
-      if (drawStarted()) { await window.modalBox({ icon: "⛔", title: "Ya hay partidas en juego", body: "El sorteo ya no se puede modificar porque hay partidas con puntos o resultado.", buttons: [{ label: "Entendido", kind: "gold", value: true }] }); return; }
-      if (!(await ask({ icon: "🎲", title: "¿Repetir el sorteo?", body: "Se reemplazarán los enfrentamientos actuales. Todavía no se ha jugado ninguna partida.", okLabel: "Sí, repetir" }))) return;
+      const pc = playedCount();
+      if (pc && !manager()) { await window.modalBox({ icon: "⛔", title: "Solo el administrador", body: "Ya hay partidas con resultado. Solo el administrador puede rehacer el sorteo.", buttons: [{ label: "Entendido", kind: "gold", value: true }] }); return; }
+      if (!(await ask(pc
+        ? { icon: "⚠️", title: "¿Repetir el sorteo y reiniciar el bracket?", body: `Hay ${pc} partida(s) con puntos o resultado. Se perderán y el bracket se armará de nuevo con el resultado de la nueva carrera.`, okLabel: "Sí, repetir", cancelLabel: "No, volver", danger: true }
+        : { icon: "🎲", title: "¿Repetir el sorteo?", body: "Se reemplazarán los enfrentamientos actuales.", okLabel: "Sí, repetir" }))) return;
     }
     const dur = +$("race-dur").value, n = T.meta.size, seed = Math.floor(Math.random() * 2147483647);
-    await db.ref(base()).update({ draw: { seed, duration: dur, at: firebase.database.ServerValue.TIMESTAMP }, bracket: buildBracket(simulate(seed, n, dur).order, n) });
+    await db.ref(base()).update({ draw: { seed, duration: dur, at: firebase.database.ServerValue.TIMESTAMP, ...(T.draw ? { v: (T.draw.v || 0) + 1 } : {}) }, bracket: buildBracket(simulate(seed, n, dur).order, n) });
     db.ref("tlist/" + tid).update({ status: "progreso" });
   }
   if (e.target.id === "btn-replay") { playRace(now()); }
@@ -502,7 +513,7 @@ function rankOf(s) {
   return rankMemo.v.indexOf(s) + 1;
 }
 const seatOf = (m, s) => ((s === m.a) === (rankOf(m.a) < rankOf(m.b)) ? 1 : 2);
-const roomCode = (m) => (tid + m.id + (m.rn || "")).replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+const roomCode = (m) => (tid + m.id + (m.rn || "") + (T.draw && T.draw.v ? "V" + T.draw.v : "")).replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 function openRoom(id) {
   const m = T.bracket[id], mine = T.players[me.slot];
   let q = "&e=1"; // por defecto entra a mirar: no puede ocupar un puesto de otro
