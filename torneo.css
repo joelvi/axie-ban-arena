@@ -244,3 +244,13 @@ body.has-chat .t-wrap{margin-left:max(362px,calc(50vw - 480px));margin-right:aut
 .rbtn{border:1px solid var(--line-soft);background:transparent;color:var(--text);border-radius:999px;padding:3px 11px;font-size:.78rem;font-weight:600}
 .rbtn:hover{border-color:var(--gold);color:var(--gold)}
 .notice.warn{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.5);color:#fecaca}
+
+/* ---- v19: anuncios, liberación y privacidad ---- */
+.announce{border-color:rgba(242,193,78,.45);display:grid;gap:8px}
+.announce h3{margin:0;font-size:1rem}
+.announce .an{display:grid;gap:2px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.28);border-left:4px solid var(--gold);line-height:1.4}
+.announce .an.chg{border-left-color:#38bdf8}.announce .an.rev{border-left-color:#94a3b8;opacity:.85}
+.announce .why{color:#cbd5e1;font-style:italic}.announce time{color:#94a3b8;font-size:.78rem}
+.announce details summary{cursor:pointer;color:var(--gold);padding:6px 0}
+.rel{display:grid;gap:8px}.rel h3{margin:0}.rel.go{border-color:var(--gold);box-shadow:0 0 0 1px rgba(242,193,78,.4)}.rel.ok{border-color:rgba(34,197,94,.5)}
+.priv{font-weight:500;color:#94a3b8;margin-left:6px}

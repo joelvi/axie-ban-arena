@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Torneos – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=18" />
-  <link rel="stylesheet" href="torneo.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="torneo.css?v=19" />
 </head>
 <body class="t-body">
   <header class="t-top">
@@ -50,6 +50,7 @@
       <label class="field-label" for="code-in2">¿Tienes un código? Entra con él para participar o administrar</label>
       <div class="paste-row"><input id="code-in2" class="text-input" placeholder="Añadir otro código (SALA-CODIGO)" /><button type="button" id="btn-code2" class="mini-btn">Añadir</button></div>
     </section>
+    <section id="announce" class="t-card announce hidden" aria-live="polite"></section>
     <nav class="t-tabs">
       <button type="button" data-tab="players" class="on">👥 Participantes</button>
       <button type="button" data-tab="draw">🎲 Sorteo</button>
@@ -59,7 +60,7 @@
 
     <section id="p-players">
       <div id="me-form" class="t-card hidden">
-        <h3>Mi inscripción</h3>
+        <h3>Mi inscripción <small class="priv">🔐 tus Axies son privados</small></h3>
         <p id="f-note" class="muted"></p>
         <label class="field-label" for="f-name">Nombre (máx. 10 letras)</label>
         <input id="f-name" class="text-input" maxlength="10" />
@@ -71,6 +72,7 @@
         <p id="f-count" class="muted"></p>
         <div class="btn-row">
           <button type="button" id="btn-ready" class="action-pill gold">✅ Listo: confirmar mis Axies</button>
+          <button type="button" id="btn-change" class="action-pill gold hidden">💾 Guardar cambio del Axie</button>
           <button type="button" id="btn-ack" class="hud-btn hidden">✅ Está todo bien</button>
           <button type="button" id="btn-alert" class="hud-btn hidden">⚠️ Avisar al administrador de un error</button>
         </div>
@@ -107,8 +109,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=18"></script>
-  <script src="site.js?v=18"></script>
-  <script src="torneo.js?v=18"></script>
+  <script src="firebase-config.js?v=19"></script>
+  <script src="site.js?v=19"></script>
+  <script src="torneo.js?v=19"></script>
 </body>
 </html>

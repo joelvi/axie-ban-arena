@@ -3,7 +3,8 @@ let initMsg = "Aún conectando con Firebase: espera unos segundos y vuelve a int
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let uid = ""; // se asigna al iniciar sesión (Firebase Auth)
 const ask = (o) => (window.confirmBox ? window.confirmBox(o) : Promise.resolve(window.confirm(o.title)));
-const parseIds = (raw) => raw.split(/[\s,;|]+/).map((t) => t.replace(/\D/g, "")).filter(Boolean).slice(0, 10);
+const parseIds = (raw) => raw.split(/[\s,;|]+/).map((t) => t.replace(/\D/g, "").slice(0, 10)).filter(Boolean).slice(0, 10);
+const lst = (v) => (v ? (Array.isArray(v) ? v : Object.keys(v).sort((a, b) => a - b).map((k) => v[k])) : []).filter(Boolean);
 const thumbs = (ids) => (ids || []).map((id) => `<figure class="acard"><img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="Axie ${esc(id)}" loading="lazy" onerror="this.style.opacity=.3"><figcaption>#${esc(id)}</figcaption></figure>`).join("");
 const makeCode = (len) => Array.from({ length: len }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
 async function sha(s) {
@@ -50,7 +51,8 @@ function seedLayout(n) { let s = [1]; while (s.length < n) { const t = s.length 
 
 let db, offset = 0, tid = null, tab = "players", playedAt = 0, seen = {}, pendingSave = {}, playersLoaded = false, raf, saveTimer;
 let me = { admin: false, helper: false, slot: 0 };
-const T = { meta: null, players: {}, draw: null, bracket: null, presence: {} };
+const T = { meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, grants: {}, sec: {} };
+const TS = () => firebase.database.ServerValue.TIMESTAMP;
 let lastNums = {}, isOwner = false, lastList = null, autoBusy = false, lastAuto = "", lastCheck = 0;
 const REVERT_MS = 24 * 3600 * 1000; // ventana para revertir un resultado
 const closed = () => !!T.meta && (T.meta.status === "cancelado" || T.meta.status === "final");
@@ -63,6 +65,10 @@ const now = () => Date.now() + offset;
 const pn = (s) => (s ? esc((T.players[s] || {}).name || "Jugador " + s) : "Por definir");
 const readyCount = () => Object.values(T.players).filter((p) => p && p.ready).length;
 const allReady = () => T.meta && readyCount() === T.meta.size;
+const claimed = (s) => !!T.own[s];
+const idsOf = (s) => (T.released ? lst((T.idsAll[s] || {}).l) : s && s === me.slot ? T.myIds : []);
+const byName = () => (isOwner ? "Administrador supremo" : me.admin ? (T.meta && T.meta.adminName) || "Administrador" : "Ayudante");
+const staffRole = () => me.admin || me.helper || isOwner;
 const drawDone = () => T.draw && (T.draw.manual || now() > T.draw.at + T.draw.duration * 1000 + 1000);
 const base = () => `tourn/${tid}`;
 
@@ -93,10 +99,13 @@ $("btn-create").addEventListener("click", async () => {
   const roles = [{ role: "admin", slot: 0, label: "Administrador" }, { role: "helper", slot: 0, label: "Ayudante" },
     ...Array.from({ length: size }, (_, i) => ({ role: "player", slot: i + 1, label: `Jugador ${i + 1}` }))];
   const codes = {};
-  for (const r of roles) { r.code = makeCode(6); codes[await sha(`${id}:${r.code}`)] = { role: r.role, slot: r.slot }; }
+  let adminHash = "";
+  for (const r of roles) { r.code = makeCode(6); const h = await sha(`${id}:${r.code}`); if (r.role === "admin") adminHash = h; codes["codes/" + h] = { role: r.role, slot: r.slot, ss: String(r.slot) }; }
   try {
-    await db.ref("tourn/" + id).set({ codes });
-    await db.ref("tlist/" + id).set({ name, adminName, size, status: "registro", created: firebase.database.ServerValue.TIMESTAMP });
+    await db.ref(`tourn/${id}/creator`).set(uid);
+    await db.ref("tourn/" + id).update(codes);
+    await db.ref(`tourn/${id}/roles/${uid}/admin`).set({ code: adminHash });
+    await db.ref("tlist/" + id).set({ name, adminName, size, status: "registro", created: TS(), owner: uid, v: 2 });
   } catch (e) { return showErr(e); }
   localStorage["axieRoles_" + id] = JSON.stringify(roles.map((r) => ({ label: r.label, code: `${id}-${r.code}` })));
   localStorage["axieAcc_" + id] = JSON.stringify([roles[0].code]);
@@ -113,6 +122,11 @@ async function enterWithCode(raw) {
   try { snap = await db.ref(`tourn/${id}/codes/${await sha(`${id}:${sec}`)}`).once("value"); } catch (e) { return bad("No se pudo comprobar el código: " + e.message); }
   if (!snap.exists()) return bad("Ese código no existe o el administrador lo reemplazó por uno nuevo. Pídele que te dé otro.");
   $("t-error").classList.add("hidden");
+  const cc = snap.val();
+  if (cc.role === "player" && (isOwner || localStorage["axieRoles_" + id] || (tid === id && (me.admin || me.helper)))) {
+    const okp = await ask({ icon: "⚠️", title: "¿Entrar como jugador?", body: "Eres parte de la administración. Si entras con el código de un jugador, ese puesto quedará a tu nombre: sus Axies serán privados para ti y el jugador real ya no podrá entrar. Úsalo solo si de verdad vas a jugar con ese puesto.", okLabel: "Sí, entrar como jugador", cancelLabel: "No, cancelar", danger: true });
+    if (!okp) return;
+  }
   const list = JSON.parse(localStorage["axieAcc_" + id] || "[]");
   if (list.includes(sec)) list.splice(list.indexOf(sec), 1);
   list.push(sec); // el último código de jugador es el activo
@@ -121,6 +135,7 @@ async function enterWithCode(raw) {
   localStorage["axieOff_" + id] = JSON.stringify(offList);
   if (tid === id) { await resolveAccess(); render(); } else await openTourney(id);
   const c = snap.val(), nm = c.role === "player" ? (T.players[c.slot] || {}).name : "";
+  if (c.role === "player" && (access.find((a) => a.sec === sec) || {}).blocked) return bad("Este puesto ya fue tomado por otro dispositivo o navegador, y los Axies son privados de quien lo tomó. Entra desde el mismo navegador donde lo abriste por primera vez. Si perdiste ese acceso, pide al administrador que reinicie tu código (tendrás que registrar tus Axies otra vez).");
   await window.modalBox({ icon: "✅", title: "Acceso confirmado", body: c.role === "admin" ? "Entraste como administrador del torneo." : c.role === "helper" ? "Entraste como ayudante del administrador." : `Entraste como participante #${c.slot}${nm ? " · " + nm : ""}. Revisa tus datos y sigue desde aquí.`, buttons: [{ label: "Continuar", kind: "gold", value: true }] });
 }
 $("btn-code").addEventListener("click", () => enterWithCode($("code-in").value));
@@ -136,7 +151,7 @@ async function resolveAccess() {
   for (const sec of JSON.parse(localStorage["axieAcc_" + tid] || "[]")) {
     const c = (await db.ref(`${base()}/codes/${await sha(`${tid}:${sec}`)}`).once("value")).val();
     if (!c) continue;
-    access.push({ sec, role: c.role, slot: c.slot || 0, off: off.includes(sec) });
+    access.push({ sec, h: await sha(`${tid}:${sec}`), role: c.role, slot: c.slot || 0, off: off.includes(sec) });
   }
   // Solo puede haber un jugador activo: el último código de jugador que no esté desactivado
   const sup = access.filter((a) => a.role === "player" && !a.off).slice(0, -1);
@@ -144,8 +159,20 @@ async function resolveAccess() {
     sup.forEach((a) => (a.off = true));
     localStorage["axieOff_" + tid] = JSON.stringify([...new Set([...off, ...sup.map((a) => a.sec)])]);
   }
-  access.filter((a) => !a.off).forEach((a) => { if (a.role === "admin") me.admin = true; else if (a.role === "helper") me.helper = true; else me.slot = a.slot; });
-  if (me.slot) db.ref(`${base()}/players/${me.slot}/joined`).set(true);
+  for (const a of access.filter((x) => !x.off)) {
+    if (a.role === "admin" || a.role === "helper") { // las reglas del servidor reconocen al staff por este registro
+      const have = (await db.ref(`${base()}/roles/${uid}/${a.role}`).once("value")).exists();
+      if (!have) { try { await db.ref(`${base()}/roles/${uid}/${a.role}`).set({ code: a.h }); } catch (e) { showErr(e); continue; } }
+      if (a.role === "admin") me.admin = true; else me.helper = true;
+    } else { // el primero que entra con el código de un puesto se queda con él: nadie más podrá verlo ni entrar
+      const cur = (await db.ref(`${base()}/owners/${a.slot}/uid`).once("value")).val();
+      if (cur && cur !== uid) { a.blocked = true; continue; }
+      try { await db.ref(`${base()}/owners/${a.slot}`).set({ uid, k: a.h }); } catch (e) { a.blocked = true; continue; }
+      me.slot = a.slot;
+      db.ref(`${base()}/players/${a.slot}/joined`).set(true).catch(() => {});
+    }
+  }
+  syncPrivate();
 }
 // Salir de un rol (o volver a activarlo) sin perder el código
 async function toggleAccess(sec) {
@@ -165,19 +192,57 @@ function renderRoles() {
   if (isOwner) chips.push('<span class="role on solo">👑 Administrador supremo</span>');
   access.forEach((a) => {
     const nm = (T.players[a.slot] || {}).name;
-    const label = a.role === "admin" ? "Administrador" : a.role === "helper" ? "Ayudante" : `Jugador #${a.slot}${nm ? " · " + esc(nm) : ""}`;
+    const label = a.role === "admin" ? "Administrador" : a.role === "helper" ? "Ayudante" : `Jugador #${a.slot}${nm ? " · " + esc(nm) : ""}${a.blocked ? " · 🔒 puesto tomado en otro dispositivo" : ""}`;
     chips.push(`<span class="role ${a.off ? "off" : "on"}">${label}<button type="button" class="rbtn" data-toggle="${esc(a.sec)}" title="${a.off ? "Volver a usar este acceso" : "Dejar de usar este acceso en este navegador"}">${a.off ? "Activar" : "Salir"}</button></span>`);
   });
   $("t-me").innerHTML = '<span class="muted">Estás como:</span>' + (chips.length ? chips.join("") : '<span class="role off solo">Espectador · si participas, entra con tu código aquí abajo</span>');
 }
 
+// ---------- Datos privados: cada uno solo se suscribe a lo que las reglas le permiten leer ----------
+const subs = {};
+function unlisten(key) { if (subs[key]) { subs[key].ref.off("value", subs[key].fn); delete subs[key]; } }
+function listen(key, ref, cb) {
+  if (subs[key] && subs[key].url === ref.toString()) return;
+  unlisten(key);
+  subs[key] = { ref, url: ref.toString(), fn: ref.on("value", cb, () => {}) };
+}
+function syncPrivate() {
+  if (!db || !tid || !T.meta) return;
+  const n = T.meta.size, st = staffRole(), mine = me.slot;
+  for (let i = 1; i <= n; i++) listen("own" + i, db.ref(`${base()}/owners/${i}/uid`), (s) => { T.own[i] = s.val(); render(); });
+  if (T.released) listen("ids", db.ref(`${base()}/ids`), (s) => { T.idsAll = s.val() || {}; render(); });
+  else if (mine) listen("ids", db.ref(`${base()}/ids/${mine}`), (s) => { T.myIds = lst((s.val() || {}).l); render(); });
+  else { unlisten("ids"); T.myIds = []; }
+  if (st) listen("wal", db.ref(`${base()}/wallets`), (s) => { T.wallets = s.val() || {}; render(); });
+  else if (mine) listen("wal", db.ref(`${base()}/wallets/${mine}`), (s) => { T.wallets = { [mine]: s.val() || "" }; render(); });
+  else { unlisten("wal"); T.wallets = {}; }
+  if (st) listen("gr", db.ref(`${base()}/grants`), (s) => { T.grants = s.val() || {}; render(); });
+  else if (mine) listen("gr", db.ref(`${base()}/grants/${mine}`), (s) => { T.grants = s.val() ? { [mine]: s.val() } : {}; render(); });
+  else { unlisten("gr"); T.grants = {}; }
+  if (T.released) listen("sec", db.ref(`${base()}/editsec`), (s) => { T.sec = s.val() || {}; render(); });
+  else unlisten("sec");
+}
+// Antes de la liberación, solo el dueño del puesto puede leer el detalle de sus propios cambios
+function loadMySec() {
+  if (T.released || !me.slot) return;
+  Object.entries(T.edits || {}).forEach(([id, e]) => {
+    if (e.type === "change" && String(e.slot) === String(me.slot) && !T.sec[id]) { T.sec[id] = 0; db.ref(`${base()}/editsec/${id}`).once("value").then((s) => { if (s.val()) { T.sec[id] = s.val(); render(); } }).catch(() => { delete T.sec[id]; }); }
+  });
+}
+
 async function openTourney(id) {
+  let meta;
+  try { meta = (await db.ref("tlist/" + id).once("value")).val(); } catch (e) { return showErr(e); }
+  if (!meta) { localStorage.removeItem("axieTid"); return showErr("Ese torneo no existe."); }
+  if (meta.v !== 2) { localStorage.removeItem("axieTid"); return showErr("Ese torneo es de la versión anterior (sin Axies privados) y ya no se puede abrir. Crea uno nuevo; el administrador supremo puede cancelar el viejo desde la lista."); }
   tid = id; localStorage.axieTid = id;
   $("v-home").classList.add("hidden"); $("v-t").classList.remove("hidden"); $("t-home").classList.remove("hidden");
-  db.ref("tlist/" + id).on("value", (s) => { T.meta = s.val(); if (!T.meta) { showErr("Ese torneo no existe."); return; } render(); }, showErr);
-  ["players", "draw", "bracket", "presence"].forEach((k) => db.ref(`${base()}/${k}`).on("value", (s) => {
-    T[k] = s.val() || (k === "players" || k === "presence" ? {} : null);
+  db.ref("tlist/" + id).on("value", (s) => { T.meta = s.val(); if (!T.meta) { showErr("Ese torneo no existe."); return; } syncPrivate(); render(); }, showErr);
+  ["players", "draw", "bracket", "presence", "edits", "released"].forEach((k) => db.ref(`${base()}/${k}`).on("value", (s) => {
+    T[k] = s.val() || (k === "players" || k === "presence" || k === "edits" ? {} : null);
     if (k === "players") { playersLoaded = true; recheck(); }
+    if (k === "released") syncPrivate();
+    if (k === "edits") loadMySec();
     render();
   }, showErr));
   await resolveAccess();
@@ -200,7 +265,7 @@ function render() {
   renderRoles();
   $("tab-admin").classList.toggle("hidden", !staff());
   if (tab === "admin" && !staff()) tab = "players";
-  renderForm(); renderPlayers(); renderDraw(); renderBracket(); renderAdmin();
+  renderAnnounce(); renderForm(); renderPlayers(); renderDraw(); renderBracket(); renderAdmin();
   ["players", "draw", "bracket", "admin"].forEach((t) => $("p-" + t).classList.toggle("hidden", t !== tab));
   document.querySelectorAll(".t-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   autoForfeit();
@@ -210,29 +275,34 @@ function render() {
 document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); } });
 
 // ---------- Inscripción del jugador ----------
+// Los Axies solo los puede leer su dueño (hasta la liberación) y se guardan aparte del resto de los datos
 const readForm = () => ({ name: $("f-name").value.trim(), wallet: $("f-wallet").value.trim(), ids: parseIds($("f-ids").value) });
 const FIELD = { "f-name": "name", "f-wallet": "wallet", "f-ids": "ids" };
+const myGrant = () => (me.slot && T.grants[me.slot]) || null;
 function renderForm() {
   const mine = me.slot ? T.players[me.slot] || {} : null;
   $("me-form").classList.toggle("hidden", !mine);
   if (!mine || !playersLoaded) return;
   // Trae lo que escribió el administrador (o otra pestaña) sin pisar lo que el jugador está escribiendo ahora
-  const remote = { "f-name": mine.name || "", "f-wallet": mine.wallet || "", "f-ids": (mine.ids || []).join(" ") };
+  const remote = { "f-name": mine.name || "", "f-wallet": T.wallets[me.slot] || "", "f-ids": T.myIds.join(" ") };
   Object.entries(remote).forEach(([id, v]) => {
     if (seen[id] !== v && document.activeElement !== $(id) && !(FIELD[id] in pendingSave)) { $(id).value = v; seen[id] = v; }
   });
-  const status = T.meta.status, lockIds = !!mine.ready || status !== "registro";
+  const g = myGrant(), lockIds = closed() || (!!mine.ready && !g);
   $("f-name").disabled = $("f-wallet").disabled = closed(); // nombre y wallet se pueden corregir aun con los Axies confirmados
   $("f-ids").disabled = lockIds;
-  $("btn-ready").classList.toggle("hidden", lockIds);
+  $("btn-ready").classList.toggle("hidden", !!mine.ready || closed());
+  $("btn-change").classList.toggle("hidden", !(mine.ready && g && !closed()));
   $("btn-ack").classList.toggle("hidden", !mine.byAdmin);
-  $("btn-alert").classList.toggle("hidden", !mine.ready || status !== "registro");
-  $("btn-alert").textContent = mine.alert ? "⚠️ Administrador avisado" : "⚠️ Avisar al administrador de un error";
-  $("f-note").textContent = mine.byAdmin
-    ? (mine.ready ? "El administrador cargó tus datos y confirmó tus Axies. Revisa que todo esté bien: puedes corregir tu nombre y tu wallet; si un Axie está mal, avísale."
-                  : "El administrador dejó tus datos cargados. Revísalos, corrige lo que haga falta y pulsa «Listo» cuando estés conforme.")
-    : lockIds ? "Tus Axies están confirmados 🔒. Solo el administrador puede desbloquearlos si hubo un error. Tu nombre y tu wallet los puedes seguir editando."
-              : "Tu progreso se guarda solo. Nada queda fijo hasta que pulses «Listo».";
+  $("btn-alert").classList.toggle("hidden", !mine.ready || !!g || closed());
+  $("btn-alert").textContent = mine.alert ? "⚠️ Administración avisada" : "⚠️ Avisar que hay un error en mis Axies";
+  $("f-note").textContent = g && mine.ready
+    ? `🔓 ${g.by} te dio permiso para cambiar UN Axie. Motivo: ${g.reason}. Cambia solo un ID en tu lista y pulsa «Guardar cambio»: se anunciará públicamente a todos.`
+    : mine.byAdmin
+      ? (mine.ready ? "El administrador cargó tus datos y los confirmó. Revisa que todo esté bien. Desde que entraste con tu código, tus Axies son privados: nadie más puede verlos ni editarlos."
+                    : "El administrador dejó tus datos cargados. Revísalos y pulsa «Listo» cuando estés conforme. Desde que entraste con tu código, tus Axies son privados.")
+      : mine.ready ? "Tus Axies están confirmados 🔒 y solo tú puedes verlos hasta que la administración libere los Axies. Para corregir uno, avisa: te darán un permiso y se anunciará el cambio."
+                   : "🔐 Tus Axies son privados: nadie más (ni el administrador) puede verlos o editarlos. Tu progreso se guarda solo; nada queda fijo hasta que pulses «Listo».";
   const ids = parseIds($("f-ids").value);
   $("f-prev").innerHTML = thumbs(ids);
   $("f-count").textContent = `${ids.length}/10 Axies`;
@@ -240,14 +310,18 @@ function renderForm() {
 // Se guarda solo el campo que cambió, para no borrar lo que otra persona haya cargado en los demás
 Object.keys(FIELD).forEach((id) => $(id).addEventListener("input", () => {
   const mine = T.players[me.slot] || {};
-  if (!me.slot || closed() || (id === "f-ids" && (mine.ready || T.meta.status !== "registro"))) return;
+  if (!me.slot || closed()) return;
   const ids = parseIds($("f-ids").value);
   $("f-prev").innerHTML = thumbs(ids); $("f-count").textContent = `${ids.length}/10 Axies`;
+  if (id === "f-ids" && mine.ready) return; // con los Axies confirmados solo se cambia con «Guardar cambio»
   pendingSave[FIELD[id]] = id === "f-ids" ? ids : $(id).value.trim();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const up = { ...pendingSave, joined: true }; pendingSave = {};
-    db.ref(`${base()}/players/${me.slot}`).update(up);
+    const p = pendingSave, s = me.slot, up = { [`players/${s}/joined`]: true }; pendingSave = {};
+    if (p.name) up[`players/${s}/name`] = p.name.slice(0, 10);
+    if (p.wallet) up[`wallets/${s}`] = p.wallet.slice(0, 60);
+    if (p.ids && p.ids.length) { up[`ids/${s}/l`] = p.ids; up[`players/${s}/n`] = p.ids.length; }
+    db.ref(base()).update(up).catch(showErr);
   }, 500);
 }));
 $("btn-ack").addEventListener("click", () => db.ref(`${base()}/players/${me.slot}/byAdmin`).set(null));
@@ -256,23 +330,59 @@ $("btn-ready").addEventListener("click", async () => {
   if (!d.name || !/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet) || d.ids.length !== 10 || new Set(d.ids).size !== 10) {
     $("f-note").textContent = "Completa tu nombre, una dirección Ronin válida y 10 IDs distintos."; return;
   }
-  if (!(await ask({ icon: "🔒", title: "¿Confirmar tus 10 Axies?", body: "Después de confirmar no podrás modificarlos. Si te equivocas, solo el administrador puede desbloquearlos.", okLabel: "Sí, confirmar mis Axies" }))) return;
-  db.ref(`${base()}/players/${me.slot}`).update({ ...d, joined: true, ready: true, byAdmin: null });
+  if (!(await ask({ icon: "🔒", title: "¿Confirmar tus 10 Axies?", body: "Después de confirmar no podrás modificarlos. Si te equivocas, la administración puede darte un permiso para cambiar un Axie y se anunciará públicamente.", okLabel: "Sí, confirmar mis Axies" }))) return;
+  const s = me.slot;
+  db.ref(base()).update({ [`players/${s}/name`]: d.name, [`players/${s}/joined`]: true, [`players/${s}/n`]: 10, [`players/${s}/byAdmin`]: null, [`players/${s}/alert`]: null, [`wallets/${s}`]: d.wallet.slice(0, 60), [`ids/${s}/l`]: d.ids, [`players/${s}/ready`]: true }).catch(showErr);
+});
+// Cambio de UN Axie con permiso: se anuncia a todos, con el motivo que escribió la administración
+$("btn-change").addEventListener("click", async () => {
+  const g = myGrant(), s = me.slot, old = T.myIds, nw = parseIds($("f-ids").value);
+  if (!g) return;
+  if (nw.length !== 10 || new Set(nw).size !== 10) { $("f-note").textContent = "Deja 10 IDs distintos en tu lista."; return; }
+  const diff = nw.map((x, i) => (x !== old[i] ? i : -1)).filter((i) => i >= 0);
+  if (diff.length !== 1) { $("f-note").textContent = diff.length ? `Solo puedes cambiar un Axie y modificaste ${diff.length}.` : "No cambiaste ningún Axie."; return; }
+  const pos = diff[0];
+  if (!(await ask({ icon: "✏️", title: `¿Cambiar el Axie n.º ${pos + 1}?`, body: `#${old[pos]} será reemplazado por #${nw[pos]}. Se anunciará a todos que modificaste un Axie con permiso de la administración, junto con el motivo. Solo tienes un cambio.`, okLabel: "Sí, guardar el cambio" }))) return;
+  const name = (T.players[s] || {}).name || "Jugador " + s;
+  db.ref(base()).update({
+    [`ids/${s}/l/${pos}`]: nw[pos], [`grants/${s}`]: null,
+    [`editsec/${g.cid}`]: { slot: String(s), pos, old: old[pos], new: nw[pos] },
+    [`edits/${g.cid}`]: { type: "change", slot: String(s), pos, by: name, reason: g.reason, at: TS() }
+  }).catch(showErr);
 });
 $("btn-alert").addEventListener("click", () => db.ref(`${base()}/players/${me.slot}/alert`).set(true));
 
+function renderRelease() {
+  if (!T.meta) return "";
+  const m = T.meta, n = m.size;
+  if (T.released) return `<div class="t-card rel ok"><h3>🔓 Axies liberados</h3><p class="muted">Los Axies de todos son visibles desde ${T.released.at ? new Date(T.released.at).toLocaleString("es", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "ahora"}. Liberó: ${esc(T.released.by)}.</p></div>`;
+  if (m.status !== "registro") return "";
+  if (!allReady()) return `<div class="t-card rel"><h3>🔐 Axies ocultos</h3><p class="muted">Cada jugador ve solo los suyos. La liberación se podrá iniciar cuando todos estén listos (<b>${readyCount()}/${n}</b>).</p></div>`;
+  return staff() && (me.admin || isOwner || me.helper)
+    ? `<div class="t-card rel go"><h3>✅ Todos están listos</h3><p>Al iniciar la liberación, los Axies de todos pasan a ser visibles y se habilita el sorteo. No se puede deshacer.</p><button type="button" id="btn-release" class="action-pill gold">🔓 Iniciar la liberación de los Axies</button></div>`
+    : '<div class="t-card rel"><h3>✅ Todos están listos</h3><p class="muted">Esperando a que la administración inicie la liberación de los Axies.</p></div>';
+}
+async function releaseAxies() {
+  if (!staff() || T.released || !allReady()) return;
+  if (!(await ask({ icon: "🔓", title: "¿Iniciar la liberación de los Axies?", body: "Todos los participantes y espectadores podrán ver los 10 Axies de cada jugador, y se habilitará el sorteo. A partir de aquí los cambios solo se pueden hacer con permiso y quedan anunciados.", okLabel: "Sí, liberar los Axies" }))) return;
+  db.ref(`${base()}/released`).set({ at: TS(), by: byName() }).catch(showErr);
+}
+
 function renderPlayers() {
-  const n = T.meta.size, all = allReady();
-  let h = '<nav class="pnav" aria-label="Ir a un jugador">';
+  const n = T.meta.size, rel = !!T.released;
+  let h = renderRelease() + '<nav class="pnav" aria-label="Ir a un jugador">';
   for (let i = 1; i <= n; i++) { const p = T.players[i]; h += `<a href="#pl-${i}" class="${p && p.ready ? "ok" : ""}"><b>${i}</b> ${p && p.name ? esc(p.name) : "Vacante"}</a>`; }
   h += "</nav>";
   for (let i = 1; i <= n; i++) {
     const p = T.players[i], st = !p || !(p.joined || p.name) ? "vac" : p.ready ? "ok" : "wip", own = i === me.slot;
-    h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}"><header><span class="num">${i}</span><h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>${own ? "Tú" : ""}</small></header>`;
-    if (p && p.ids && p.ids.length && st !== "vac") h += all || own ? `<div class="acards">${thumbs(p.ids)}</div>` : `<div class="acards">${'<figure class="acard lock"><span>🔒</span><figcaption>Oculto</figcaption></figure>'.repeat(10)}</div>`;
-    else if (st === "vac") h += '<p class="muted">Esperando a que alguien entre con su código.</p>';
-    if (staff() && p && p.wallet) h += `<div class="wallet"><code>${esc(p.wallet)}</code><button type="button" class="mini-btn" data-copy="${esc(p.wallet)}">Copiar</button></div>`;
-    if (staff() && p && p.ready && T.meta.status === "registro") h += `<button type="button" class="hud-btn" data-unlock="${i}">🔓 Desbloquear</button>`;
+    h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}"><header><span class="num">${i}</span><h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>${own ? "Tú" : claimed(i) ? "🔐" : ""}</small></header>`;
+    if (st !== "vac") {
+      const ids = idsOf(i);
+      if (ids.length) h += `<div class="acards">${thumbs(ids)}</div>`;
+      else if (p && (p.ready || p.n)) h += `<div class="acards">${'<figure class="acard lock"><span>🔒</span><figcaption>Oculto</figcaption></figure>'.repeat(p.ready ? 10 : Math.min(10, p.n || 0))}</div>`;
+    } else h += '<p class="muted">Esperando a que alguien entre con su código.</p>';
+    if (staff() && T.wallets[i]) h += `<div class="wallet"><code>${esc(T.wallets[i])}</code><button type="button" class="mini-btn" data-copy="${esc(T.wallets[i])}">Copiar</button></div>`;
+    if (staff() && p && p.ready && !rel && !claimed(i) && T.meta.status === "registro") h += `<button type="button" class="hud-btn" data-unlock="${i}">🔓 Desbloquear</button>`;
     h += "</article>";
   }
   $("players-grid").innerHTML = h;
@@ -280,8 +390,25 @@ function renderPlayers() {
   $("presence").textContent = `🟢 Conectados (${pr.length}): ` + pr.map((p) => `${p.n} (${p.r})`).join(", ");
 }
 
+// ---------- Anuncios públicos: permisos de edición y Axies modificados ----------
+function renderAnnounce() {
+  const box = $("announce"), list = Object.entries(T.edits || {}).map(([id, e]) => ({ id, ...e })).sort((a, b) => (b.at || 0) - (a.at || 0));
+  box.classList.toggle("hidden", !list.length);
+  if (!list.length) return;
+  const nm = (s) => `<b>#${esc(s)} ${esc((T.players[s] || {}).name || "Jugador " + s)}</b>`;
+  const when = (t) => (t ? `<time>${new Date(t).toLocaleString("es", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</time>` : "");
+  const item = (e) => {
+    const why = `<span class="why">Motivo: ${esc(e.reason)}</span>`;
+    if (e.type === "grant") return `<div class="an grant"><span>🔓 ${esc(e.by)} permitió a ${nm(e.slot)} modificar un Axie.</span>${why}${when(e.at)}</div>`;
+    if (e.type === "revoke") return `<div class="an rev"><span>🚫 ${esc(e.by)} canceló el permiso de edición de ${nm(e.slot)}.</span>${when(e.at)}</div>`;
+    const sec = T.sec[e.id], det = sec ? ` Cambió <b>#${esc(sec.old)}</b> por <b>#${esc(sec.new)}</b>.` : " Los IDs se mostrarán cuando se liberen los Axies.";
+    return `<div class="an chg"><span>✏️ ${nm(e.slot)} modificó el Axie n.º ${(+e.pos || 0) + 1} de su lista.${det}</span>${why}${when(e.at)}</div>`;
+  };
+  box.innerHTML = `<h3>📢 Anuncios de la administración</h3>${list.slice(0, 3).map(item).join("")}${list.length > 3 ? `<details><summary>Ver ${list.length - 3} anterior(es)</summary>${list.slice(3).map(item).join("")}</details>` : ""}`;
+}
+
 // ---------- Sorteo: carrera de botes ----------
-const firstId = (s) => ((T.players[s] || {}).ids || [])[0];
+const firstId = (s) => idsOf(s)[0];
 const racer = (s, cls = "") => firstId(s)
   ? `<img class="racer ${cls}" src="https://axiecdn.axieinfinity.com/axies/${esc(firstId(s))}/axie/axie-full-transparent.png" alt="" onerror="this.style.opacity=.3">`
   : '<span class="racer emo">🛶</span>';
@@ -309,7 +436,8 @@ function renderDraw() {
   const raceCtl = '<label class="field-label" for="race-dur">Duración de la carrera</label><select id="race-dur" class="text-input"><option value="10">10 segundos</option><option value="15">15 segundos</option><option value="20">20 segundos</option></select>';
   let h = "";
   if (m.status === "registro") {
-    h = !allReady() ? `<p>Faltan participantes por confirmar sus Axies: <strong>${readyCount()}/${n}</strong>. El sorteo se habilita cuando todos estén listos.</p>`
+    h = !allReady() ? `<p>Faltan participantes por confirmar sus Axies: <strong>${readyCount()}/${n}</strong>. El sorteo se habilita cuando todos estén listos y se liberen los Axies.</p>`
+      : !T.released ? (staff() ? '<p>Todos están listos. Primero hay que iniciar la liberación de los Axies.</p><button type="button" id="btn-release" class="action-pill gold">🔓 Iniciar la liberación de los Axies</button>' : "<p>Todos están listos. Esperando a que la administración libere los Axies para hacer el sorteo…</p>")
       : staff() ? `<div class="draw-opts"><div class="draw-opt"><h4>🎲 Sorteo con carrera</h4><p class="muted">Cada participante corre con el <strong>primer Axie de su lista</strong>. El orden de llegada define el sembrado: el 1.º enfrenta al último, el 2.º al penúltimo, y quien llegue antes será Jugador 1 en los baneos.</p>${raceCtl}<button type="button" id="btn-draw" class="action-pill gold">Iniciar carrera</button></div><div class="draw-opt"><h4>✍️ Sorteo manual</h4><p class="muted">Tú defines la posición de cada participante, por ejemplo con el resultado de una carrera hecha por fuera. Se avisará a todos que el sorteo fue manual.</p><button type="button" id="btn-manual" class="action-pill dark">Armar sorteo manual</button></div></div>`
       : "<p>Todos están listos. Esperando a que el administrador haga el sorteo…</p>";
   } else if (d) {
@@ -399,6 +527,7 @@ async function manualDraw() {
 }
 document.addEventListener("click", async (e) => {
   if (e.target.id === "btn-manual") manualDraw();
+  if (e.target.id === "btn-release") releaseAxies();
   if (e.target.id === "btn-draw") {
     if (T.draw) {
       const pc = playedCount();
@@ -423,7 +552,8 @@ document.addEventListener("click", async (e) => {
   const ed = e.target.closest("[data-edit]"); if (ed) editPlayer(+ed.dataset.edit);
   const t = e.target.closest("[data-t]"); if (t) openTourney(t.dataset.t);
   const tg = e.target.closest("[data-toggle]"); if (tg) toggleAccess(tg.dataset.toggle);
-  const ap = e.target.closest("[data-asplayer]"); if (ap) enterWithCode(ap.dataset.asplayer);
+  const gr = e.target.closest("[data-grant]"); if (gr) grantEdit(+gr.dataset.grant);
+  const rv2 = e.target.closest("[data-revoke]"); if (rv2) revokeGrant(+rv2.dataset.revoke);
   const cd = e.target.closest("[data-cdel]"); if (cd && canMod()) db.ref(`${base()}/chat/${cd.dataset.cdel}`).remove();
 });
 
@@ -516,10 +646,10 @@ function rankOf(s) {
 const seatOf = (m, s) => ((s === m.a) === (rankOf(m.a) < rankOf(m.b)) ? 1 : 2);
 const roomCode = (m) => (tid + m.id + (m.rn || "") + (T.draw && T.draw.v ? "V" + T.draw.v : "")).replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 function openRoom(id) {
-  const m = T.bracket[id], mine = T.players[me.slot];
+  const m = T.bracket[id], mine = T.players[me.slot], my = idsOf(me.slot);
   let q = "&e=1"; // por defecto entra a mirar: no puede ocupar un puesto de otro
-  if (mine && (me.slot === m.a || me.slot === m.b) && mine.ids) {
-    localStorage.axiePrefill = mine.ids.join(" "); localStorage.axieName = mine.name || "";
+  if (mine && (me.slot === m.a || me.slot === m.b) && my.length) {
+    localStorage.axiePrefill = my.join(" "); localStorage.axieName = mine.name || "";
     q = "&j=" + seatOf(m, me.slot);
   } else localStorage.removeItem("axiePrefill");
   window.open("index.html?sala=" + roomCode(m) + q, "_blank");
@@ -573,6 +703,7 @@ $("bracket").addEventListener("click", (e) => {
 
 // ---------- Admin ----------
 async function unlockPlayer(i) {
+  if (claimed(i) || T.released) return;
   const ok = await ask({ icon: "🔓", title: `¿Desbloquear los Axies de ${rawName(i)}?`, body: "Podrá corregir su inscripción y tendrá que volver a pulsar Listo. Úsalo solo si avisó de un error.", okLabel: "Sí, desbloquear" });
   if (ok) db.ref(`${base()}/players/${i}`).update({ ready: false, alert: null });
 }
@@ -583,9 +714,13 @@ async function cancelTournament(id) {
   if (!ok) return;
   await db.ref("tlist/" + id).update({ status: "cancelado", cancelledAt: firebase.database.ServerValue.TIMESTAMP, cancelledBy: isOwner ? "Administrador supremo" : t.adminName });
 }
-// Expulsar: el código anterior deja de funcionar y se crea uno nuevo para otra persona
+// Código nuevo / reinicio. Con el puesto ya tomado y sin liberar, los Axies son privados: solo se puede borrar todo y empezar de cero
 async function resetCode(slot, keep) {
-  if (!staff() || (!keep && T.meta.status !== "registro")) return;
+  if (!staff()) return;
+  const info = (o) => window.modalBox({ icon: o.icon, title: o.title, body: o.body, buttons: [{ label: "Entendido", kind: "gold", value: true }] });
+  const isClaimed = claimed(slot);
+  if (keep && isClaimed && !T.released) { await info({ icon: "🔐", title: "Ese puesto ya tiene dueño", body: "Sus Axies son privados y nadie puede conservarlos con otro código antes de la liberación. Si perdió su acceso, usa «Reiniciar código»: se borran sus datos y tendrá que registrarlos de nuevo." }); return; }
+  if (!keep && T.meta.status !== "registro") return;
   const p = T.players[slot] || {}, who = p.name ? `«${p.name}»` : "la persona";
   const ok = await ask(keep
     ? { icon: "🔑", title: `¿Generar un código nuevo para el puesto ${slot}?`, body: `El código anterior dejará de funcionar y recibirás uno nuevo para entregárselo a ${who}. Los datos que ya están cargados se conservan.`, okLabel: "Sí, generar código" }
@@ -594,14 +729,39 @@ async function resetCode(slot, keep) {
   const codes = (await db.ref(base() + "/codes").once("value")).val() || {}, up = {};
   Object.entries(codes).forEach(([h, c]) => { if (c.role === "player" && c.slot === slot) up["codes/" + h] = null; });
   const secret = makeCode(6);
-  up["codes/" + (await sha(`${tid}:${secret}`))] = { role: "player", slot };
-  if (!keep) up["players/" + slot] = null;
-  await db.ref(base()).update(up);
+  up["codes/" + (await sha(`${tid}:${secret}`))] = { role: "player", slot, ss: String(slot) };
+  if (keep) { if (isClaimed) up["owners/" + slot] = null; } // ya liberados: el dueño anterior pierde el puesto
+  else ["players", "ids", "wallets", "owners", "grants"].forEach((k) => (up[`${k}/${slot}`] = null));
+  try { await db.ref(base()).update(up); } catch (e) { return showErr(e); }
   const full = `${tid}-${secret}`, roles = JSON.parse(localStorage["axieRoles_" + tid] || "[]"), label = `Jugador ${slot}`, idx = roles.findIndex((r) => r.label === label);
   if (idx >= 0) roles[idx] = { label, code: full }; else roles.push({ label, code: full });
   localStorage["axieRoles_" + tid] = JSON.stringify(roles);
   await window.modalBox({ icon: "🔑", title: "Código nuevo listo", html: true, body: (keep ? `Entrega este código a ${esc(who)} para que entre y continúe con los datos que ya están cargados.` : `Entrega este código a la nueva persona para el puesto ${slot}.`) + `<code>${esc(full)}</code>`, buttons: [{ label: "Copiar código", kind: "gold", keep: true, onClick: (b) => { copyText(full); b.textContent = "✅ Copiado"; } }, { label: "Listo", kind: "dark", value: true }] });
   render();
+}
+// Permiso para que un jugador cambie UN Axie: queda anunciado a todos con el motivo
+async function grantEdit(slot) {
+  if (!staff() || !claimed(slot) || T.grants[slot]) return;
+  const p = T.players[slot] || {};
+  const pr = window.modalBox({
+    icon: "✏️", title: `Permitir a #${slot} ${p.name || ""} cambiar un Axie`, html: true,
+    body: `<div class="mbox-form"><span class="hint">El jugador podrá cambiar <b>un solo Axie</b> de su lista, una vez. Tú no verás cuál. Se publicará un anuncio para todos con tu nombre, el jugador y el motivo; cuando cambie el Axie, el anuncio dirá cuál fue modificado.</span><label for="gr-why">Motivo (obligatorio, lo verán todos)</label><textarea id="gr-why" class="text-input" rows="3" maxlength="200" placeholder="Ej: se equivocó al escribir un ID / el Axie fue vendido"></textarea><div class="err" id="gr-err"></div></div>`,
+    buttons: [{ label: "Cancelar", kind: "dark", value: false }, { label: "Dar permiso y anunciar", kind: "gold", keep: true, onClick: async (el, done) => {
+      const reason = $("gr-why").value.trim();
+      if (reason.length < 3) { $("gr-err").textContent = "Escribe el motivo."; return; }
+      el.disabled = true;
+      const gid = db.ref(`${base()}/edits`).push().key, cid = db.ref(`${base()}/edits`).push().key, by = byName();
+      try { await db.ref(base()).update({ [`grants/${slot}`]: { cid, reason, by, at: TS() }, [`edits/${gid}`]: { type: "grant", slot: String(slot), by, reason, at: TS() } }); done(true); }
+      catch (e) { el.disabled = false; $("gr-err").textContent = "No se pudo guardar: " + e.message; }
+    } }]
+  });
+  await pr;
+}
+async function revokeGrant(slot) {
+  if (!staff() || !T.grants[slot]) return;
+  if (!(await ask({ icon: "🚫", title: "¿Cancelar el permiso de edición?", body: "El jugador ya no podrá cambiar el Axie. Se publicará un aviso de que el permiso se canceló.", okLabel: "Sí, cancelar permiso", danger: true }))) return;
+  const id = db.ref(`${base()}/edits`).push().key;
+  db.ref(base()).update({ [`grants/${slot}`]: null, [`edits/${id}`]: { type: "revoke", slot: String(slot), by: byName(), reason: "Permiso cancelado por la administración", at: TS() } }).catch(showErr);
 }
 async function setForfeit(slot, on) {
   if (!staff()) return;
@@ -617,8 +777,8 @@ function recheck() {
 
 // ---------- El administrador inscribe por un jugador ----------
 async function editPlayer(slot) {
-  if (!staff() || T.meta.status !== "registro") return;
-  const p = T.players[slot] || {}, hasIds = !!(p.ids && p.ids.length === 10), fresh = !(p.joined || p.name || (p.ids && p.ids.length));
+  if (!staff() || T.meta.status !== "registro" || T.released || claimed(slot)) return;
+  const p = T.players[slot] || {}, hasIds = (p.n || 0) === 10, fresh = !(p.joined || p.name || p.n);
   let busy = false;
   const save = async (done, goNext) => {
     if (busy) return;
@@ -627,19 +787,20 @@ async function editPlayer(slot) {
     if (!/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet)) return err("La dirección Ronin no es válida.");
     const keep = !d.ids.length && hasIds;
     if (!keep && (d.ids.length !== 10 || new Set(d.ids).size !== 10)) return err("Se necesitan 10 IDs distintos.");
-    const up = { name: d.name, wallet: d.wallet, joined: true, ready: $("ed-ready").checked, byAdmin: true, alert: null };
-    if (!keep) up.ids = d.ids;
+    const up = { [`players/${slot}/name`]: d.name, [`wallets/${slot}`]: d.wallet, [`players/${slot}/joined`]: true, [`players/${slot}/byAdmin`]: true, [`players/${slot}/alert`]: null };
+    if (!keep) { up[`ids/${slot}/l`] = d.ids; up[`players/${slot}/n`] = 10; }
+    up[`players/${slot}/ready`] = $("ed-ready").checked;
     busy = true;
-    try { await db.ref(`${base()}/players/${slot}`).update(up); done(goNext ? "next" : true); } catch (e) { busy = false; err("No se pudo guardar: " + e.message); }
+    try { await db.ref(base()).update(up); done(goNext ? "next" : true); } catch (e) { busy = false; err("No se pudo guardar: " + e.message); }
   };
   const buttons = [{ label: "Cancelar", kind: "dark", value: false }, { label: "Guardar", kind: slot < T.meta.size ? "dark" : "gold", keep: true, onClick: (el, done) => save(done, false) }];
   if (slot < T.meta.size) buttons.push({ label: "Guardar y siguiente ›", kind: "gold", keep: true, onClick: (el, done) => save(done, true) });
   const pr = window.modalBox({
     icon: "✏️", title: `Registrar datos · puesto ${slot}`, html: true,
-    body: `<div class="mbox-form"><label for="ed-name">Nombre (máx. 10 letras)</label><input id="ed-name" class="text-input" maxlength="10"><label for="ed-wallet">Dirección Ronin</label><input id="ed-wallet" class="text-input" placeholder="ronin:0x…"><label for="ed-ids">Los 10 Axies (IDs)</label><textarea id="ed-ids" class="text-input" rows="3"></textarea>${hasIds ? '<span class="hint">Ya hay Axies guardados y no se muestran. Si lo dejas vacío se conservan; si escribes 10 IDs, los reemplazas.</span>' : ""}<label class="chk"><input type="checkbox" id="ed-ready"> Marcar como listo (confirmar sus Axies)</label><div class="err" id="ed-err"></div></div>`,
+    body: `<div class="mbox-form"><label for="ed-name">Nombre (máx. 10 letras)</label><input id="ed-name" class="text-input" maxlength="10"><label for="ed-wallet">Dirección Ronin</label><input id="ed-wallet" class="text-input" placeholder="ronin:0x…"><label for="ed-ids">Los 10 Axies (IDs)</label><textarea id="ed-ids" class="text-input" rows="3"></textarea><span class="hint">🔐 Cuando el jugador entre con su código, sus Axies pasan a ser privados: nadie más podrá verlos ni editarlos, tú tampoco.${hasIds ? " Ya hay Axies guardados y no se muestran: si lo dejas vacío se conservan; si escribes 10 IDs, los reemplazas." : ""}</span><label class="chk"><input type="checkbox" id="ed-ready"> Marcar como listo (confirmar sus Axies)</label><div class="err" id="ed-err"></div></div>`,
     buttons
   });
-  $("ed-name").value = p.name || ""; $("ed-wallet").value = p.wallet || ""; $("ed-ready").checked = fresh ? true : !!p.ready;
+  $("ed-name").value = p.name || ""; $("ed-wallet").value = T.wallets[slot] || ""; $("ed-ready").checked = fresh ? true : !!p.ready;
   if ((await pr) === "next") editPlayer(slot + 1);
 }
 
@@ -660,10 +821,12 @@ function renderAdmin() {
   h += '<div class="t-card"><h3>👥 Participantes y códigos</h3><p class="muted"><b>Enlace de acceso:</b> el participante lo abre y entra directo, sin escribir nada. <b>Registrar datos:</b> llenas su inscripción. <b>Código nuevo:</b> entrega otro código conservando sus datos. <b>Reiniciar código:</b> expulsa al participante y borra sus datos (solo en inscripciones). Después del sorteo, usa el forfeit.</p><div class="mng">';
   const lines = [];
   for (let i = 1; i <= n; i++) {
-    const p = T.players[i], on = p && (p.joined || p.name), st = p && p.ff ? "Forfeit" : !on ? "Vacante" : p.ready ? "Listo" : "Preparando…", code = codeOf("Jugador " + i);
+    const p = T.players[i], on = p && (p.joined || p.name), st = p && p.ff ? "Forfeit" : !on ? "Vacante" : p.ready ? "Listo" : "Preparando…", code = codeOf("Jugador " + i), own = claimed(i);
     if (code) lines.push(`#${i} ${p && p.name ? p.name : "(sin nombre)"}: ${code}`);
-    h += `<div class="mrow2"><div class="who"><span class="num">${i}</span><div><strong>${p && p.name ? esc(p.name) : "Sin nombre"}</strong><small>${st}</small></div></div>${codeBox(code)}<div class="mng-btns">${code ? `<button type="button" class="hud-btn" data-asplayer="${esc(code)}">🎮 Entrar como este jugador</button>` : ""}`;
-    if (m.status === "registro") h += `<button type="button" class="hud-btn" data-edit="${i}">✏️ Registrar datos</button><button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button><button type="button" class="hud-btn" data-resetcode="${i}">🔁 Reiniciar código</button>`;
+    h += `<div class="mrow2"><div class="who"><span class="num">${i}</span><div><strong>${p && p.name ? esc(p.name) : "Sin nombre"}</strong><small>${st}${own ? " · 🔐 Axies privados" : on ? " · cargado por la administración" : ""}${T.grants[i] ? " · ⏳ permiso de edición activo" : ""}</small></div></div>${codeBox(code)}<div class="mng-btns">`;
+    if (m.status === "registro" && !T.released) h += `${own ? "" : `<button type="button" class="hud-btn" data-edit="${i}">✏️ Registrar datos</button><button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>`}<button type="button" class="hud-btn" data-resetcode="${i}">🔁 Reiniciar código${own ? " (borra sus datos)" : ""}</button>`;
+    if (own && p && p.ready && !T.grants[i] && m.status !== "final") h += `<button type="button" class="hud-btn" data-grant="${i}">✏️ Permitir cambiar un Axie</button>`;
+    if (T.grants[i]) h += `<button type="button" class="hud-btn danger" data-revoke="${i}">🚫 Cancelar permiso</button>`;
     if (m.status === "progreso") h += `<button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>` + (p && p.ff ? `<button type="button" class="hud-btn" data-unff="${i}">↩ Perdonar</button>` : `<button type="button" class="hud-btn danger" data-ff="${i}">🏳️ Forfeit</button>`);
     h += "</div></div>";
   }
@@ -723,7 +886,7 @@ function sendChat() {
   if (!text || !db || !T.meta || T.meta.status === "cancelado") return;
   if (Date.now() - lastSent < 1500) { $("chat-note").textContent = "Vas muy rápido: espera un momento."; return; }
   lastSent = Date.now(); inp.value = ""; $("chat-note").textContent = "";
-  db.ref(`${base()}/chat`).push({ uid, n: chatName(), r: chatRole(), s: me.slot || 0, x: text, t: firebase.database.ServerValue.TIMESTAMP }).catch((e) => ($("chat-note").textContent = "No se pudo enviar: " + e.message));
+  db.ref(`${base()}/chat`).push({ uid, n: chatName(), r: chatRole(), s: String(me.slot || 0), x: text, t: firebase.database.ServerValue.TIMESTAMP }).catch((e) => ($("chat-note").textContent = "No se pudo enviar: " + e.message));
 }
 function updateChatUI() {
   if (!chatOn || !T.meta) return;
@@ -755,7 +918,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && chatOpen
   db = firebase.database();
   $("t-error").classList.add("hidden");
   // Administrador supremo: solo el dueño autorizado en las reglas puede leer la lista de visitantes
-  db.ref("visitors").limitToFirst(1).once("value").then(() => { isOwner = true; drawList(); render(); }).catch(() => {});
+  db.ref("visitors").limitToFirst(1).once("value").then(() => { isOwner = true; drawList(); if (tid) { syncPrivate(); } render(); }).catch(() => {});
   db.ref(".info/serverTimeOffset").on("value", (s) => (offset = s.val() || 0));
   db.ref("tlist").on("value", renderList, showErr);
   const qs = new URLSearchParams(location.search), qc = qs.get("code"), saved = qs.get("t") || localStorage.axieTid;
