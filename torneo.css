@@ -254,3 +254,6 @@ body.has-chat .t-wrap{margin-left:max(362px,calc(50vw - 480px));margin-right:aut
 .announce details summary{cursor:pointer;color:var(--gold);padding:6px 0}
 .rel{display:grid;gap:8px}.rel h3{margin:0}.rel.go{border-color:var(--gold);box-shadow:0 0 0 1px rgba(242,193,78,.4)}.rel.ok{border-color:rgba(34,197,94,.5)}
 .priv{font-weight:500;color:#94a3b8;margin-left:6px}
+
+.announce .an.dsp{border-left-color:#f59e0b;background:rgba(245,158,11,.1)}.dbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.mcard .dsp{color:#fbbf24;font-weight:700;font-size:.75rem}

@@ -17,7 +17,8 @@ const makeCard = (id, st) => { // st: undefined | "ok" | "banned"
   f.append(makeImg(id, `Axie ${id}`), cap);
   return f;
 };
-const parseIds = (raw) => raw.split(/[\s,;|]+/).map((t) => t.replace(/\D/g, "")).filter(Boolean).slice(0, 10);
+const parseIds = (raw) => raw.split(/[\s,;|]+/).map((t) => t.replace(/\D/g, "").slice(0, 10)).filter(Boolean).slice(0, 10);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const other = (n) => (n === 1 ? 2 : 1);
 let uid = ""; // se asigna al iniciar sesión (Firebase Auth)
 
@@ -41,6 +42,12 @@ let mode = "online", prevPhase = "LOBBY", localPicks = {};
 // Desde un torneo, el puesto (J1/J2) llega asignado por la carrera: ?j=1 o ?j=2
 const AUTO = [1, 2].includes(+new URLSearchParams(location.search).get("j")) ? +new URLSearchParams(location.search).get("j") : 0;
 let autoTried = false;
+// Partida de torneo: ?t=TORNEO&mid=PARTIDA&ps=MI_PUESTO. Quien juega no puede salir hasta que termine la serie
+const QS = new URLSearchParams(location.search);
+const TM = { t: (QS.get("t") || "").toUpperCase(), mid: QS.get("mid") || "", ps: +QS.get("ps") || 0 };
+const TMODE = !!(TM.t && TM.mid && TM.ps && AUTO);
+let tm = null, tnames = {}, twallet = {}, tstatus = "progreso", lastVt = 0, matchShown = false;
+const tmLocked = () => TMODE && !(tm && tm.winner) && tstatus !== "cancelado" && tstatus !== "final";
 const NOSEAT = new URLSearchParams(location.search).get("e") === "1"; // espectador/staff: sin botones para ocupar puesto
 function claimSeat(n) {
   room.child("seats/" + n).transaction((c) => (c ? undefined : { uid, name: ($("lobby-name").value.trim() || localStorage.axieName || `Jugador ${n}`).slice(0, 20), ready: false }));
@@ -174,6 +181,8 @@ function updateHUD() {
   $("btn-main-play").classList.toggle("ready-to-play", done);
   $("btn-main-play").disabled = !done;
   if (!done) $("summary-modal").classList.add("hidden");
+  if (TMODE && done && !matchShown) { matchShown = true; setTimeout(() => $("match-modal").classList.remove("hidden"), 600); renderMatch(); }
+  updateLock();
 }
 const refresh = () => { updateHUD(); renderGrids(); };
 
@@ -461,7 +470,7 @@ function showCurtain(actor) {
 }
 $("btn-curtain-ready").addEventListener("click", () => $("privacy-curtain").classList.add("hidden"));
 
-const goHome = () => { sessionStorage.removeItem("axieRoom"); location.href = location.pathname; };
+const goHome = () => { sessionStorage.removeItem("axieRoom"); location.href = TMODE ? "torneo.html?t=" + TM.t : location.pathname; };
 ["btn-home", "btn-leave-room", "btn-leave-local"].forEach((id) => $(id).addEventListener("click", goHome));
 
 $("btn-local").addEventListener("click", () => {
@@ -491,6 +500,65 @@ $("btn-start-local").addEventListener("click", () => {
   onStateChanged(); refresh();
 });
 
+// ---------- Torneo: bloqueo de salida y votación de cada partida ----------
+function updateLock() {
+  const lock = tmLocked();
+  ["btn-home", "btn-leave-room", "btn-leave-local"].forEach((id) => $(id).classList.toggle("tm-hide", lock));
+  ["btn-reset", "btn-new-match"].forEach((id) => $(id).classList.toggle("tm-hide", TMODE));
+  $("btn-start-games").classList.toggle("hidden", !(TMODE && state.phase === "COMPLETED"));
+  $("btn-summary-play").classList.toggle("hidden", !TMODE);
+}
+window.addEventListener("beforeunload", (e) => { if (tmLocked()) { e.preventDefault(); e.returnValue = ""; } });
+const openMatch = () => { $("summary-modal").classList.add("hidden"); $("match-modal").classList.remove("hidden"); renderMatch(); };
+$("btn-start-games").addEventListener("click", openMatch);
+$("btn-summary-play").addEventListener("click", openMatch);
+$("btn-close-match").addEventListener("click", () => $("match-modal").classList.add("hidden"));
+function renderMatch() {
+  const body = $("match-body");
+  if (!TMODE || !tm) { if (body) body.innerHTML = '<p class="muted">Cargando la partida del torneo…</p>'; return; }
+  const mySide = tm.a === TM.ps ? "a" : "b", opp = mySide === "a" ? "b" : "a";
+  const sideOf = (seat) => (seat === AUTO ? mySide : opp); // lado del bracket que ocupa cada puesto de baneos
+  const L = sideOf(1), R = sideOf(2), nmOf = (side) => esc(tnames[tm[side]] || "Jugador " + tm[side]);
+  const sc = (side) => tm["w" + side] || 0, need = Series.need(tm), g = Series.gameNo(tm);
+  const wallet = twallet[tm[opp]] || "", mine = tm[mySide === "a" ? "va" : "vb"];
+  const sideName = (v) => nmOf(v);
+  let h = `<div class="mscore"><div class="mp"><small>Jugador 1</small><b>${nmOf(L)}</b></div><div class="mnum">${sc(L)} – ${sc(R)}</div><div class="mp r"><small>Jugador 2</small><b>${nmOf(R)}</b></div></div><p class="muted center">Mejor de ${tm.bo} · gana quien llegue a ${need}${tm.id === "GF" ? " · el invicto parte con 1 punto" : ""}</p>`;
+  if (tm.winner) {
+    h += `<div class="mdone"><h4>🏆 Serie terminada</h4><p><b>${nmOf(tm.winner === tm.a ? "a" : "b")}</b> ganó la serie ${sc(L)} – ${sc(R)}.</p><button type="button" class="action-pill gold" id="btn-back-t">Volver al torneo</button></div>`;
+  } else {
+    h += `<div class="mfriend"><h4>🤝 Agrega a tu rival en el juego</h4><p>Ronin de <b>${nmOf(opp)}</b>:</p>${wallet ? `<div class="paste-row"><code>${esc(wallet)}</code><button type="button" class="mini-btn" data-copyw="${esc(wallet)}">Copiar</button></div>` : '<p class="muted">Aún no está disponible.</p>'}<p class="muted">Agréguense como amigos y jueguen con los 7 Axies que les quedaron en el draft.</p></div>`;
+    h += `<h4 class="center">Partida ${g}: ¿ya terminó? ¿Quién ganó?</h4>`;
+    const blocked = !!tm.dispute;
+    h += `<div class="vote-row"><button type="button" class="vote ${mine === L ? "sel" : ""}" data-vote="${L}" ${blocked ? "disabled" : ""}>Ganó ${nmOf(L)}</button><button type="button" class="vote ${mine === R ? "sel" : ""}" data-vote="${R}" ${blocked ? "disabled" : ""}>Ganó ${nmOf(R)}</button></div>`;
+    if (blocked) h += '<p class="mwarn">⏳ Las respuestas no coincidieron 3 veces. La administración revisará quién ganó la partida y lo confirmará.</p>';
+    else if (mine) h += `<p class="muted center">Tu respuesta: <b>ganó ${sideName(mine)}</b>. Esperando la respuesta de tu rival… (puedes cambiarla)</p>`;
+    else if (tm.vt) h += `<p class="mwarn">⚠️ Las respuestas no coincidieron (${tm.vt}/3). Vuelvan a responder quién ganó la partida ${g}${tm.vt === 2 ? ". Si vuelve a fallar, decidirá la administración" : ""}.</p>`;
+    else h += '<p class="muted center">Cuando ambos respondan lo mismo, el punto se suma solo.</p>';
+  }
+  body.innerHTML = h;
+}
+$("match-body").addEventListener("click", (e) => {
+  const v = e.target.closest("[data-vote]");
+  if (v && tm && !tm.winner && !tm.dispute) Series.vote(db, TM.t, TM.mid, tm.a === TM.ps ? "a" : "b", v.dataset.vote).catch(dbErr);
+  const c = e.target.closest("[data-copyw]");
+  if (c) (navigator.clipboard ? navigator.clipboard.writeText(c.dataset.copyw) : Promise.reject()).then(() => { c.textContent = "✅ Copiado"; setTimeout(() => (c.textContent = "Copiar"), 1500); }).catch(() => window.prompt("Copia la dirección:", c.dataset.copyw));
+  if (e.target.id === "btn-back-t") location.href = "torneo.html?t=" + TM.t;
+});
+function startTournamentMode() {
+  updateLock();
+  const base = `tourn/${TM.t}`;
+  db.ref(`${base}/bracket/${TM.mid}`).on("value", (s) => {
+    tm = s.val(); if (tm) tm.id = TM.mid;
+    if (tm && tm.va && tm.vb) Series.apply(db, TM.t, TM.mid).catch(() => {});
+    const vt = tm ? (tm.vt || 0) + (tm.dispute ? 10 : 0) + (tm.winner ? 100 : 0) + (tm.wa || 0) * 1000 + (tm.wb || 0) * 10000 : 0;
+    if (tm && vt !== lastVt && state.phase === "COMPLETED") { if (matchShown || tm.winner || tm.vt) $("match-modal").classList.remove("hidden"); }
+    lastVt = vt; renderMatch(); updateLock();
+  }, dbErr);
+  db.ref(`${base}/players`).on("value", (s) => { tnames = {}; Object.entries(s.val() || {}).forEach(([k, p]) => (tnames[k] = p.name || "")); renderMatch(); });
+  db.ref(`${base}/wallets`).on("value", (s) => { twallet = s.val() || {}; renderMatch(); });
+  db.ref(`tlist/${TM.t}/status`).on("value", (s) => { tstatus = s.val() || "progreso"; updateLock(); });
+}
+
 // ---------- Inicio ----------
 if (localStorage.axieName) $("lobby-name").value = localStorage.axieName;
 (window.authReady || Promise.reject(new Error("config"))).then((user) => {
@@ -502,6 +570,7 @@ if (localStorage.axieName) $("lobby-name").value = localStorage.axieName;
     if (s.val()) $("lobby-error").classList.add("hidden");
     else connTimer = setTimeout(() => showErr("Sin conexión con Firebase. Revisa databaseURL en firebase-config.js, que Realtime Database esté creada y que ningún bloqueador impida la conexión."), 6000);
   });
+  if (TMODE) startTournamentMode();
   const saved = new URLSearchParams(location.search).get("sala") || sessionStorage.axieRoom;
   if (saved) joinRoom(saved);
 }).catch((e) => {

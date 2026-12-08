@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <div id="arena-app" class="arena-wrapper">
@@ -49,6 +49,7 @@
 
       <!-- Controles Rápidos -->
       <div class="hud-controls">
+        <button type="button" id="btn-start-games" class="hud-btn gold hidden" title="Registrar el resultado de cada partida">▶ Iniciar partidas</button>
         <button type="button" id="btn-undo" class="hud-btn hidden" title="Deshacer último baneo">↩ Deshacer</button>
         <button type="button" id="btn-reset" class="hud-btn" title="Reiniciar partida">🔄 Reiniciar</button>
         <button type="button" id="btn-home" class="hud-btn" title="Volver al inicio">🏠 Inicio</button>
@@ -161,6 +162,14 @@
       </div>
     </div>
 
+    <!-- Torneo: iniciar partidas y confirmar quién ganó cada una -->
+    <div id="match-modal" class="overlay-modal hidden">
+      <div class="modal-card wide-modal match-card">
+        <div class="modal-header"><h3>▶ Iniciar partidas</h3><button type="button" id="btn-close-match" class="close-x" aria-label="Cerrar">✕</button></div>
+        <div id="match-body"></div>
+      </div>
+    </div>
+
     <div id="summary-modal" class="overlay-modal hidden">
       <div class="modal-card wide-modal">
         <div class="modal-header">
@@ -182,6 +191,7 @@
         </div>
 
         <div class="modal-footer">
+          <button type="button" id="btn-summary-play" class="action-pill gold hidden">▶ Iniciar partidas</button>
           <button type="button" id="btn-new-match" class="action-pill gold">🔄 Nueva Partida</button>
         </div>
       </div>
@@ -255,8 +265,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=19"></script>
-  <script src="site.js?v=19"></script>
-  <script src="app.js?v=19"></script>
+  <script src="firebase-config.js?v=20"></script>
+  <script src="site.js?v=20"></script>
+  <script src="series.js?v=20"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

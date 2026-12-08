@@ -84,7 +84,7 @@ function drawList() {
   const item = (id) => {
     const t = all[id], active = t.status === "registro" || t.status === "progreso";
     const extra = t.status === "final" && t.championName ? ` · 🏆 ${esc(t.championName)}` : "";
-    return `<div class="t-row"><button type="button" class="t-item" data-t="${esc(id)}"><span class="dot ${esc(t.status)}"></span><span><strong>${esc(t.name)}</strong><br><small>${lbl[t.status] || ""}${extra} · ${t.size} jugadores · Admin: ${esc(t.adminName)} · ${fmt(t.created)}</small></span></button>${isOwner && active ? `<button type="button" class="hud-btn danger" data-cancel="${esc(id)}">⛔ Cancelar</button>` : ""}</div>`;
+    return `<div class="t-row"><button type="button" class="t-item" data-t="${esc(id)}"><span class="dot ${esc(t.status)}"></span><span><strong>${esc(t.name)}</strong><br><small>${lbl[t.status] || ""}${extra} · ${t.size} jugadores · Admin: ${esc(t.adminName)} · ${fmt(t.created)}</small></span></button>${isOwner && active ? `<button type="button" class="hud-btn danger" data-cancel="${esc(id)}">⛔ Cancelar</button>` : ""}${canDelete(id, t) ? `<button type="button" class="hud-btn danger" data-del="${esc(id)}">🗑️ Borrar</button>` : ""}</div>`;
   };
   const act = ids.filter((id) => all[id].status === "registro" || all[id].status === "progreso"), hist = ids.filter((id) => !act.includes(id));
   $("t-list").innerHTML = (act.length ? act.map(item).join("") : '<p class="muted">No hay torneos activos. Crea uno nuevo más abajo.</p>') +
@@ -170,6 +170,7 @@ async function resolveAccess() {
       try { await db.ref(`${base()}/owners/${a.slot}`).set({ uid, k: a.h }); } catch (e) { a.blocked = true; continue; }
       me.slot = a.slot;
       db.ref(`${base()}/players/${a.slot}/joined`).set(true).catch(() => {});
+      db.ref(`${base()}/uids/${uid}`).set(String(a.slot)).catch(() => {}); // permite registrar los resultados de mis partidas
     }
   }
   syncPrivate();
@@ -213,9 +214,7 @@ function syncPrivate() {
   if (T.released) listen("ids", db.ref(`${base()}/ids`), (s) => { T.idsAll = s.val() || {}; render(); });
   else if (mine) listen("ids", db.ref(`${base()}/ids/${mine}`), (s) => { T.myIds = lst((s.val() || {}).l); render(); });
   else { unlisten("ids"); T.myIds = []; }
-  if (st) listen("wal", db.ref(`${base()}/wallets`), (s) => { T.wallets = s.val() || {}; render(); });
-  else if (mine) listen("wal", db.ref(`${base()}/wallets/${mine}`), (s) => { T.wallets = { [mine]: s.val() || "" }; render(); });
-  else { unlisten("wal"); T.wallets = {}; }
+  listen("wal", db.ref(`${base()}/wallets`), (s) => { T.wallets = s.val() || {}; render(); }); // las wallets son públicas
   if (st) listen("gr", db.ref(`${base()}/grants`), (s) => { T.grants = s.val() || {}; render(); });
   else if (mine) listen("gr", db.ref(`${base()}/grants/${mine}`), (s) => { T.grants = s.val() ? { [mine]: s.val() } : {}; render(); });
   else { unlisten("gr"); T.grants = {}; }
@@ -241,6 +240,7 @@ async function openTourney(id) {
   ["players", "draw", "bracket", "presence", "edits", "released"].forEach((k) => db.ref(`${base()}/${k}`).on("value", (s) => {
     T[k] = s.val() || (k === "players" || k === "presence" || k === "edits" ? {} : null);
     if (k === "players") { playersLoaded = true; recheck(); }
+    if (k === "bracket" && T.bracket && (me.slot || staffRole())) Object.entries(T.bracket).forEach(([mid, x]) => { if (x.va && x.vb && !x.winner) Series.apply(db, tid, mid).catch(() => {}); });
     if (k === "released") syncPrivate();
     if (k === "edits") loadMySec();
     render();
@@ -381,7 +381,7 @@ function renderPlayers() {
       if (ids.length) h += `<div class="acards">${thumbs(ids)}</div>`;
       else if (p && (p.ready || p.n)) h += `<div class="acards">${'<figure class="acard lock"><span>🔒</span><figcaption>Oculto</figcaption></figure>'.repeat(p.ready ? 10 : Math.min(10, p.n || 0))}</div>`;
     } else h += '<p class="muted">Esperando a que alguien entre con su código.</p>';
-    if (staff() && T.wallets[i]) h += `<div class="wallet"><code>${esc(T.wallets[i])}</code><button type="button" class="mini-btn" data-copy="${esc(T.wallets[i])}">Copiar</button></div>`;
+    if (T.wallets[i]) h += `<div class="wallet"><code>${esc(T.wallets[i])}</code><button type="button" class="mini-btn" data-copy="${esc(T.wallets[i])}">Copiar</button></div>`;
     if (staff() && p && p.ready && !rel && !claimed(i) && T.meta.status === "registro") h += `<button type="button" class="hud-btn" data-unlock="${i}">🔓 Desbloquear</button>`;
     h += "</article>";
   }
@@ -393,8 +393,9 @@ function renderPlayers() {
 // ---------- Anuncios públicos: permisos de edición y Axies modificados ----------
 function renderAnnounce() {
   const box = $("announce"), list = Object.entries(T.edits || {}).map(([id, e]) => ({ id, ...e })).sort((a, b) => (b.at || 0) - (a.at || 0));
-  box.classList.toggle("hidden", !list.length);
-  if (!list.length) return;
+  const disp = Object.values(T.bracket || {}).filter((x) => x.dispute && !x.winner && x.a && x.b);
+  box.classList.toggle("hidden", !list.length && !disp.length);
+  if (!list.length && !disp.length) return;
   const nm = (s) => `<b>#${esc(s)} ${esc((T.players[s] || {}).name || "Jugador " + s)}</b>`;
   const when = (t) => (t ? `<time>${new Date(t).toLocaleString("es", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</time>` : "");
   const item = (e) => {
@@ -404,7 +405,8 @@ function renderAnnounce() {
     const sec = T.sec[e.id], det = sec ? ` Cambió <b>#${esc(sec.old)}</b> por <b>#${esc(sec.new)}</b>.` : " Los IDs se mostrarán cuando se liberen los Axies.";
     return `<div class="an chg"><span>✏️ ${nm(e.slot)} modificó el Axie n.º ${(+e.pos || 0) + 1} de su lista.${det}</span>${why}${when(e.at)}</div>`;
   };
-  box.innerHTML = `<h3>📢 Anuncios de la administración</h3>${list.slice(0, 3).map(item).join("")}${list.length > 3 ? `<details><summary>Ver ${list.length - 3} anterior(es)</summary>${list.slice(3).map(item).join("")}</details>` : ""}`;
+  const dsp = disp.map((x) => `<div class="an dsp"><span>⚠️ Disputa en la partida #${lastNums[x.id] || "—"}: ${pl(x.a)} y ${pl(x.b)} no coincidieron 3 veces sobre quién ganó la partida ${Series.gameNo(x)}.${staff() ? " Decide quién ganó:" : " La administración decidirá."}</span>${staff() ? `<span class="dbtns"><button type="button" class="hud-btn" data-dis="${x.id}|a">Ganó ${pn(x.a)}</button><button type="button" class="hud-btn" data-dis="${x.id}|b">Ganó ${pn(x.b)}</button></span>` : ""}</div>`).join("");
+  box.innerHTML = `<h3>📢 Anuncios</h3>${dsp}${list.slice(0, 3).map(item).join("")}${list.length > 3 ? `<details><summary>Ver ${list.length - 3} anterior(es)</summary>${list.slice(3).map(item).join("")}</details>` : ""}`;
 }
 
 // ---------- Sorteo: carrera de botes ----------
@@ -545,6 +547,7 @@ document.addEventListener("click", async (e) => {
   const ci = e.target.closest("[data-copyinput]"); if (ci) copyText($(ci.dataset.copyinput).value);
   const u = e.target.closest("[data-unlock]"); if (u && staff()) unlockPlayer(+u.dataset.unlock);
   const cx = e.target.closest("[data-cancel]"); if (cx) cancelTournament(cx.dataset.cancel);
+  const dl = e.target.closest("[data-del]"); if (dl) deleteTournament(dl.dataset.del);
   const rc = e.target.closest("[data-resetcode]"); if (rc) resetCode(+rc.dataset.resetcode, false);
   const nc = e.target.closest("[data-newcode]"); if (nc) resetCode(+nc.dataset.newcode, true);
   const ffb = e.target.closest("[data-ff]"); if (ffb) setForfeit(+ffb.dataset.ff, true);
@@ -552,6 +555,7 @@ document.addEventListener("click", async (e) => {
   const ed = e.target.closest("[data-edit]"); if (ed) editPlayer(+ed.dataset.edit);
   const t = e.target.closest("[data-t]"); if (t) openTourney(t.dataset.t);
   const tg = e.target.closest("[data-toggle]"); if (tg) toggleAccess(tg.dataset.toggle);
+  const ds = e.target.closest("[data-dis]"); if (ds && staff()) { const [mid, sd] = ds.dataset.dis.split("|"); const x = T.bracket[mid]; if (x && x.dispute) addGame(mid, sd, 1); }
   const gr = e.target.closest("[data-grant]"); if (gr) grantEdit(+gr.dataset.grant);
   const rv2 = e.target.closest("[data-revoke]"); if (rv2) revokeGrant(+rv2.dataset.revoke);
   const cd = e.target.closest("[data-cdel]"); if (cd && canMod()) db.ref(`${base()}/chat/${cd.dataset.cdel}`).remove();
@@ -561,7 +565,7 @@ document.addEventListener("click", async (e) => {
 // Cierra una serie: avanza al ganador, manda al perdedor a su destino y, si es la Gran Final, cierra el torneo
 async function resolve(m, side, ff) {
   const need = m.bo === 7 ? 4 : 3, win = m[side], lose = m[side === "a" ? "b" : "a"], key = side === "a" ? "wa" : "wb";
-  const up = { [`${m.id}/winner`]: win, [`${m.id}/${key}`]: Math.max(need, m[key] || 0) };
+  const up = { [`${m.id}/winner`]: win, [`${m.id}/${key}`]: Math.max(need, m[key] || 0), [`${m.id}/va`]: null, [`${m.id}/vb`]: null, [`${m.id}/vt`]: 0, [`${m.id}/dispute`]: null };
   if (m.winTo) up[`${m.winTo[0]}/${m.winTo[1]}`] = win; // la Gran Final no tiene siguiente partida
   up[`${m.id}/at`] = firebase.database.ServerValue.TIMESTAMP;
   if (ff) up[`${m.id}/ff`] = lose;
@@ -585,7 +589,7 @@ async function addGame(id, side, delta) {
     if (final) await window.modalBox({ icon: "🏆", title: `¡${rawName(m[side])} es el campeón!`, body: "El torneo quedó cerrado y guardado en el historial.", buttons: [{ label: "Ver brackets", kind: "gold", value: true }] });
     return;
   }
-  db.ref(`${base()}/bracket/${id}`).update({ [key]: w });
+  db.ref(`${base()}/bracket/${id}`).update({ [key]: w, va: null, vb: null, vt: 0, dispute: null });
 }
 // Reinicia una partida atascada: sala de baneos nueva y marcador a cero
 async function resetMatchRoom(id) {
@@ -593,7 +597,7 @@ async function resetMatchRoom(id) {
   if (!staff() || !m || m.winner || !m.a || !m.b) return;
   const ok = await ask({ icon: "🔄", title: "¿Reiniciar esta partida?", body: `Se abrirá una sala de baneos nueva para ${rawName(m.a)} y ${rawName(m.b)}, y el marcador volverá a ${id === "GF" ? "1 a 0 (ventaja del invicto)" : "0 a 0"}. Los jugadores deberán entrar otra vez con el botón «Baneos».`, okLabel: "Sí, reiniciar partida", danger: true });
   if (!ok) return;
-  await db.ref(`${base()}/bracket/${id}`).update({ wa: id === "GF" ? 1 : 0, wb: 0, ff: null, rn: (m.rn || 0) + 1 });
+  await db.ref(`${base()}/bracket/${id}`).update({ wa: id === "GF" ? 1 : 0, wb: 0, ff: null, rn: (m.rn || 0) + 1, va: null, vb: null, vt: 0, dispute: null });
 }
 // ---------- Revertir un resultado cerrado: solo el administrador supremo, durante 24 h ----------
 const canRevert = (m) => isOwner && !!m.winner && !!T.meta && T.meta.status !== "cancelado" && (!m.at || now() - m.at <= REVERT_MS);
@@ -614,7 +618,7 @@ async function revertMatch(id) {
   const ok = await ask({ icon: "↩️", title: "¿Revertir este resultado?", body: `${rawName(m.winner)} dejará de ser el ganador y la partida volverá a estar abierta. Solo tú puedes hacerlo, durante las 24 horas posteriores al cierre.`, okLabel: "Sí, revertir resultado", danger: true });
   if (!ok) return;
   const need = m.bo === 7 ? 4 : 3, key = m.winner === m.a ? "wa" : "wb";
-  const up = { [`${id}/winner`]: null, [`${id}/at`]: null, [`${id}/ff`]: null };
+  const up = { [`${id}/winner`]: null, [`${id}/at`]: null, [`${id}/ff`]: null, [`${id}/va`]: null, [`${id}/vb`]: null, [`${id}/vt`]: 0, [`${id}/dispute`]: null };
   if (m.ff) { up[`${id}/wa`] = id === "GF" ? 1 : 0; up[`${id}/wb`] = 0; } else up[`${id}/${key}`] = need - 1; // deshace el último punto
   if (m.winTo) up[`${m.winTo[0]}/${m.winTo[1]}`] = null;
   if (m.loseTo) up[`${m.loseTo[0]}/${m.loseTo[1]}`] = null;
@@ -650,7 +654,7 @@ function openRoom(id) {
   let q = "&e=1"; // por defecto entra a mirar: no puede ocupar un puesto de otro
   if (mine && (me.slot === m.a || me.slot === m.b) && my.length) {
     localStorage.axiePrefill = my.join(" "); localStorage.axieName = mine.name || "";
-    q = "&j=" + seatOf(m, me.slot);
+    q = "&j=" + seatOf(m, me.slot) + "&t=" + tid + "&mid=" + encodeURIComponent(id) + "&ps=" + me.slot;
   } else localStorage.removeItem("axiePrefill");
   window.open("index.html?sala=" + roomCode(m) + q, "_blank");
 }
@@ -662,7 +666,7 @@ function matchCard(m, num) {
   const play = m.a && m.b && !m.winner && !closed() && (staff() || me.slot === m.a || me.slot === m.b);
   const started = m.id === "GF" ? m.wa > 1 || m.wb : m.wa || m.wb;
   const cls = (m.id === "GF" ? " gf" : "") + (m.a && m.b && !m.winner ? " live" : "") + (me.slot && (me.slot === m.a || me.slot === m.b) ? " mine" : "");
-  return `<div class="mcard${cls}">${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">⚔️ Baneos</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}${staff() && m.a && m.b && !m.winner ? `<button type="button" data-reset="${m.id}" title="Reiniciar baneos y marcador">🔄 Reiniciar</button>` : ""}${canRevert(m) ? `<button type="button" data-revert="${m.id}" title="Revertir resultado (primeras 24 h)">↩️ Revertir</button>` : ""}</div></div>`;
+  return `<div class="mcard${cls}">${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">⚔️ Baneos</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}${m.dispute && !m.winner ? '<span class="dsp">⚠️ Disputa</span>' : ""}${staff() && m.a && m.b && !m.winner ? `<button type="button" data-reset="${m.id}" title="Reiniciar baneos y marcador">🔄 Reiniciar</button>` : ""}${canRevert(m) ? `<button type="button" data-revert="${m.id}" title="Revertir resultado (primeras 24 h)">↩️ Revertir</button>` : ""}</div></div>`;
 }
 function renderBracket() {
   const B = T.bracket, n = T.meta.size;
@@ -706,6 +710,20 @@ async function unlockPlayer(i) {
   if (claimed(i) || T.released) return;
   const ok = await ask({ icon: "🔓", title: `¿Desbloquear los Axies de ${rawName(i)}?`, body: "Podrá corregir su inscripción y tendrá que volver a pulsar Listo. Úsalo solo si avisó de un error.", okLabel: "Sí, desbloquear" });
   if (ok) db.ref(`${base()}/players/${i}`).update({ ready: false, alert: null });
+}
+// Borrar un torneo: el dueño cualquiera; quien lo creó, solo cuando ya terminó o está cancelado
+const canDelete = (id, t) => isOwner || (!!localStorage["axieRoles_" + id] && t && (t.status === "final" || t.status === "cancelado"));
+async function deleteTournament(id) {
+  const t = (await db.ref("tlist/" + id).once("value")).val();
+  if (!t || !canDelete(id, t)) return;
+  const ok = await ask({ icon: "🗑️", title: "¿Borrar este torneo para siempre?", body: `«${t.name}» se eliminará por completo: participantes, brackets, chat e historial. No se puede deshacer.`, okLabel: "Sí, borrar torneo", cancelLabel: "No, volver", danger: true });
+  if (!ok) return;
+  try {
+    await db.ref("tourn/" + id).remove();
+    await db.ref("tlist/" + id).remove();
+  } catch (e) { return showErr(e); }
+  localStorage.removeItem("axieTid"); ["axieRoles_", "axieAcc_", "axieOff_"].forEach((k) => localStorage.removeItem(k + id));
+  if (tid === id) location.href = location.pathname;
 }
 async function cancelTournament(id) {
   const t = (await db.ref("tlist/" + id).once("value")).val();
@@ -831,6 +849,7 @@ function renderAdmin() {
     h += "</div></div>";
   }
   h += `</div>${lines.length ? `<button type="button" class="hud-btn" data-copy="${esc(lines.join("\n"))}">📋 Copiar todos los códigos</button>` : ""}</div>`;
+  if (canDelete(tid, T.meta)) h += `<div class="t-card zone"><h3>🗑️ Borrar torneo</h3><p>Elimina todo el torneo para siempre.</p><button type="button" class="action-pill danger" data-del="${esc(tid)}">Borrar torneo</button></div>`;
   if (manager()) h += `<div class="t-card zone"><h3>⛔ Zona de peligro</h3><p>Cancelar cierra el torneo para todos. Quedará en el historial y no se puede reabrir.</p><button type="button" class="action-pill danger" data-cancel="${esc(tid)}">Cancelar torneo</button></div>`;
   $("codes-box").innerHTML = h;
 }
