@@ -17,23 +17,23 @@
   }
   function drum(t, vol) { // tambor grave tipo taiko
     const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = "sine"; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.35);
+    o.type = "sine"; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.45);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
     o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.75);
   }
   function bar(i, t) { // un compás = 4 tiempos (i = índice de compás)
     const c = Math.floor(i / 2) % 4, ch = CH[c];
     if (i % 2 === 0) { // pad largo (acorde)
-      ch.forEach((n, k) => { tone(t, hz(n + 12), B * 8.5, "sawtooth", 0.018, B * 2.2); tone(t, hz(n), B * 8.5, "triangle", 0.03, B * 2.0); });
-      tone(t, hz(BASS[c]), B * 8, "sine", 0.09, 0.6);
+      ch.forEach((n, k) => { tone(t, hz(n - 12), B * 8.5, "sawtooth", 0.02, B * 2.2); tone(t, hz(n - 24), B * 8.5, "triangle", 0.05, B * 2.0); });
+      tone(t, hz(BASS[c] - 12), B * 8, "sine", 0.22, 0.6); tone(t, hz(BASS[c] - 24), B * 8, "sine", 0.16, 0.8); tone(t, hz(BASS[c]), B * 8, "triangle", 0.07, 0.6);
     }
     // arpegio suave
     const pat = [0, 1, 2, 1, 2, 1, 0, 1];
-    for (let s = 0; s < 8; s++) tone(t + s * B / 2, hz(ch[pat[s]] + 24), B * 1.2, "sine", 0.03, 0.01);
+    for (let s = 0; s < 8; s++) tone(t + s * B / 2, hz(ch[pat[s]] + 0), B * 1.4, "sine", 0.045, 0.01);
     // melodía lenta en cada cambio de acorde
-    if (i % 2 === 0) { const m = [ch[2] + 12, ch[1] + 12, ch[2] + 19, ch[0] + 24][Math.floor(i / 2) % 4]; tone(t + B, hz(m), B * 3.5, "triangle", 0.045, 0.15); tone(t + B * 4, hz(m + 2 * (c % 2 ? -1 : 2)), B * 3, "triangle", 0.035, 0.15); }
+    if (i % 2 === 0) { const m = [ch[2] - 12, ch[1] - 12, ch[2] - 5, ch[0]][Math.floor(i / 2) % 4]; tone(t + B, hz(m), B * 3.5, "triangle", 0.07, 0.15); tone(t + B * 4, hz(m + 2 * (c % 2 ? -1 : 2)), B * 3, "triangle", 0.05, 0.15); }
     // percusión épica
-    drum(t, 0.35); drum(t + B * 2, 0.2); if (i % 4 === 3) { drum(t + B * 3, 0.25); drum(t + B * 3.5, 0.25); }
+    drum(t, 0.6); drum(t + B * 2, 0.35); if (i % 4 === 3) { drum(t + B * 3, 0.4); drum(t + B * 3.5, 0.4); }
   }
   function sched() {
     while (nextT < ctx.currentTime + 2) { bar(step, nextT); step++; nextT += B * 4; }
@@ -43,7 +43,7 @@
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
-      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
       const dl = ctx.createDelay(1); dl.delayTime.value = B * 0.75; const fb = ctx.createGain(); fb.gain.value = 0.35;
       master.connect(lp); lp.connect(ctx.destination); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(ctx.destination);
     }
