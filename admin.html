@@ -5,13 +5,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
-    <link rel="icon" href="favicon.ico?v=33" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=33" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=33" />
+    <link rel="icon" href="favicon.ico?v=34" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=34" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=34" />
   <title>Panel del dueño – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=33" />
-  <link rel="stylesheet" href="torneo.css?v=33" />
+  <link rel="stylesheet" href="styles.css?v=34" />
+  <link rel="stylesheet" href="torneo.css?v=34" />
   <style>
     .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
     .stat{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:12px}
@@ -48,6 +48,11 @@
         <div class="paste-row"><input id="o-name" class="text-input" maxlength="20" placeholder="Nombre del administrador (máx. 20)" /><button type="button" id="o-add" class="mini-btn">Crear código</button></div>
         <div id="o-list" class="adm-stack"></div>
       </div>
+      <div class="t-card">
+        <h3>🎵 Música del sitio</h3>
+        <p class="muted">Elige la música que oirán todos los visitantes (cada uno puede silenciarla con el botón 🔊). Usa «▶ Probar» para escuchar sin cambiar nada, y «Usar para todos» para dejarla como oficial.</p>
+        <div id="m-list" class="adm-stack"></div>
+      </div>
       <div class="stats" id="a-stats"></div>
       <div class="t-card">
         <div class="paste-row">
@@ -61,8 +66,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=33"></script>
-  <script src="site.js?v=33"></script>
-  <script src="admin.js?v=33"></script>
+  <script src="firebase-config.js?v=34"></script>
+  <script src="site.js?v=34"></script>
+  <script src="music.js?v=34"></script>
+  <script src="admin.js?v=34"></script>
 </body>
 </html>
