@@ -344,6 +344,7 @@ function onStateChanged() {
   }
   lastHist = state.history.length;
   prevPhase = state.phase;
+  if (window.Music) window.Music.room(/^(COIN_|BLIND|SEQ_DRAFT|COMPLETED)/.test(state.phase));
   if (state.phase === "COIN_FLIP" && state.coinNonce !== lastNonce) { lastNonce = state.coinNonce; animateCoin(); }
 }
 

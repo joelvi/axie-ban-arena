@@ -10,9 +10,13 @@
     { id: "deep", name: "Grave, tambor simple (sintetizada)", bpm: 72, lpf: 900, low: true },
     { id: "bright", name: "Versión original, más aguda (sintetizada)", bpm: 72, lpf: 2400 }
   ];
-  let cur = TRACKS[0], remote = null, local = null, audio, fade;
+  let cur = TRACKS[0], remote = null, audio, fade;
+  var local = null;
   const find = (id) => TRACKS.find((x) => x.id === id);
-  const pick = () => find(local) || find(remote) || TRACKS[0];
+  let custom = null; // { name, src } elegida por el visitante (archivo de su equipo o enlace)
+  const PK = "axieTrack";
+  try { const sv = localStorage.getItem(PK); if (sv && sv.startsWith("url:")) { custom = { id: "custom", name: "Mi enlace", src: sv.slice(4) }; local = "custom"; } else if (sv && TRACKS.some((x) => x.id === sv)) local = sv; } catch (e) {}
+  const pick = () => (local === "custom" && custom) || find(local) || find(remote) || TRACKS[0];
   let B = 60 / 54;
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   // Am - F - C - G (2 compases cada uno = 8 tiempos)
@@ -70,7 +74,7 @@
     cur = pick();
     if (cur.src) {
       if (!audio) { audio = new Audio(); audio.loop = true; }
-      if (!audio.src || !audio.src.endsWith(cur.src)) audio.src = cur.src;
+      if (audio.dataset.s !== cur.src) { audio.src = cur.src; audio.dataset.s = cur.src; }
       audio.volume = 0; audio.play().catch(() => {}); clearInterval(fade);
       fade = setInterval(() => { audio.volume = Math.min(0.8, audio.volume + 0.04); if (audio.volume >= 0.8) clearInterval(fade); }, 100);
       return;
@@ -90,6 +94,22 @@
   // Cambia de pista sin cortar de golpe (si está sonando)
   function change() { if (!on) return; halt(true); setTimeout(() => { if (on) play(); }, 700); }
   function setRemote(id) { if (find(id) && id !== remote) { const before = pick().id; remote = id; if (!local && pick().id !== before) change(); } }
+  function mine(id, c) { // elección personal del visitante (se recuerda en este navegador)
+    local = id || null; custom = c || null;
+    try { id === "custom" && c && !c.blob ? localStorage.setItem(PK, "url:" + c.src) : id && id !== "custom" ? localStorage.setItem(PK, id) : localStorage.removeItem(PK); } catch (e) {}
+    if (!on) { on = true; set("on"); paint(); play(); } else change();
+  }
+  // La música solo suena dentro de la sala de baneos (la llama la arena); en el resto de la página queda en silencio
+  let inRoom = false, armed = false;
+  function room(flag) {
+    if (flag === inRoom) return; inRoom = flag;
+    if (flag) {
+      if (get() === "off" || on) return;
+      on = true; paint(); play();
+      // si el navegador bloquea el audio hasta que haya un toque, lo reintenta con el primero
+      if (!armed) { armed = true; document.addEventListener("pointerdown", function f() { document.removeEventListener("pointerdown", f, true); armed = false; if (on && ctx && ctx.state === "suspended") ctx.resume(); if (on && audio && audio.paused && cur.src) audio.play().catch(() => {}); }, true); }
+    } else if (on) { on = false; halt(); paint(); }
+  }
   function preview(id) { local = id || null; if (id && !on) { on = true; set("on"); paint(); play(); } else change(); }
   function paint() { document.querySelectorAll("[data-music]").forEach((b) => { b.textContent = on ? "🔊" : "🔇"; b.title = on ? "Silenciar música" : "Activar música"; b.setAttribute("aria-pressed", on); }); }
   let watched = false;
@@ -98,19 +118,33 @@
     watched = true;
     window.authReady.then(() => firebase.database().ref("config/music").on("value", (s) => setRemote(s.val()), () => {})).catch(() => {});
   }
+  function picker() {
+    const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const sel = (local === "custom" && custom) ? "custom" : (local || "");
+    const rows = '<label class="chk"><input type="radio" name="mtk" value=""' + (sel ? "" : " checked") + '> Predeterminada del torneo</label>' + TRACKS.map((t) => '<label class="chk"><input type="radio" name="mtk" value="' + t.id + '"' + (sel === t.id ? " checked" : "") + '> ' + esc(t.name) + '</label>').join("");
+    const body = '<div class="mbox-form" id="mtk-box"><label>Elige la música que quieres oír (solo para ti)</label>' + rows + '<label>O usa tu propia música</label><input type="file" id="mtk-file" accept="audio/*" class="text-input"><input type="url" id="mtk-url" class="text-input" placeholder="…o pega el enlace directo a un .mp3" value="' + esc(custom && custom.src && !custom.blob ? custom.src : "") + '"><span class="hint">Tu archivo no se sube a ningún lado: solo suena en tu dispositivo. Si lo pones, se queda mientras no cierres la página.</span><div class="err" id="mtk-err"></div></div>';
+    window.modalBox({ icon: "🎼", title: "Música", html: true, body, buttons: [
+      { label: "Cerrar", kind: "dark", value: false },
+      { label: "Aplicar", kind: "gold", keep: true, onClick: (el, done) => {
+        const f = document.getElementById("mtk-file").files[0], u = document.getElementById("mtk-url").value.trim(), r = document.querySelector('input[name="mtk"]:checked');
+        if (f) mine("custom", { id: "custom", name: f.name, src: URL.createObjectURL(f), blob: true });
+        else if (u && /^https?:\/\//i.test(u)) mine("custom", { id: "custom", name: "Mi enlace", src: u });
+        else if (u) { document.getElementById("mtk-err").textContent = "El enlace debe empezar por https://"; return; }
+        else mine(r && r.value ? r.value : null, null);
+        done(true);
+      } }
+    ] });
+  }
   function init() {
     document.querySelectorAll("[data-theme-toggle]").forEach((tb) => {
       const b = document.createElement("button"); b.type = "button"; b.className = tb.className; b.setAttribute("data-music", ""); b.setAttribute("aria-label", "Música");
-      tb.parentNode.insertBefore(b, tb);
+      const pk = document.createElement("button"); pk.type = "button"; pk.className = tb.className; pk.setAttribute("data-musicpick", ""); pk.setAttribute("aria-label", "Elegir música"); pk.title = "Elegir música"; pk.textContent = "🎼";
+      tb.parentNode.insertBefore(b, tb); tb.parentNode.insertBefore(pk, tb);
     });
     paint(); watch(); setTimeout(watch, 1500);
-    document.addEventListener("click", (e) => { const b = e.target.closest("[data-music]"); if (b) { on ? stop() : start(); } });
-    if (get() !== "off") {
-      const first = () => { document.removeEventListener("pointerdown", first, true); if (get() !== "off" && !on) start(); };
-      document.addEventListener("pointerdown", first, true);
-    }
+    document.addEventListener("click", (e) => { if (e.target.closest("[data-musicpick]")) { picker(); return; } const b = e.target.closest("[data-music]"); if (b) { on ? stop() : start(); } });
     document.addEventListener("visibilitychange", () => { if (!on) return; if (cur.src) { document.hidden ? audio.pause() : audio.play().catch(() => {}); } else if (ctx) { document.hidden ? ctx.suspend() : ctx.resume(); } });
   }
-  window.Music = { start, stop, preview, tracks: TRACKS, isOn: () => on, current: () => pick().id };
+  window.Music = { start, stop, room, preview, mine, picker, tracks: TRACKS, isOn: () => on, current: () => pick().id };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", init) : init();
 })();
