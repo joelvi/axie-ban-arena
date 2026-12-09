@@ -161,11 +161,11 @@ textarea.text-input{resize:vertical}
 
 /* Ventanas de confirmación */
 .mbox{align-items:center;justify-content:center;background:rgba(var(--sh),calc(.8*var(--k)));backdrop-filter:blur(3px)}
-.mbox-card{width:min(460px,100%);background:#121a2b;border:1px solid var(--line);border-radius:22px;padding:clamp(22px,5vw,32px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;box-shadow:0 24px 70px rgba(var(--sh),calc(.65*var(--k)))}
+.mbox-card{width:min(460px,100%);background:#121a2b;color:#e8edf7;border:1px solid var(--line);border-radius:22px;padding:clamp(22px,5vw,32px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;box-shadow:0 24px 70px rgba(var(--sh),calc(.65*var(--k)))}
 .mbox-ico{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:2.3rem;background:rgba(242,193,78,.16)}
 .mbox.danger .mbox-ico{background:rgba(220,38,38,.22)}
 .mbox.danger .mbox-card{border-color:#ef4444}
-.mbox-card h3{font-family:"Montserrat",sans-serif;font-size:clamp(1.25rem,4.5vw,1.6rem);line-height:1.25}
+.mbox-card h3{color:var(--text);font-family:"Montserrat",sans-serif;font-size:clamp(1.25rem,4.5vw,1.6rem);line-height:1.25}
 .mbox-body{color:var(--text);font-size:1.03rem;line-height:1.55;max-width:40ch}
 .mbox-body code{display:block;margin-top:10px;font-size:1.3rem;letter-spacing:1px;background:rgba(var(--sh),calc(.5*var(--k)));padding:12px;border-radius:12px;word-break:break-all}
 .mbox-btns{display:flex;gap:12px;width:100%;margin-top:6px}
@@ -267,3 +267,10 @@ body{overflow-x:hidden}.arena-wrapper{overflow-x:hidden}
 .hud-controls .lang-sel{height:auto;padding:7px 8px;border-radius:8px}
 .t-top .lang-sel{height:auto;padding:8px 10px;border-radius:10px}
 .home-actions{display:flex;gap:8px;align-items:center}
+
+:root[data-theme="light"] .mbox-card{background:#fff;color:#1b2333;border-color:var(--line)}
+:root[data-theme="light"] .mbox-card h3,:root[data-theme="light"] .mbox-body,:root[data-theme="light"] .mbox-form .chk{color:#1b2333}
+:root[data-theme="light"] .mbox-form .err{color:#b91c1c}
+:root[data-theme="light"] .mbox-form label{color:#a8690c}
+:root[data-theme="light"] .mbox-body code{background:#eef1f6;color:#1b2333}
+:root[data-theme="light"] .mbox.danger .mbox-card{border-color:#dc2626}
