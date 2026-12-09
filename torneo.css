@@ -266,3 +266,12 @@ body.has-chat .t-wrap{margin-left:max(362px,calc(50vw - 480px));margin-right:aut
 :root[data-theme="light"] .t-top h1{color:var(--gold)}
 :root[data-theme="light"] .t-body .hud-btn{background:rgba(15,23,42,.05)}
 :root[data-theme="light"] .t-error{background:rgba(220,38,38,.1);color:#7f1d1d}
+
+/* Historial en modo claro */
+:root[data-theme="light"] .hcard{background:#fff;border-color:var(--line)}
+:root[data-theme="light"] .hside.win .hname{color:#0f7a4f;text-shadow:none}
+:root[data-theme="light"] .hside.lose .hname{color:#6b7488}
+:root[data-theme="light"] .hside.win .htag{background:#d9f5e8;color:#0f7a4f}
+:root[data-theme="light"] .hside.lose .htag{background:#fde2e2;color:#b91c1c}
+:root[data-theme="light"] .hscore{background:#eef1f6;color:#1b2333}
+:root[data-theme="light"] .hhead{background:#fdf3d8}
