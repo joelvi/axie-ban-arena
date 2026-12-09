@@ -2,7 +2,7 @@
 // Cada jugador responde quién ganó; si coinciden se suma el punto solo. Si no coinciden se repite
 // la pregunta, y a la 3.ª vez sin acuerdo la administración decide.
 window.Series = (() => {
-  const need = (m) => (m.bo === 7 ? 4 : 3);
+  const need = (m) => ((m.bo || 5) + 1) / 2;
   const gameNo = (m) => (m.id === "GF" ? (m.wa || 0) + (m.wb || 0) : (m.wa || 0) + (m.wb || 0) + 1);
   // Aplica los votos si ya están los dos. Devuelve { won, mismatch, dispute }
   async function apply(db, tid, mid) {

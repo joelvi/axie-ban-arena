@@ -26,13 +26,13 @@ function simulate(seed, n, dur) {
   const order = [...fin.keys()].sort((x, y) => fin[y] - fin[x] || x - y).map((i) => i + 1);
   return { hist, order, max: Math.max(...fin) };
 }
-// Doble eliminación. Mejor de 5 (gana 3); final mejor de 7 (gana 4) y el invicto parte con 1 victoria.
-function buildBracket(order, n) {
+// Doble eliminación. Series mejor de 5, 3 o 1 (según el torneo) y Gran Final mejor de 7, 5 o 3; el invicto parte con 1 victoria.
+function buildBracket(order, n, bo = 5, gf = 7) {
   const k = Math.log2(n), M = {}, sl = (i) => (i % 2 ? "a" : "b"), lay = seedLayout(n);
   const add = (id, br, round, bo) => (M[id] = { id, br, round, bo, a: 0, b: 0, wa: 0, wb: 0, winner: 0, winTo: null, loseTo: null });
-  for (let r = 1; r <= k; r++) for (let i = 1; i <= n >> r; i++) add(`W${r}-${i}`, "W", r, 5);
-  for (let lr = 1; lr <= 2 * (k - 1); lr++) for (let i = 1; i <= n >> (Math.ceil(lr / 2) + 1); i++) add(`L${lr}-${i}`, "L", lr, 5);
-  add("GF", "G", 1, 7); M.GF.wa = 1;
+  for (let r = 1; r <= k; r++) for (let i = 1; i <= n >> r; i++) add(`W${r}-${i}`, "W", r, bo);
+  for (let lr = 1; lr <= 2 * (k - 1); lr++) for (let i = 1; i <= n >> (Math.ceil(lr / 2) + 1); i++) add(`L${lr}-${i}`, "L", lr, bo);
+  add("GF", "G", 1, gf); M.GF.wa = 1;
   for (let r = 1; r <= k; r++) for (let i = 1; i <= n >> r; i++) {
     const m = M[`W${r}-${i}`];
     m.winTo = r < k ? [`W${r + 1}-${Math.ceil(i / 2)}`, sl(i)] : ["GF", "a"];
@@ -110,7 +110,7 @@ $("btn-org-out").addEventListener("click", async () => { await Org.leave(); orgI
 $("btn-create").addEventListener("click", async () => {
   if (!db) return showErr(initMsg);
   if (!canCreate()) return showErr("Solo un administrador autorizado puede crear torneos.");
-  const adminName = $("c-admin").value.trim(), name = $("c-name").value.trim(), size = +$("c-size").value;
+  const adminName = $("c-admin").value.trim(), name = $("c-name").value.trim(), size = +$("c-size").value, [bo, gf] = $("c-format").value.split("-").map(Number);
   if (!adminName || !name) return showErr("Escribe tu nombre y el nombre del torneo.");
   const id = makeCode(5);
   const roles = [{ role: "admin", slot: 0, label: "Administrador" }, { role: "helper", slot: 0, label: "Ayudante" },
@@ -122,7 +122,7 @@ $("btn-create").addEventListener("click", async () => {
     await db.ref(`tourn/${id}/creator`).set(uid);
     await db.ref("tourn/" + id).update(codes);
     await db.ref(`tourn/${id}/roles/${uid}/admin`).set({ code: adminHash });
-    await db.ref("tlist/" + id).set({ name, adminName, size, status: "registro", created: TS(), owner: uid, v: 2, orgH: isOwner ? "owner" : orgInfo.h });
+    await db.ref("tlist/" + id).set({ name, adminName, size, bo, gf, status: "registro", created: TS(), owner: uid, v: 2, orgH: isOwner ? "owner" : orgInfo.h });
   } catch (e) { return showErr(e); }
   localStorage["axieRoles_" + id] = JSON.stringify(roles.map((r) => ({ label: r.label, code: `${id}-${r.code}` })));
   localStorage["axieAcc_" + id] = JSON.stringify([roles[0].code]);
@@ -528,7 +528,7 @@ async function manualDraw() {
     if (new Set(vals).size !== n) { $("md-err").textContent = "Hay participantes repetidos."; return; }
     el.disabled = true;
     try {
-      await db.ref(base()).update({ draw: { manual: true, duration: 0, at: firebase.database.ServerValue.TIMESTAMP, order: vals, ...(T.draw ? { v: (T.draw.v || 0) + 1 } : {}), by: isOwner ? "Administrador supremo" : me.admin ? "Administrador" : "Ayudante" }, bracket: buildBracket(vals, n) });
+      await db.ref(base()).update({ draw: { manual: true, duration: 0, at: firebase.database.ServerValue.TIMESTAMP, order: vals, ...(T.draw ? { v: (T.draw.v || 0) + 1 } : {}), by: isOwner ? "Administrador supremo" : me.admin ? "Administrador" : "Ayudante" }, bracket: buildBracket(vals, n, T.meta.bo || 5, T.meta.gf || 7) });
       await db.ref("tlist/" + tid).update({ status: "progreso" });
       done(true);
     } catch (e) { el.disabled = false; $("md-err").textContent = "No se pudo guardar: " + e.message; }
@@ -560,7 +560,7 @@ document.addEventListener("click", async (e) => {
         : { icon: "🎲", title: "¿Repetir el sorteo?", body: "Se reemplazarán los enfrentamientos actuales.", okLabel: "Sí, repetir" }))) return;
     }
     const dur = +$("race-dur").value, n = T.meta.size, seed = Math.floor(Math.random() * 2147483647);
-    await db.ref(base()).update({ draw: { seed, duration: dur, at: firebase.database.ServerValue.TIMESTAMP, ...(T.draw ? { v: (T.draw.v || 0) + 1 } : {}) }, bracket: buildBracket(simulate(seed, n, dur).order, n) });
+    await db.ref(base()).update({ draw: { seed, duration: dur, at: firebase.database.ServerValue.TIMESTAMP, ...(T.draw ? { v: (T.draw.v || 0) + 1 } : {}) }, bracket: buildBracket(simulate(seed, n, dur).order, n, T.meta.bo || 5, T.meta.gf || 7) });
     db.ref("tlist/" + tid).update({ status: "progreso" });
   }
   if (e.target.id === "btn-replay") { playRace(now()); }
@@ -585,7 +585,7 @@ document.addEventListener("click", async (e) => {
 // ---------- Brackets ----------
 // Cierra una serie: avanza al ganador, manda al perdedor a su destino y, si es la Gran Final, cierra el torneo
 async function resolve(m, side, ff) {
-  const need = m.bo === 7 ? 4 : 3, win = m[side], lose = m[side === "a" ? "b" : "a"], key = side === "a" ? "wa" : "wb";
+  const need = (m.bo + 1) / 2, win = m[side], lose = m[side === "a" ? "b" : "a"], key = side === "a" ? "wa" : "wb";
   const up = { [`${m.id}/winner`]: win, [`${m.id}/${key}`]: Math.max(need, m[key] || 0), [`${m.id}/va`]: null, [`${m.id}/vb`]: null, [`${m.id}/vt`]: 0, [`${m.id}/dispute`]: null };
   if (m.winTo) up[`${m.winTo[0]}/${m.winTo[1]}`] = win; // la Gran Final no tiene siguiente partida
   up[`${m.id}/at`] = firebase.database.ServerValue.TIMESTAMP;
@@ -600,7 +600,7 @@ async function addGame(id, side, delta) {
   if (!staff() || m.winner || !m.a || !m.b) return;
   const key = side === "a" ? "wa" : "wb", w = (m[key] || 0) + delta, min = id === "GF" && side === "a" ? 1 : 0;
   if (w < min) return;
-  if (w >= (m.bo === 7 ? 4 : 3)) {
+  if (w >= (m.bo + 1) / 2) {
     const final = id === "GF", sa = side === "a" ? w : m.wa || 0, sb = side === "b" ? w : m.wb || 0;
     const ok = await ask(final
       ? { icon: "🏆", title: `¿${rawName(m[side])} es el campeón del torneo?`, body: `Resultado de la Gran Final: ${sa} a ${sb}. Al confirmar, el torneo se cierra automáticamente y pasa al historial.`, okLabel: "Sí, cerrar el torneo", cancelLabel: "No, corregir" }
@@ -638,7 +638,7 @@ async function revertMatch(id) {
   if (blk) { await info({ icon: "⛓️", title: "Revierte primero la partida siguiente", body: `El resultado ya avanzó a la partida #${lastNums[blk.id]} (${rawName(blk.a)} vs ${rawName(blk.b)}), que ya tiene puntos o resultado. Revierte esa primero.` }); return; }
   const ok = await ask({ icon: "↩️", title: "¿Revertir este resultado?", body: `${rawName(m.winner)} dejará de ser el ganador y la partida volverá a estar abierta. Solo tú puedes hacerlo, durante las 24 horas posteriores al cierre.`, okLabel: "Sí, revertir resultado", danger: true });
   if (!ok) return;
-  const need = m.bo === 7 ? 4 : 3, key = m.winner === m.a ? "wa" : "wb";
+  const need = (m.bo + 1) / 2, key = m.winner === m.a ? "wa" : "wb";
   const up = { [`${id}/winner`]: null, [`${id}/at`]: null, [`${id}/ff`]: null, [`${id}/va`]: null, [`${id}/vb`]: null, [`${id}/vt`]: 0, [`${id}/dispute`]: null };
   if (m.ff) { up[`${id}/wa`] = id === "GF" ? 1 : 0; up[`${id}/wb`] = 0; } else up[`${id}/${key}`] = need - 1; // deshace el último punto
   if (m.winTo) up[`${m.winTo[0]}/${m.winTo[1]}`] = null;
@@ -711,7 +711,7 @@ function renderBracket() {
   h += '<p class="muted">Desliza hacia los lados para ver todas las rondas. El número gris es el sembrado (su posición en el sorteo); J1 y J2 indican quién es Jugador 1 o 2 en los baneos.</p>';
   h += '<h3 class="bsec">Winners Bracket</h3><div class="bscroll"><div class="bround">';
   for (let r = 1; r <= k; r++) h += col(r === k ? "Final de Winners" : r === k - 1 ? "Semifinales" : "Ronda " + r, get("W", r), r < k ? get("W", r + 1).length : 1, r > 1);
-  h += col("Gran Final<small>mejor de 7</small>", [B.GF], 0, true) + "</div></div>";
+  h += col(`Gran Final<small>mejor de ${B.GF.bo}</small>`, [B.GF], 0, true) + "</div></div>";
   h += '<h3 class="bsec l">Losers Bracket</h3><div class="bscroll"><div class="bround">';
   for (let r = 1; r <= 2 * (k - 1); r++) {
     const last = r === 2 * (k - 1), sub = last ? "el ganador pasa a la Gran Final" : r === 1 ? "caen de Winners R1" : r % 2 === 0 ? `+ caen de Winners R${r / 2 + 1}` : "solo ganadores de Losers";

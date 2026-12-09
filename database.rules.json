@@ -73,6 +73,12 @@
         "size": {
           ".validate": "newData.val() === 4 || newData.val() === 8 || newData.val() === 16"
         },
+        "bo": {
+          ".validate": "newData.val() === 1 || newData.val() === 3 || newData.val() === 5"
+        },
+        "gf": {
+          ".validate": "newData.val() === 3 || newData.val() === 5 || newData.val() === 7"
+        },
         "status": {
           ".validate": "newData.isString() && (newData.val() === 'registro' || newData.val() === 'progreso' || newData.val() === 'final' || (newData.val() === 'cancelado' && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || (root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/admin').exists() && (root.child('tlist/' + $t + '/orgH').val() === 'owner' || root.child('orgs/' + root.child('tlist/' + $t + '/orgH').val()).exists())))))"
         }
