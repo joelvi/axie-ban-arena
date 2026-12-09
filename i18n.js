@@ -16,7 +16,7 @@
     nameLbl: ["Tu nick (opcional)", "Your nick (optional)", "Iyong nick (opsyonal)"],
     namePh: ["Así te verán los demás", "This is how others will see you", "Ganito ka makikita ng iba"],
     tTitle: ["Torneo", "Tournament", "Torneo"],
-    tDesc: ["Brackets de 8 o 16 jugadores, sorteo con carrera de Axies y una sala de baneos para cada partida.", "Brackets for 8 or 16 players, a draw using an Axie race, and a ban room for every match.", "Mga bracket para sa 8 o 16 manlalaro, draw gamit ang karera ng mga Axie, at ban room para sa bawat laban."],
+    tDesc: ["Brackets de 4, 8 o 16 jugadores, sorteo con carrera de Axies y una sala de baneos para cada partida.", "Brackets for 4, 8 or 16 players, a draw using an Axie race, and a ban room for every match.", "Mga bracket para sa 4, 8 o 16 manlalaro, draw gamit ang karera ng mga Axie, at ban room para sa bawat laban."],
     tCodePh: ["¿Eres participante? Pega tu código", "Are you a participant? Paste your code", "Kalahok ka ba? I-paste ang iyong code"],
     enter: ["Entrar", "Enter", "Pumasok"],
     tSee: ["Ver torneos", "View tournaments", "Tingnan ang mga torneo"],
@@ -52,6 +52,7 @@
     pAdminName: ["Nombre del administrador del torneo", "Tournament administrator name", "Pangalan ng administrator ng torneo"],
     pTName: ["Nombre del torneo", "Tournament name", "Pangalan ng torneo"],
     pPlayers: ["Participantes", "Players", "Mga manlalaro"],
+    p4: ["4 jugadores", "4 players", "4 manlalaro"],
     p8: ["8 jugadores", "8 players", "8 manlalaro"],
     p16: ["16 jugadores", "16 players", "16 manlalaro"],
     pCreate: ["Crear torneo", "Create tournament", "Gumawa ng torneo"],
@@ -103,7 +104,7 @@
     mHint: ["Cuando ambos respondan lo mismo, el punto se suma solo.", "When both answer the same, the point is added automatically.", "Kapag pareho ang sagot ng dalawa, kusang madadagdag ang puntos."],
     mLoading: ["Cargando la partida del torneo…", "Loading the tournament match…", "Nilo-load ang laban ng torneo…"]
   };
-  const LANGS = { es: "Español", en: "English", fil: "Taka Taka" };
+  const LANGS = { es: "Español", en: "English", fil: "Filipino" };
   const norm = (l) => { l = String(l || "").toLowerCase(); return l.startsWith("es") ? "es" : l.startsWith("fil") || l.startsWith("tl") ? "fil" : l.startsWith("en") ? "en" : "es"; };
   let lang = "es";
   try { lang = LANGS[localStorage.axieLang] ? localStorage.axieLang : norm(navigator.language); } catch (e) { lang = norm(navigator.language); }
