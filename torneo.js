@@ -53,7 +53,7 @@ let db, offset = 0, tid = null, tab = "players", playedAt = 0, seen = {}, pendin
 let me = { admin: false, helper: false, slot: 0 };
 const T = { meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, grants: {}, sec: {} };
 const TS = () => firebase.database.ServerValue.TIMESTAMP;
-let lastNums = {}, isOwner = false, lastList = null, autoBusy = false, lastAuto = "", lastCheck = 0;
+let nameFilled = false, orgInfo = null, lastNums = {}, isOwner = false, lastList = null, autoBusy = false, lastAuto = "", lastCheck = 0;
 const REVERT_MS = 24 * 3600 * 1000; // ventana para revertir un resultado
 const closed = () => !!T.meta && (T.meta.status === "cancelado" || T.meta.status === "final");
 const staff = () => (me.admin || me.helper || isOwner) && !closed();
@@ -91,8 +91,25 @@ function drawList() {
     (hist.length ? `<details class="hist"><summary>📜 Historial (${hist.length})</summary>${hist.map(item).join("")}</details>` : "");
 }
 
+// Solo el dueño o quien tenga un código de administrador puede crear torneos
+const canCreate = () => isOwner || !!orgInfo;
+function renderCreate() {
+  const ok = canCreate();
+  $("create-form").classList.toggle("hidden", !ok);
+  $("create-lock").classList.toggle("hidden", ok);
+  if (ok && !$("c-admin").dataset.set) { $("c-admin").dataset.set = "1"; if (orgInfo && !$("c-admin").value) $("c-admin").value = orgInfo.name.slice(0, 20); }
+  $("create-who").textContent = isOwner ? "Administrador supremo" : orgInfo ? `Administrador: ${orgInfo.name}` : "";
+}
+async function loadOrg() { try { orgInfo = await Org.current(); } catch (e) { orgInfo = null; } renderCreate(); }
+$("btn-org").addEventListener("click", async () => {
+  const r = await Org.enter($("org-in").value);
+  if (!r.ok) return showErr(r.err);
+  $("t-error").classList.add("hidden"); $("org-in").value = ""; await loadOrg();
+});
+$("btn-org-out").addEventListener("click", async () => { await Org.leave(); orgInfo = null; renderCreate(); });
 $("btn-create").addEventListener("click", async () => {
   if (!db) return showErr(initMsg);
+  if (!canCreate()) return showErr("Solo un administrador autorizado puede crear torneos.");
   const adminName = $("c-admin").value.trim(), name = $("c-name").value.trim(), size = +$("c-size").value;
   if (!adminName || !name) return showErr("Escribe tu nombre y el nombre del torneo.");
   const id = makeCode(5);
@@ -105,7 +122,7 @@ $("btn-create").addEventListener("click", async () => {
     await db.ref(`tourn/${id}/creator`).set(uid);
     await db.ref("tourn/" + id).update(codes);
     await db.ref(`tourn/${id}/roles/${uid}/admin`).set({ code: adminHash });
-    await db.ref("tlist/" + id).set({ name, adminName, size, status: "registro", created: TS(), owner: uid, v: 2 });
+    await db.ref("tlist/" + id).set({ name, adminName, size, status: "registro", created: TS(), owner: uid, v: 2, orgH: isOwner ? "owner" : orgInfo.h });
   } catch (e) { return showErr(e); }
   localStorage["axieRoles_" + id] = JSON.stringify(roles.map((r) => ({ label: r.label, code: `${id}-${r.code}` })));
   localStorage["axieAcc_" + id] = JSON.stringify([roles[0].code]);
@@ -288,6 +305,10 @@ function renderForm() {
   Object.entries(remote).forEach(([id, v]) => {
     if (seen[id] !== v && document.activeElement !== $(id) && !(FIELD[id] in pendingSave)) { $(id).value = v; seen[id] = v; }
   });
+  if (!mine.name && !nameFilled && localStorage.axieVisitorName && !$("f-name").value) { // trae el nombre con el que entraste a la página; se puede editar
+    nameFilled = true; const nm = localStorage.axieVisitorName.slice(0, 20); $("f-name").value = nm; seen["f-name"] = nm;
+    if (!closed()) db.ref(`${base()}/players/${me.slot}/name`).set(nm).catch(() => {});
+  }
   const g = myGrant(), lockIds = closed() || (!!mine.ready && !g);
   $("f-name").disabled = $("f-wallet").disabled = closed(); // nombre y wallet se pueden corregir aun con los Axies confirmados
   $("f-ids").disabled = lockIds;
@@ -318,7 +339,7 @@ Object.keys(FIELD).forEach((id) => $(id).addEventListener("input", () => {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const p = pendingSave, s = me.slot, up = { [`players/${s}/joined`]: true }; pendingSave = {};
-    if (p.name) up[`players/${s}/name`] = p.name.slice(0, 10);
+    if (p.name) up[`players/${s}/name`] = p.name.slice(0, 20);
     if (p.wallet) up[`wallets/${s}`] = p.wallet.slice(0, 60);
     if (p.ids && p.ids.length) { up[`ids/${s}/l`] = p.ids; up[`players/${s}/n`] = p.ids.length; }
     db.ref(base()).update(up).catch(showErr);
@@ -711,8 +732,8 @@ async function unlockPlayer(i) {
   const ok = await ask({ icon: "🔓", title: `¿Desbloquear los Axies de ${rawName(i)}?`, body: "Podrá corregir su inscripción y tendrá que volver a pulsar Listo. Úsalo solo si avisó de un error.", okLabel: "Sí, desbloquear" });
   if (ok) db.ref(`${base()}/players/${i}`).update({ ready: false, alert: null });
 }
-// Borrar un torneo: el dueño cualquiera; quien lo creó, solo cuando ya terminó o está cancelado
-const canDelete = (id, t) => isOwner || (!!localStorage["axieRoles_" + id] && t && (t.status === "final" || t.status === "cancelado"));
+// Borrar un torneo: únicamente el administrador supremo (dueño)
+const canDelete = (id, t) => isOwner && !!t; // solo el administrador supremo puede borrar torneos
 async function deleteTournament(id) {
   const t = (await db.ref("tlist/" + id).once("value")).val();
   if (!t || !canDelete(id, t)) return;
@@ -800,8 +821,8 @@ async function editPlayer(slot) {
   let busy = false;
   const save = async (done, goNext) => {
     if (busy) return;
-    const err = (t) => ($("ed-err").textContent = t), d = { name: $("ed-name").value.trim().slice(0, 10), wallet: $("ed-wallet").value.trim(), ids: parseIds($("ed-ids").value) };
-    if (!d.name) return err("Escribe el nombre (máx. 10 letras).");
+    const err = (t) => ($("ed-err").textContent = t), d = { name: $("ed-name").value.trim().slice(0, 20), wallet: $("ed-wallet").value.trim(), ids: parseIds($("ed-ids").value) };
+    if (!d.name) return err("Escribe el nombre (máx. 20 caracteres).");
     if (!/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet)) return err("La dirección Ronin no es válida.");
     const keep = !d.ids.length && hasIds;
     if (!keep && (d.ids.length !== 10 || new Set(d.ids).size !== 10)) return err("Se necesitan 10 IDs distintos.");
@@ -815,7 +836,7 @@ async function editPlayer(slot) {
   if (slot < T.meta.size) buttons.push({ label: "Guardar y siguiente ›", kind: "gold", keep: true, onClick: (el, done) => save(done, true) });
   const pr = window.modalBox({
     icon: "✏️", title: `Registrar datos · puesto ${slot}`, html: true,
-    body: `<div class="mbox-form"><label for="ed-name">Nombre (máx. 10 letras)</label><input id="ed-name" class="text-input" maxlength="10"><label for="ed-wallet">Dirección Ronin</label><input id="ed-wallet" class="text-input" placeholder="ronin:0x…"><label for="ed-ids">Los 10 Axies (IDs)</label><textarea id="ed-ids" class="text-input" rows="3"></textarea><span class="hint">🔐 Cuando el jugador entre con su código, sus Axies pasan a ser privados: nadie más podrá verlos ni editarlos, tú tampoco.${hasIds ? " Ya hay Axies guardados y no se muestran: si lo dejas vacío se conservan; si escribes 10 IDs, los reemplazas." : ""}</span><label class="chk"><input type="checkbox" id="ed-ready"> Marcar como listo (confirmar sus Axies)</label><div class="err" id="ed-err"></div></div>`,
+    body: `<div class="mbox-form"><label for="ed-name">Nombre (máx. 20 caracteres)</label><input id="ed-name" class="text-input" maxlength="20"><label for="ed-wallet">Dirección Ronin</label><input id="ed-wallet" class="text-input" placeholder="ronin:0x…"><label for="ed-ids">Los 10 Axies (IDs)</label><textarea id="ed-ids" class="text-input" rows="3"></textarea><span class="hint">🔐 Cuando el jugador entre con su código, sus Axies pasan a ser privados: nadie más podrá verlos ni editarlos, tú tampoco.${hasIds ? " Ya hay Axies guardados y no se muestran: si lo dejas vacío se conservan; si escribes 10 IDs, los reemplazas." : ""}</span><label class="chk"><input type="checkbox" id="ed-ready"> Marcar como listo (confirmar sus Axies)</label><div class="err" id="ed-err"></div></div>`,
     buttons
   });
   $("ed-name").value = p.name || ""; $("ed-wallet").value = T.wallets[slot] || ""; $("ed-ready").checked = fresh ? true : !!p.ready;
@@ -937,8 +958,9 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && chatOpen
   db = firebase.database();
   $("t-error").classList.add("hidden");
   // Administrador supremo: solo el dueño autorizado en las reglas puede leer la lista de visitantes
-  db.ref("visitors").limitToFirst(1).once("value").then(() => { isOwner = true; drawList(); if (tid) { syncPrivate(); } render(); }).catch(() => {});
+  db.ref("visitors").limitToFirst(1).once("value").then(() => { isOwner = true; drawList(); renderCreate(); if (tid) { syncPrivate(); } render(); }).catch(() => {});
   db.ref(".info/serverTimeOffset").on("value", (s) => (offset = s.val() || 0));
+  loadOrg();
   db.ref("tlist").on("value", renderList, showErr);
   const qs = new URLSearchParams(location.search), qc = qs.get("code"), saved = qs.get("t") || localStorage.axieTid;
   if (qc) { history.replaceState(null, "", location.pathname); enterWithCode(qc); } // enlace de acceso: ?code=SALA-CODIGO

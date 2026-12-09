@@ -1,18 +1,19 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <script>try{var t=localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Torneos – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20" />
-  <link rel="stylesheet" href="torneo.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="torneo.css?v=21" />
 </head>
 <body class="t-body">
   <header class="t-top">
     <a href="index.html" class="hud-btn">⚔️ Arena de baneos</a>
     <h1>🏆 Torneos Axie Classic</h1>
-    <button type="button" id="t-home" class="hud-btn hidden">← Todos los torneos</button>
+    <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button><button type="button" id="t-home" class="hud-btn hidden">← Todos los torneos</button></span>
   </header>
   <p id="t-error" class="t-error hidden"></p>
 
@@ -31,13 +32,19 @@
     </section>
     <section class="t-card">
       <h3 class="sec-title">➕ Crear un torneo</h3>
-      <p class="muted">Serás el administrador: recibirás un código de acceso para cada jugador y otro para un ayudante.</p>
-      <div class="form-grid">
-        <div><label class="field-label" for="c-admin">Tu nombre (administrador)</label><input id="c-admin" class="text-input" maxlength="20" /></div>
-        <div><label class="field-label" for="c-name">Nombre del torneo</label><input id="c-name" class="text-input" maxlength="40" /></div>
-        <div><label class="field-label" for="c-size">Participantes</label><select id="c-size" class="text-input"><option value="8">8 jugadores</option><option value="16">16 jugadores</option></select></div>
+      <div id="create-lock">
+        <p class="muted">Solo los administradores autorizados pueden crear torneos. Si el administrador supremo te dio un código de administrador, escríbelo aquí.</p>
+        <div class="paste-row"><input id="org-in" class="text-input" placeholder="Código de administrador" autocomplete="off" /><button type="button" id="btn-org" class="mini-btn">Activar</button></div>
       </div>
-      <button type="button" id="btn-create" class="action-pill gold">Crear torneo</button>
+      <div id="create-form" class="hidden">
+        <p class="muted"><b id="create-who"></b> · Recibirás un código de acceso para cada jugador y otro para un ayudante. <button type="button" id="btn-org-out" class="linkbtn">Quitar mi acceso en este navegador</button></p>
+        <div class="form-grid">
+          <div><label class="field-label" for="c-admin">Nombre del administrador del torneo</label><input id="c-admin" class="text-input" maxlength="20" /></div>
+          <div><label class="field-label" for="c-name">Nombre del torneo</label><input id="c-name" class="text-input" maxlength="40" /></div>
+          <div><label class="field-label" for="c-size">Participantes</label><select id="c-size" class="text-input"><option value="8">8 jugadores</option><option value="16">16 jugadores</option></select></div>
+        </div>
+        <button type="button" id="btn-create" class="action-pill gold">Crear torneo</button>
+      </div>
     </section>
   </main>
 
@@ -62,8 +69,8 @@
       <div id="me-form" class="t-card hidden">
         <h3>Mi inscripción <small class="priv">🔐 tus Axies son privados</small></h3>
         <p id="f-note" class="muted"></p>
-        <label class="field-label" for="f-name">Nombre (máx. 10 letras)</label>
-        <input id="f-name" class="text-input" maxlength="10" />
+        <label class="field-label" for="f-name">Nombre (máx. 20 caracteres)</label>
+        <input id="f-name" class="text-input" maxlength="20" />
         <label class="field-label" for="f-wallet">Dirección Ronin</label>
         <div class="paste-row"><input id="f-wallet" class="text-input" placeholder="ronin:0x…" /><button type="button" class="mini-btn" data-copyinput="f-wallet">Copiar</button></div>
         <label class="field-label" for="f-ids">Tus 10 Axies (IDs separados por espacios, comas o líneas)</label>
@@ -109,9 +116,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=20"></script>
-  <script src="site.js?v=20"></script>
-  <script src="series.js?v=20"></script>
-  <script src="torneo.js?v=20"></script>
+  <script src="firebase-config.js?v=21"></script>
+  <script src="site.js?v=21"></script>
+  <script src="series.js?v=21"></script>
+  <script src="torneo.js?v=21"></script>
 </body>
 </html>

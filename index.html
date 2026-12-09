@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <script>try{var t=localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Axie Classic - Arena de Baneos 10v10</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
 </head>
 <body>
   <div id="arena-app" class="arena-wrapper">
@@ -52,6 +53,7 @@
         <button type="button" id="btn-start-games" class="hud-btn gold hidden" title="Registrar el resultado de cada partida">▶ Iniciar partidas</button>
         <button type="button" id="btn-undo" class="hud-btn hidden" title="Deshacer último baneo">↩ Deshacer</button>
         <button type="button" id="btn-reset" class="hud-btn" title="Reiniciar partida">🔄 Reiniciar</button>
+        <button type="button" class="hud-btn" data-theme-toggle>☀️</button>
         <button type="button" id="btn-home" class="hud-btn" title="Volver al inicio">🏠 Inicio</button>
       </div>
     </header>
@@ -200,29 +202,45 @@
 
   <div id="lobby" class="overlay-modal">
     <div class="modal-card wide-modal">
-      <h3>Elige cómo jugar</h3>
       <p id="lobby-error" class="coin-result-msg hidden"></p>
-      <div id="lobby-home" class="menu">
-        <div class="menu-name">
-          <label class="field-label" for="lobby-name">Tu nombre <span>(opcional)</span></label>
-          <input type="text" id="lobby-name" class="text-input" maxlength="20" placeholder="Así te verán los demás" />
+      <div id="lobby-home" class="menu home">
+        <header class="home-top">
+          <div class="brand"><span class="brand-mark" aria-hidden="true">⚔</span><div><b>AXIE CLASSIC</b><small>Arena de baneos y torneos</small></div></div>
+          <button type="button" class="theme-btn" data-theme-toggle aria-label="Cambiar tema">☀️</button>
+        </header>
+        <section class="home-hero">
+          <h2>Elige cómo jugar</h2>
+          <p>Baneos en vivo con espectadores, torneos de doble eliminación y modo local en una sola pantalla.</p>
+          <div class="menu-name">
+            <label class="field-label" for="lobby-name">Tu nombre <span>(opcional)</span></label>
+            <input type="text" id="lobby-name" class="text-input" maxlength="20" placeholder="Así te verán los demás" />
+          </div>
+        </section>
+        <div class="home-grid">
+          <article class="menu-card feat">
+            <div class="menu-ico" aria-hidden="true">🏆</div>
+            <div class="menu-txt"><h4>Torneo</h4><p>Brackets de 8 o 16 jugadores, sorteo con carrera de Axies y una sala de baneos para cada partida.</p><div class="paste-row"><input type="text" id="tcode-input" class="text-input" placeholder="¿Eres participante? Pega tu código" /><button type="button" id="btn-tcode" class="mini-btn">Entrar</button></div></div>
+            <a href="torneo.html" class="action-pill gold">Ver torneos</a>
+          </article>
+          <article class="menu-card">
+            <div class="menu-ico" aria-hidden="true">🌐</div>
+            <div class="menu-txt"><h4>Sala en vivo</h4><p>Dos jugadores desde dispositivos distintos y espectadores en directo. El baneo oculto es secreto de verdad.</p>
+              <div class="paste-row"><input type="text" id="room-code-input" class="text-input" maxlength="5" placeholder="¿Tienes un código? Ej: K7M2P" /><button type="button" id="btn-join-room" class="mini-btn">Entrar</button></div></div>
+            <button type="button" id="btn-create-room" class="action-pill gold">Crear sala</button>
+          </article>
+          <article class="menu-card">
+            <div class="menu-ico" aria-hidden="true">🖥️</div>
+            <div class="menu-txt"><h4>Modo local</h4><p>Una sola pantalla y una persona maneja todo. Una cortina de privacidad tapa el baneo secreto.</p></div>
+            <button type="button" id="btn-local" class="action-pill dark">Jugar local</button>
+          </article>
+          <article class="menu-card admin-card">
+            <div class="menu-ico" aria-hidden="true">🛡️</div>
+            <div class="menu-txt"><h4>Acceder como administrador</h4><p id="org-state">Con un código de administrador puedes crear y dirigir torneos.</p>
+              <div class="paste-row"><input type="text" id="org-code" class="text-input" placeholder="Código de administrador" autocomplete="off" /><button type="button" id="btn-org-enter" class="mini-btn">Activar</button></div>
+              <p class="home-links"><a href="torneo.html">Crear un torneo →</a> <span>·</span> <a href="admin.html">Soy el dueño (panel supremo)</a> <button type="button" id="btn-org-leave" class="linkbtn hidden">Quitar mi acceso</button></p></div>
+          </article>
         </div>
-        <article class="menu-card">
-          <div class="menu-ico" aria-hidden="true">🏆</div>
-          <div class="menu-txt"><h4>Torneo</h4><p>Brackets de 8 o 16 jugadores. Sorteo con carrera de Axies, doble eliminación y una sala de baneos para cada partida.</p><div class="paste-row"><input type="text" id="tcode-input" class="text-input" placeholder="¿Eres participante? Pega tu código" /><button type="button" id="btn-tcode" class="mini-btn">Entrar</button></div></div>
-          <a href="torneo.html" class="action-pill gold">Ver torneos</a>
-        </article>
-        <article class="menu-card">
-          <div class="menu-ico" aria-hidden="true">🌐</div>
-          <div class="menu-txt"><h4>Sala en vivo</h4><p>Dos jugadores desde dispositivos distintos y espectadores que miran en directo. El baneo oculto es secreto de verdad.</p>
-            <div class="paste-row"><input type="text" id="room-code-input" class="text-input" maxlength="5" placeholder="¿Tienes un código? Ej: K7M2P" /><button type="button" id="btn-join-room" class="mini-btn">Entrar</button></div></div>
-          <button type="button" id="btn-create-room" class="action-pill gold">Crear sala</button>
-        </article>
-        <article class="menu-card">
-          <div class="menu-ico" aria-hidden="true">🖥️</div>
-          <div class="menu-txt"><h4>Modo local</h4><p>Una sola pantalla y una persona maneja todo. Una cortina de privacidad tapa la pantalla durante el baneo secreto.</p></div>
-          <button type="button" id="btn-local" class="action-pill dark">Jugar local</button>
-        </article>
+        <footer class="home-foot">Hecho para la comunidad de Axie Infinity Classic</footer>
       </div>
       <div id="lobby-local" class="team-editor-col hidden">
         <div class="teams-editor-grid">
@@ -265,9 +283,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=20"></script>
-  <script src="site.js?v=20"></script>
-  <script src="series.js?v=20"></script>
-  <script src="app.js?v=20"></script>
+  <script src="firebase-config.js?v=21"></script>
+  <script src="site.js?v=21"></script>
+  <script src="series.js?v=21"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

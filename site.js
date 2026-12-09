@@ -67,11 +67,9 @@
       ov.className = "overlay-modal"; ov.style.zIndex = 999;
       ov.innerHTML = `<div class="modal-card" style="max-width:440px;display:flex;flex-direction:column;gap:12px">
         <h3>👋 Bienvenido</h3>
-        <p>¿Cual es tu nick?</p>
+        <p>¿Cómo te llamas? Así el administrador sabe quién usa la página.</p>
         <input id="site-name" class="text-input" maxlength="20" autocomplete="nickname" aria-label="Tu nombre" />
-        <p style="opacity:.75;font-size:.85rem">Bienvenido a nuestra comunidad de torneos de Axie Classic 🏆🎮
-
-Aquí nos reunimos para revivir la emoción de las batallas clásicas con la mejor vibra. Prepara tus equipos, disfruta cada jugada y recuerda que lo más importante es pasarla bien y disfrutar del juego en buena compañía. ¡Nos vemos en la arena! ⚔️😄</p>
+        <p style="opacity:.75;font-size:.85rem">Para administrar el sitio se guardan tu nombre, tu país aproximado, tu zona horaria y cuánto tiempo usas la página. No se guarda tu dirección IP.</p>
         <button type="button" id="site-ok" class="action-pill gold">Entrar</button></div>`;
       document.body.appendChild(ov);
       const inp = ov.querySelector("#site-name"), go = () => {
@@ -102,4 +100,55 @@ Aquí nos reunimos para revivir la emoción de las batallas clásicas con la mej
     }, 30000);
   }
   window.authReady.then(track).catch(() => { /* sin Firebase la página sigue funcionando */ });
+})();
+
+// ---------- Tema claro / oscuro ----------
+(function () {
+  const root = document.documentElement;
+  const apply = (t) => {
+    root.dataset.theme = t;
+    document.querySelectorAll("[data-theme-toggle]").forEach((b) => {
+      b.textContent = t === "light" ? "🌙" : "☀️";
+      b.title = t === "light" ? "Cambiar a modo oscuro" : "Cambiar a modo claro";
+      b.setAttribute("aria-label", b.title);
+    });
+  };
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-theme-toggle]")) return;
+    const t = (root.dataset.theme || "dark") === "light" ? "dark" : "light";
+    try { localStorage.axieTheme = t; } catch (err) { /* sin almacenamiento */ }
+    apply(t);
+  });
+  apply(root.dataset.theme || "dark");
+})();
+
+// ---------- Código de administrador (permite crear torneos) ----------
+window.Org = (() => {
+  const clean = (c) => String(c || "").replace(/\s+/g, "").toUpperCase();
+  async function sha(s) {
+    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+    return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
+  const dbr = (p) => firebase.database().ref(p);
+  // Devuelve { h, name } si este navegador tiene un acceso de administrador vigente
+  async function current() {
+    const u = await window.authReady;
+    const h = (await dbr("orgmembers/" + u.uid + "/h").once("value")).val();
+    if (!h) return null;
+    const o = (await dbr("orgs/" + h).once("value")).val();
+    return o ? { h, name: o.name } : null;
+  }
+  async function enter(code) {
+    const c = clean(code);
+    if (c.length < 6) return { ok: false, err: "Escribe el código de administrador completo." };
+    try {
+      const u = await window.authReady, h = await sha("org:" + c);
+      const o = (await dbr("orgs/" + h).once("value")).val();
+      if (!o) return { ok: false, err: "Ese código de administrador no existe o fue retirado." };
+      await dbr("orgmembers/" + u.uid).set({ h });
+      return { ok: true, name: o.name };
+    } catch (e) { return { ok: false, err: "No se pudo comprobar el código: " + e.message }; }
+  }
+  async function leave() { const u = await window.authReady; await dbr("orgmembers/" + u.uid).remove().catch(() => {}); }
+  return { current, enter, leave, sha };
 })();

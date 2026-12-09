@@ -559,6 +559,21 @@ function startTournamentMode() {
   db.ref(`tlist/${TM.t}/status`).on("value", (s) => { tstatus = s.val() || "progreso"; updateLock(); });
 }
 
+// ---------- Menú: acceso de administrador ----------
+async function refreshOrg() {
+  try {
+    const o = await Org.current(), st = $("org-state");
+    $("btn-org-leave").classList.toggle("hidden", !o);
+    st.textContent = o ? `✅ Acceso activo: ${o.name}. Ya puedes crear y administrar torneos.` : "Con un código de administrador puedes crear y dirigir torneos.";
+  } catch (e) { /* sin conexión */ }
+}
+$("btn-org-enter").addEventListener("click", async () => {
+  const r = await Org.enter($("org-code").value);
+  if (!r.ok) { $("org-state").textContent = "⚠️ " + r.err; return; }
+  $("org-code").value = ""; refreshOrg();
+});
+$("btn-org-leave").addEventListener("click", async () => { await Org.leave(); refreshOrg(); });
+
 // ---------- Inicio ----------
 if (localStorage.axieName) $("lobby-name").value = localStorage.axieName;
 (window.authReady || Promise.reject(new Error("config"))).then((user) => {
@@ -571,6 +586,7 @@ if (localStorage.axieName) $("lobby-name").value = localStorage.axieName;
     else connTimer = setTimeout(() => showErr("Sin conexión con Firebase. Revisa databaseURL en firebase-config.js, que Realtime Database esté creada y que ningún bloqueador impida la conexión."), 6000);
   });
   if (TMODE) startTournamentMode();
+  refreshOrg();
   const saved = new URLSearchParams(location.search).get("sala") || sessionStorage.axieRoom;
   if (saved) joinRoom(saved);
 }).catch((e) => {

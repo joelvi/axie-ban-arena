@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <script>try{var t=localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
   <title>Panel del dueño – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20" />
-  <link rel="stylesheet" href="torneo.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="torneo.css?v=21" />
   <style>
     .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
     .stat{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:12px}
@@ -24,7 +25,7 @@
   <header class="t-top">
     <a href="index.html" class="hud-btn">← Volver al sitio</a>
     <h1>🔑 Panel del dueño</h1>
-    <button type="button" id="btn-out" class="hud-btn hidden">Cerrar sesión</button>
+    <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button><button type="button" id="btn-out" class="hud-btn hidden">Cerrar sesión</button></span>
   </header>
   <p id="a-msg" class="t-error hidden"></p>
   <main class="t-wrap">
@@ -38,6 +39,12 @@
       <div class="code-row"><span>Tu UID:</span><code id="a-uidv"></code><button type="button" class="mini-btn" id="btn-copy-uid">Copiar</button></div>
     </section>
     <section id="a-data" class="hidden" style="display:grid;gap:16px">
+      <div class="t-card">
+        <h3>🛡️ Administradores autorizados</h3>
+        <p class="muted">Quien tenga uno de estos códigos puede crear torneos y administrarlos por completo, pero no borrarlos. Si quitas un acceso, esa persona deja de poder crear torneos y administrar los suyos.</p>
+        <div class="paste-row"><input id="o-name" class="text-input" maxlength="20" placeholder="Nombre del administrador (máx. 20)" /><button type="button" id="o-add" class="mini-btn">Crear código</button></div>
+        <div id="o-list" class="adm-stack"></div>
+      </div>
       <div class="stats" id="a-stats"></div>
       <div class="t-card">
         <div class="paste-row">
@@ -51,8 +58,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=20"></script>
-  <script src="site.js?v=20"></script>
-  <script src="admin.js?v=20"></script>
+  <script src="firebase-config.js?v=21"></script>
+  <script src="site.js?v=21"></script>
+  <script src="admin.js?v=21"></script>
 </body>
 </html>

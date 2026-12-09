@@ -53,3 +53,34 @@ window.authReady.catch((e) => msg(authMsg(e)));
 if (typeof firebase !== "undefined" && firebase.apps.length) {
   firebase.auth().onAuthStateChanged((u) => { if (u && !u.isAnonymous) start(u); });
 }
+
+// ---------- Administradores autorizados (códigos para crear torneos) ----------
+let orgs = {};
+const makeCode = (n) => Array.from({ length: n }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+const orgHash = async (code) => { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("org:" + code)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); };
+function renderOrgs() {
+  const items = Object.entries(orgs).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  $("o-list").innerHTML = items.length ? items.map(([h, o]) => `<div class="mrow2"><div class="who"><span class="num">🛡️</span><div><strong>${esc(o.name)}</strong><small>creado ${o.at ? new Date(o.at).toLocaleDateString("es", { day: "2-digit", month: "short", year: "numeric" }) : ""}</small></div></div><div class="codebox"><code>${esc(o.code)}</code></div><div class="mng-btns"><button type="button" class="hud-btn" data-ocopy="${esc(o.code)}">Copiar código</button><button type="button" class="hud-btn" data-onew="${esc(h)}">🔑 Código nuevo</button><button type="button" class="hud-btn danger" data-odel="${esc(h)}">⛔ Quitar acceso</button></div></div>`).join("") : '<p class="muted">Aún no hay administradores autorizados.</p>';
+}
+async function addOrg(name, replaceH) {
+  const db = firebase.database(), code = makeCode(8), h = await orgHash(code), at = Date.now(), up = {};
+  up["orgs/" + h] = { name, at }; up["orgcodes/" + h] = { code, name, at };
+  if (replaceH) { up["orgs/" + replaceH] = null; up["orgcodes/" + replaceH] = null; }
+  await db.ref().update(up);
+}
+$("o-add").addEventListener("click", async () => {
+  const name = $("o-name").value.trim();
+  if (name.length < 1) return msg("Escribe el nombre del administrador.");
+  try { await addOrg(name); $("o-name").value = ""; msg(""); } catch (e) { msg("No se pudo crear: " + e.message); }
+});
+$("o-list").addEventListener("click", async (e) => {
+  const cp = e.target.closest("[data-ocopy]"), nw = e.target.closest("[data-onew]"), dl = e.target.closest("[data-odel]");
+  if (cp) (navigator.clipboard ? navigator.clipboard.writeText(cp.dataset.ocopy) : Promise.reject()).then(() => { cp.textContent = "✅ Copiado"; setTimeout(() => (cp.textContent = "Copiar código"), 1500); }).catch(() => window.prompt("Código:", cp.dataset.ocopy));
+  if (nw && confirm("El código anterior dejará de funcionar y deberás entregar el nuevo. ¿Continuar?")) addOrg(orgs[nw.dataset.onew].name, nw.dataset.onew).catch((er) => msg(er.message));
+  if (dl && confirm(`¿Quitar el acceso de «${orgs[dl.dataset.odel].name}»? Ya no podrá crear torneos ni administrar los suyos.`)) {
+    const h = dl.dataset.odel; firebase.database().ref().update({ ["orgs/" + h]: null, ["orgcodes/" + h]: null }).catch((er) => msg(er.message));
+  }
+});
+if (typeof firebase !== "undefined" && firebase.apps.length) firebase.auth().onAuthStateChanged((u) => {
+  if (u && !u.isAnonymous) firebase.database().ref("orgcodes").on("value", (s) => { orgs = s.val() || {}; renderOrgs(); }, () => {});
+});
