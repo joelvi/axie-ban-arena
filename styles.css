@@ -274,3 +274,5 @@ body{overflow-x:hidden}.arena-wrapper{overflow-x:hidden}
 :root[data-theme="light"] .mbox-form label{color:#a8690c}
 :root[data-theme="light"] .mbox-body code{background:#eef1f6;color:#1b2333}
 :root[data-theme="light"] .mbox.danger .mbox-card{border-color:#dc2626}
+[data-music]{cursor:pointer}
+.hud-controls [data-music],.t-top [data-music],.top-act [data-music]{padding:6px 10px}

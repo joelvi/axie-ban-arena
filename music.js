@@ -1,0 +1,76 @@
+// Música ambiental original (sintetizada con Web Audio, sin archivos): ambiente épico de sala de espera / selección de campeón.
+(() => {
+  let ctx, master, on = false, timer, step = 0, nextT = 0;
+  const KEY = "axieMusic", get = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+  const set = (v) => { try { localStorage.setItem(KEY, v); } catch (e) {} };
+  const BPM = 72, B = 60 / BPM;
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // Am - F - C - G (2 compases cada uno = 8 tiempos)
+  const CH = [[57, 60, 64], [53, 57, 60], [48, 55, 64], [55, 59, 62]], BASS = [45, 41, 48, 43];
+
+  function tone(t, f, dur, type, vol, atk, dest) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + atk);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function drum(t, vol) { // tambor grave tipo taiko
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.35);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.75);
+  }
+  function bar(i, t) { // un compás = 4 tiempos (i = índice de compás)
+    const c = Math.floor(i / 2) % 4, ch = CH[c];
+    if (i % 2 === 0) { // pad largo (acorde)
+      ch.forEach((n, k) => { tone(t, hz(n + 12), B * 8.5, "sawtooth", 0.018, B * 2.2); tone(t, hz(n), B * 8.5, "triangle", 0.03, B * 2.0); });
+      tone(t, hz(BASS[c]), B * 8, "sine", 0.09, 0.6);
+    }
+    // arpegio suave
+    const pat = [0, 1, 2, 1, 2, 1, 0, 1];
+    for (let s = 0; s < 8; s++) tone(t + s * B / 2, hz(ch[pat[s]] + 24), B * 1.2, "sine", 0.03, 0.01);
+    // melodía lenta en cada cambio de acorde
+    if (i % 2 === 0) { const m = [ch[2] + 12, ch[1] + 12, ch[2] + 19, ch[0] + 24][Math.floor(i / 2) % 4]; tone(t + B, hz(m), B * 3.5, "triangle", 0.045, 0.15); tone(t + B * 4, hz(m + 2 * (c % 2 ? -1 : 2)), B * 3, "triangle", 0.035, 0.15); }
+    // percusión épica
+    drum(t, 0.35); drum(t + B * 2, 0.2); if (i % 4 === 3) { drum(t + B * 3, 0.25); drum(t + B * 3.5, 0.25); }
+  }
+  function sched() {
+    while (nextT < ctx.currentTime + 2) { bar(step, nextT); step++; nextT += B * 4; }
+  }
+  function start() {
+    if (on) return;
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400;
+      const dl = ctx.createDelay(1); dl.delayTime.value = B * 0.75; const fb = ctx.createGain(); fb.gain.value = 0.35;
+      master.connect(lp); lp.connect(ctx.destination); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(ctx.destination);
+    }
+    ctx.resume(); on = true; set("on");
+    master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(0.7, ctx.currentTime + 2.5);
+    nextT = ctx.currentTime + 0.1; sched(); timer = setInterval(sched, 500); paint();
+  }
+  function stop() {
+    if (!on) return; on = false; set("off"); clearInterval(timer);
+    master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.6);
+    setTimeout(() => { if (!on) ctx.suspend(); }, 800); paint();
+  }
+  function paint() { document.querySelectorAll("[data-music]").forEach((b) => { b.textContent = on ? "🔊" : "🔇"; b.title = on ? "Silenciar música" : "Activar música"; b.setAttribute("aria-pressed", on); }); }
+  function init() {
+    document.querySelectorAll("[data-theme-toggle]").forEach((tb) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = tb.className; b.setAttribute("data-music", ""); b.setAttribute("aria-label", "Música");
+      tb.parentNode.insertBefore(b, tb);
+    });
+    paint();
+    document.addEventListener("click", (e) => { const b = e.target.closest("[data-music]"); if (b) { on ? stop() : start(); } });
+    // Los navegadores exigen un toque del usuario: si no la silenció antes, arranca con la primera interacción
+    if (get() !== "off") {
+      const first = () => { document.removeEventListener("pointerdown", first, true); if (get() !== "off" && !on) start(); };
+      document.addEventListener("pointerdown", first, true);
+    }
+    document.addEventListener("visibilitychange", () => { if (!ctx || !on) return; document.hidden ? ctx.suspend() : ctx.resume(); });
+  }
+  window.Music = { start, stop };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", init) : init();
+})();
