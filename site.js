@@ -66,9 +66,11 @@
       const ov = document.createElement("div");
       ov.className = "overlay-modal"; ov.style.zIndex = 999;
       ov.innerHTML = `<div class="modal-card" style="max-width:480px;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px">
-        <h3>👋 ¡Bienvenido!</h3>
-        <p style="line-height:1.55">Bienvenido a nuestra comunidad de torneos de <b>Axie Classic</b> 🏆🎮<br>Aquí nos reunimos para revivir la emoción de las batallas clásicas con la mejor vibra. Prepara tus equipos, disfruta cada jugada y recuerda que lo más importante es pasarla bien y disfrutar del juego en buena compañía. ¡Nos vemos en la arena! ⚔️😄</p>
-        <label for="site-name" style="font-weight:700">¿Cuál es tu nick?</label>
+        <h3>🏆 Comunidad de torneos de Axie Classic</h3>
+        <p style="line-height:1.55">¡Bienvenido! 🎮 Aquí nos reunimos para revivir la emoción de las batallas clásicas con la mejor vibra.</p>
+        <p style="line-height:1.55">Prepara tu equipo, disfruta cada jugada y recuerda que lo más importante es pasarla bien y compartir el juego en buena compañía.</p>
+        <p style="line-height:1.55;font-weight:700">¡Nos vemos en la arena! ⚔️😄</p>
+        <label for="site-name" style="font-weight:700;margin-top:4px">Para empezar, ¿cuál es tu nick?</label>
         <input id="site-name" class="text-input" maxlength="20" autocomplete="nickname" placeholder="Tu nick (máx. 20 caracteres)" />
         <button type="button" id="site-ok" class="action-pill gold">Entrar a la arena</button></div>`;
       document.body.appendChild(ov);
