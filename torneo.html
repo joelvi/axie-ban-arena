@@ -4,49 +4,49 @@
   <script>try{var t=localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="favicon.ico?v=23" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=23" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=23" />
+    <link rel="icon" href="favicon.ico?v=25" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=25" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=25" />
   <title>Torneos – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=23" />
-  <link rel="stylesheet" href="torneo.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="torneo.css?v=25" />
 </head>
 <body class="t-body">
   <header class="t-top">
-    <a href="index.html" class="hud-btn">⚔️ Arena de baneos</a>
-    <h1><img class="top-logo" src="favicon.png?v=23" alt="" /> Torneos Axie Classic</h1>
-    <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button><button type="button" id="t-home" class="hud-btn hidden">← Todos los torneos</button></span>
+    <a href="index.html" class="hud-btn" data-i18n="pArena">⚔️ Arena de baneos</a>
+    <h1><img class="top-logo" src="favicon.png?v=25" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
+    <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button><button type="button" id="t-home" class="hud-btn hidden" data-i18n="pAll">← Todos los torneos</button></span>
   </header>
   <p id="t-error" class="t-error hidden"></p>
 
   <!-- INICIO: lista, entrar con código, crear -->
   <main id="v-home" class="t-wrap">
-    <header class="home-head"><h2>Torneos</h2><p class="muted">Entra con tu código si participas, mira un torneo en vivo o crea uno nuevo.</p></header>
+    <header class="home-head"><h2 data-i18n="pH2">Torneos</h2><p class="muted" data-i18n="pSub">Entra con tu código si participas, mira un torneo en vivo o crea uno nuevo.</p></header>
     <article class="menu-card">
       <div class="menu-ico" aria-hidden="true">🔑</div>
-      <div class="menu-txt"><h4>Entrar con mi código</h4><p>Participantes, ayudantes y administradores: pega tu código de acceso o abre el enlace que te enviaron.</p>
-        <div class="paste-row"><input id="code-in" class="text-input" placeholder="Ej: K7M2P-A9F3KX" /><button type="button" id="btn-code" class="mini-btn">Entrar</button></div></div>
+      <div class="menu-txt"><h4 data-i18n="pCodeH">Entrar con mi código</h4><p data-i18n="pCodeP">Participantes, ayudantes y administradores: pega tu código de acceso o abre el enlace que te enviaron.</p>
+        <div class="paste-row"><input id="code-in" class="text-input" placeholder="Ej: K7M2P-A9F3KX" /><button type="button" id="btn-code" class="mini-btn" data-i18n="enter">Entrar</button></div></div>
     </article>
     <section class="t-card">
-      <h3 class="sec-title">🏆 Torneos</h3>
-      <p class="muted">Cualquiera puede abrir un torneo para ver el progreso, los equipos y los brackets.</p>
-      <div id="t-list"><p class="muted">Cargando…</p></div>
+      <h3 class="sec-title" data-i18n="pListH">🏆 Torneos</h3>
+      <p class="muted" data-i18n="pListP">Cualquiera puede abrir un torneo para ver el progreso, los equipos y los brackets.</p>
+      <div id="t-list"><p class="muted" data-i18n="pLoading">Cargando…</p></div>
     </section>
     <section class="t-card">
-      <h3 class="sec-title">➕ Crear un torneo</h3>
+      <h3 class="sec-title" data-i18n="pCreateH">➕ Crear un torneo</h3>
       <div id="create-lock">
-        <p class="muted">Solo los administradores autorizados pueden crear torneos. Si el administrador supremo te dio un código de administrador, escríbelo aquí.</p>
-        <div class="paste-row"><input id="org-in" class="text-input" placeholder="Código de administrador" autocomplete="off" /><button type="button" id="btn-org" class="mini-btn">Activar</button></div>
+        <p class="muted" data-i18n="pLock">Solo los administradores autorizados pueden crear torneos. Si el administrador supremo te dio un código de administrador, escríbelo aquí.</p>
+        <div class="paste-row"><input id="org-in" class="text-input" placeholder="Código de administrador" data-i18n-ph="aPh" autocomplete="off" /><button type="button" id="btn-org" class="mini-btn" data-i18n="aAct">Activar</button></div>
       </div>
       <div id="create-form" class="hidden">
         <p class="muted"><b id="create-who"></b> · Recibirás un código de acceso para cada jugador y otro para un ayudante. <button type="button" id="btn-org-out" class="linkbtn">Quitar mi acceso en este navegador</button></p>
         <div class="form-grid">
-          <div><label class="field-label" for="c-admin">Nombre del administrador del torneo</label><input id="c-admin" class="text-input" maxlength="20" /></div>
-          <div><label class="field-label" for="c-name">Nombre del torneo</label><input id="c-name" class="text-input" maxlength="40" /></div>
-          <div><label class="field-label" for="c-size">Participantes</label><select id="c-size" class="text-input"><option value="8">8 jugadores</option><option value="16">16 jugadores</option></select></div>
+          <div><label class="field-label" for="c-admin" data-i18n="pAdminName">Nombre del administrador del torneo</label><input id="c-admin" class="text-input" maxlength="20" /></div>
+          <div><label class="field-label" for="c-name" data-i18n="pTName">Nombre del torneo</label><input id="c-name" class="text-input" maxlength="40" /></div>
+          <div><label class="field-label" for="c-size" data-i18n="pPlayers">Participantes</label><select id="c-size" class="text-input"><option value="8" data-i18n="p8">8 jugadores</option><option value="16" data-i18n="p16">16 jugadores</option></select></div>
         </div>
-        <button type="button" id="btn-create" class="action-pill gold">Crear torneo</button>
+        <button type="button" id="btn-create" class="action-pill gold" data-i18n="pCreate">Crear torneo</button>
       </div>
     </section>
   </main>
@@ -62,8 +62,8 @@
     </section>
     <section id="announce" class="t-card announce hidden" aria-live="polite"></section>
     <nav class="t-tabs">
-      <button type="button" data-tab="players" class="on">👥 Participantes</button>
-      <button type="button" data-tab="draw">🎲 Sorteo</button>
+      <button type="button" data-tab="players" class="on" data-i18n="tabPlayers">👥 Participantes</button>
+      <button type="button" data-tab="draw" data-i18n="tabDraw">🎲 Sorteo</button>
       <button type="button" data-tab="bracket">🏆 Brackets</button>
       <button type="button" data-tab="admin" id="tab-admin" class="hidden">🔑 Admin</button>
     </nav>
@@ -119,9 +119,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=23"></script>
-  <script src="site.js?v=23"></script>
-  <script src="series.js?v=23"></script>
-  <script src="torneo.js?v=23"></script>
+  <script src="i18n.js?v=25"></script>
+  <script src="firebase-config.js?v=25"></script>
+  <script src="site.js?v=25"></script>
+  <script src="series.js?v=25"></script>
+  <script src="torneo.js?v=25"></script>
 </body>
 </html>

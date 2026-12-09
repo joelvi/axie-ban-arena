@@ -128,22 +128,22 @@ function renderGrids() {
 
 function phaseInfo() {
   const p = state.phase, n = nameOf;
-  if (p === "LOBBY") return ["Elige cómo quieres jugar para empezar", "INICIO", "Elige un modo"];
-  if (p === "COIN_CALL") return [`${n(state.coinCaller)} elige Cara o Cruz`, "MONEDA", "Sorteo inicial"];
-  if (p === "COIN_FLIP") return ["Lanzando la moneda…", "MONEDA", "Girando"];
-  if (p === "COIN_DECIDE") return [`¡${n(state.coinWinner)} ganó la moneda! Decide quién tiene el último baneo`, "ORDEN", "Elige ventaja"];
-  if (p === "BLIND_P1") return [`Baneo oculto: ${n(1)} elige 1 Axie de ${n(2)}`, "OCULTO 1/2", n(1)];
-  if (p === "BLIND_P2") return [`Baneo oculto: ${n(2)} elige 1 Axie de ${n(1)}`, "OCULTO 2/2", n(2)];
+  if (p === "LOBBY") return [t("phLobby"), t("lbStart"), t("sbMode")];
+  if (p === "COIN_CALL") return [t("phCall", { n: n(state.coinCaller) }), t("lbCoin"), t("sbDraw")];
+  if (p === "COIN_FLIP") return [t("phFlip"), t("lbCoin"), t("sbSpin")];
+  if (p === "COIN_DECIDE") return [t("phDecide", { n: n(state.coinWinner) }), t("lbOrder"), t("sbAdv")];
+  if (p === "BLIND_P1") return [t("phBlindP", { n: n(1), o: n(2) }), t("lbHidden") + " 1/2", n(1)];
+  if (p === "BLIND_P2") return [t("phBlindP", { n: n(2), o: n(1) }), t("lbHidden") + " 2/2", n(2)];
   if (p === "BLIND") {
     const c = (blind[1] ? 1 : 0) + (blind[2] ? 1 : 0);
-    const msg = !myRole ? "Baneo oculto en curso" : blind[myRole] ? "Tu baneo está enviado. Esperando al rival" : "Elige 1 Axie del rival; nadie lo verá hasta que ambos confirmen";
-    return [`${msg} (${c}/2 listos)`, "OCULTO", `${c}/2 listos`];
+    const msg = !myRole ? t("phBlindWatch") : blind[myRole] ? t("phBlindSent") : t("phBlindPick");
+    return [`${msg} (${t("phReady", { c })})`, t("lbHidden"), t("phReady", { c })];
   }
   if (p === "SEQ_DRAFT") {
-    const a = state.seqQueue[state.seqStep], t = state.seqQueue.length, k = state.seqStep + 1;
-    return [`Baneo secuencial (${k}/${t})${k === t ? " [ÚLTIMO BAN]" : ""}: turno de ${n(a)}`, `BAN ${k}/${t}`, n(a)];
+    const a = state.seqQueue[state.seqStep], tt = state.seqQueue.length, k = state.seqStep + 1;
+    return [t("phSeq", { k, t: tt, l: k === tt ? t("phLast") : "", n: n(a) }), `BAN ${k}/${tt}`, n(a)];
   }
-  return ["¡Baneos completados! Pulsa VER DRAFT para ver los Axies que le quedan a cada jugador", "VER DRAFT", "Draft restante"];
+  return [t("phDone"), t("phDoneBtn"), t("phDoneSub")];
 }
 
 function updateHUD() {
@@ -515,25 +515,24 @@ $("btn-summary-play").addEventListener("click", openMatch);
 $("btn-close-match").addEventListener("click", () => $("match-modal").classList.add("hidden"));
 function renderMatch() {
   const body = $("match-body");
-  if (!TMODE || !tm) { if (body) body.innerHTML = '<p class="muted">Cargando la partida del torneo…</p>'; return; }
+  if (!TMODE || !tm) { if (body) body.innerHTML = `<p class="muted">${t("mLoading")}</p>`; return; }
   const mySide = tm.a === TM.ps ? "a" : "b", opp = mySide === "a" ? "b" : "a";
   const sideOf = (seat) => (seat === AUTO ? mySide : opp); // lado del bracket que ocupa cada puesto de baneos
   const L = sideOf(1), R = sideOf(2), nmOf = (side) => esc(tnames[tm[side]] || "Jugador " + tm[side]);
   const sc = (side) => tm["w" + side] || 0, need = Series.need(tm), g = Series.gameNo(tm);
   const wallet = twallet[tm[opp]] || "", mine = tm[mySide === "a" ? "va" : "vb"];
-  const sideName = (v) => nmOf(v);
-  let h = `<div class="mscore"><div class="mp"><small>Jugador 1</small><b>${nmOf(L)}</b></div><div class="mnum">${sc(L)} – ${sc(R)}</div><div class="mp r"><small>Jugador 2</small><b>${nmOf(R)}</b></div></div><p class="muted center">Mejor de ${tm.bo} · gana quien llegue a ${need}${tm.id === "GF" ? " · el invicto parte con 1 punto" : ""}</p>`;
+  let h = `<div class="mscore"><div class="mp"><small>${t("mP1")}</small><b>${nmOf(L)}</b></div><div class="mnum">${sc(L)} – ${sc(R)}</div><div class="mp r"><small>${t("mP2")}</small><b>${nmOf(R)}</b></div></div><p class="muted center">${t("mBo", { bo: tm.bo, need })}${tm.id === "GF" ? t("mGfNote") : ""}</p>`;
   if (tm.winner) {
-    h += `<div class="mdone"><h4>🏆 Serie terminada</h4><p><b>${nmOf(tm.winner === tm.a ? "a" : "b")}</b> ganó la serie ${sc(L)} – ${sc(R)}.</p><button type="button" class="action-pill gold" id="btn-back-t">Volver al torneo</button></div>`;
+    h += `<div class="mdone"><h4>${t("mDoneH")}</h4><p>${t("mDoneP", { w: nmOf(tm.winner === tm.a ? "a" : "b"), a: sc(L), b: sc(R) })}</p><button type="button" class="action-pill gold" id="btn-back-t">${t("mBack")}</button></div>`;
   } else {
-    h += `<div class="mfriend"><h4>🤝 Agrega a tu rival en el juego</h4><p>Ronin de <b>${nmOf(opp)}</b>:</p>${wallet ? `<div class="paste-row"><code>${esc(wallet)}</code><button type="button" class="mini-btn" data-copyw="${esc(wallet)}">Copiar</button></div>` : '<p class="muted">Aún no está disponible.</p>'}<p class="muted">Agréguense como amigos y jueguen con los 7 Axies que les quedaron en el draft.</p></div>`;
-    h += `<h4 class="center">Partida ${g}: ¿ya terminó? ¿Quién ganó?</h4>`;
+    h += `<div class="mfriend"><h4>${t("mFriendH")}</h4><p>${t("mRonin", { n: nmOf(opp) })}</p>${wallet ? `<div class="paste-row"><code>${esc(wallet)}</code><button type="button" class="mini-btn" data-copyw="${esc(wallet)}">${t("copy")}</button></div>` : `<p class="muted">${t("mNoWallet")}</p>`}<p class="muted">${t("mFriendP")}</p></div>`;
+    h += `<h4 class="center">${t("mAsk", { g })}</h4>`;
     const blocked = !!tm.dispute;
-    h += `<div class="vote-row"><button type="button" class="vote ${mine === L ? "sel" : ""}" data-vote="${L}" ${blocked ? "disabled" : ""}>Ganó ${nmOf(L)}</button><button type="button" class="vote ${mine === R ? "sel" : ""}" data-vote="${R}" ${blocked ? "disabled" : ""}>Ganó ${nmOf(R)}</button></div>`;
-    if (blocked) h += '<p class="mwarn">⏳ Las respuestas no coincidieron 3 veces. La administración revisará quién ganó la partida y lo confirmará.</p>';
-    else if (mine) h += `<p class="muted center">Tu respuesta: <b>ganó ${sideName(mine)}</b>. Esperando la respuesta de tu rival… (puedes cambiarla)</p>`;
-    else if (tm.vt) h += `<p class="mwarn">⚠️ Las respuestas no coincidieron (${tm.vt}/3). Vuelvan a responder quién ganó la partida ${g}${tm.vt === 2 ? ". Si vuelve a fallar, decidirá la administración" : ""}.</p>`;
-    else h += '<p class="muted center">Cuando ambos respondan lo mismo, el punto se suma solo.</p>';
+    h += `<div class="vote-row"><button type="button" class="vote ${mine === L ? "sel" : ""}" data-vote="${L}" ${blocked ? "disabled" : ""}>${t("mWon", { n: nmOf(L) })}</button><button type="button" class="vote ${mine === R ? "sel" : ""}" data-vote="${R}" ${blocked ? "disabled" : ""}>${t("mWon", { n: nmOf(R) })}</button></div>`;
+    if (blocked) h += `<p class="mwarn">${t("mDisp")}</p>`;
+    else if (mine) h += `<p class="muted center">${t("mMine", { n: nmOf(mine) })}</p>`;
+    else if (tm.vt) h += `<p class="mwarn">${t("mMism", { vt: tm.vt, g, last: tm.vt === 2 ? t("mLast") : "" })}</p>`;
+    else h += `<p class="muted center">${t("mHint")}</p>`;
   }
   body.innerHTML = h;
 }
@@ -541,7 +540,7 @@ $("match-body").addEventListener("click", (e) => {
   const v = e.target.closest("[data-vote]");
   if (v && tm && !tm.winner && !tm.dispute) Series.vote(db, TM.t, TM.mid, tm.a === TM.ps ? "a" : "b", v.dataset.vote).catch(dbErr);
   const c = e.target.closest("[data-copyw]");
-  if (c) (navigator.clipboard ? navigator.clipboard.writeText(c.dataset.copyw) : Promise.reject()).then(() => { c.textContent = "✅ Copiado"; setTimeout(() => (c.textContent = "Copiar"), 1500); }).catch(() => window.prompt("Copia la dirección:", c.dataset.copyw));
+  if (c) (navigator.clipboard ? navigator.clipboard.writeText(c.dataset.copyw) : Promise.reject()).then(() => { c.textContent = t("copied"); setTimeout(() => (c.textContent = t("copy")), 1500); }).catch(() => window.prompt("Copia la dirección:", c.dataset.copyw));
   if (e.target.id === "btn-back-t") location.href = "torneo.html?t=" + TM.t;
 });
 function startTournamentMode() {
@@ -564,7 +563,7 @@ async function refreshOrg() {
   try {
     const o = await Org.current(), st = $("org-state");
     $("btn-org-leave").classList.toggle("hidden", !o);
-    st.textContent = o ? `✅ Acceso activo: ${o.name}. Ya puedes crear y administrar torneos.` : "Con un código de administrador puedes crear y dirigir torneos.";
+    st.textContent = o ? t("aStateOn", { n: o.name }) : t("aState");
   } catch (e) { /* sin conexión */ }
 }
 $("btn-org-enter").addEventListener("click", async () => {
@@ -596,3 +595,5 @@ if (localStorage.axieName) $("lobby-name").value = localStorage.axieName;
   $("btn-create-room").disabled = $("btn-join-room").disabled = true;
 });
 refresh();
+
+document.addEventListener("langchange", () => { try { refresh(); renderMatch(); refreshOrg(); } catch (e) { /* aún sin iniciar */ } });
