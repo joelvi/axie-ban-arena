@@ -3,7 +3,7 @@
   let ctx, master, on = false, timer, step = 0, nextT = 0;
   const KEY = "axieMusic", get = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
   const set = (v) => { try { localStorage.setItem(KEY, v); } catch (e) {} };
-  const BPM = 72, B = 60 / BPM;
+  const BPM = 54, B = 60 / BPM;
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   // Am - F - C - G (2 compases cada uno = 8 tiempos)
   const CH = [[57, 60, 64], [53, 57, 60], [48, 55, 64], [55, 59, 62]], BASS = [45, 41, 48, 43];
@@ -15,12 +15,19 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + dur + 0.05);
   }
-  function drum(t, vol) { // tambor grave tipo taiko
+  let nb; const noise = () => { if (!nb) { nb = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return nb; };
+  // Tambor de guerra: cuerpo grave que cae + golpe de parche (ruido filtrado) + cola con eco
+  function drum(t, vol, f0 = 95, f1 = 38, len = 0.9) {
     const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = "sine"; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.45);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.75);
+    o.type = "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 0.4);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.05);
+    const n = ctx.createBufferSource(), ng = ctx.createGain(), nf = ctx.createBiquadFilter();
+    n.buffer = noise(); nf.type = "bandpass"; nf.frequency.value = f0 * 2.2; nf.Q.value = 0.9;
+    ng.gain.setValueAtTime(vol * 0.9, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    n.connect(nf); nf.connect(ng); ng.connect(master); n.start(t); n.stop(t + 0.2);
   }
+  const tom = (t, v) => drum(t, v, 150, 70, 0.5); // tom medio para los redobles
   function bar(i, t) { // un compás = 4 tiempos (i = índice de compás)
     const c = Math.floor(i / 2) % 4, ch = CH[c];
     if (i % 2 === 0) { // pad largo (acorde)
@@ -29,11 +36,13 @@
     }
     // arpegio suave
     const pat = [0, 1, 2, 1, 2, 1, 0, 1];
-    for (let s = 0; s < 8; s++) tone(t + s * B / 2, hz(ch[pat[s]] + 0), B * 1.4, "sine", 0.045, 0.01);
+    for (let s = 0; s < 8; s++) tone(t + s * B / 2, hz(ch[pat[s]] + 0), B * 1.4, "sine", 0.02, 0.01);
     // melodía lenta en cada cambio de acorde
     if (i % 2 === 0) { const m = [ch[2] - 12, ch[1] - 12, ch[2] - 5, ch[0]][Math.floor(i / 2) % 4]; tone(t + B, hz(m), B * 3.5, "triangle", 0.07, 0.15); tone(t + B * 4, hz(m + 2 * (c % 2 ? -1 : 2)), B * 3, "triangle", 0.05, 0.15); }
-    // percusión épica
-    drum(t, 0.6); drum(t + B * 2, 0.35); if (i % 4 === 3) { drum(t + B * 3, 0.4); drum(t + B * 3.5, 0.4); }
+    // percusión épica estilo selección de campeones: golpe, respuesta, redoble
+    drum(t, 0.8); drum(t + B * 2, 0.55);
+    tom(t + B * 1.5, 0.3); tom(t + B * 3, 0.35); tom(t + B * 3.5, 0.4);
+    if (i % 4 === 3) { for (let k = 0; k < 6; k++) tom(t + B * (2.5 + k * 0.25), 0.2 + k * 0.06); drum(t + B * 4 - 0.01, 0.9, 80, 32, 1.4); }
   }
   function sched() {
     while (nextT < ctx.currentTime + 2) { bar(step, nextT); step++; nextT += B * 4; }
@@ -43,7 +52,7 @@
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
-      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 600;
       const dl = ctx.createDelay(1); dl.delayTime.value = B * 0.75; const fb = ctx.createGain(); fb.gain.value = 0.35;
       master.connect(lp); lp.connect(ctx.destination); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(ctx.destination);
     }
