@@ -28,7 +28,22 @@ function simulate(seed, n, dur) {
 }
 // Doble eliminación. Series mejor de 5, 3 o 1 (según el torneo) y Gran Final mejor de 7, 5 o 3; el invicto parte con 1 victoria.
 function buildBracket(order, n, bo = 5, gf = 7) {
-  const k = Math.log2(n), M = {}, sl = (i) => (i % 2 ? "a" : "b"), lay = seedLayout(n);
+  if (n === 6) {
+    // 6 jugadores: los sembrados 1 y 2 descansan en la Ronda 1 (bye). Winners en 3 rondas, Losers en 4.
+    const M = {}, add = (id, br, round, b, a = 0, bb = 0) => (M[id] = { id, br, round, bo: b, a, b: bb, wa: 0, wb: 0, winner: 0, winTo: null, loseTo: null });
+    const o = (p) => order[p - 1];
+    add("W1-1", "W", 1, bo, o(3), o(6)); add("W1-2", "W", 1, bo, o(4), o(5));
+    add("W2-1", "W", 2, bo, o(1)); add("W2-2", "W", 2, bo, o(2)); add("W3-1", "W", 3, bo);
+    add("L1-1", "L", 1, bo); add("L2-1", "L", 2, bo); add("L3-1", "L", 3, bo); add("L4-1", "L", 4, bo);
+    add("GF", "G", 1, gf); M.GF.wa = 1;
+    const w = (id, win, lose) => { M[id].winTo = win; M[id].loseTo = lose; };
+    w("W1-1", ["W2-2", "b"], ["L1-1", "a"]); w("W1-2", ["W2-1", "b"], ["L1-1", "b"]);
+    w("W2-1", ["W3-1", "a"], ["L2-1", "a"]); w("W2-2", ["W3-1", "b"], ["L2-1", "b"]);
+    w("W3-1", ["GF", "a"], ["L4-1", "b"]);
+    w("L1-1", ["L3-1", "a"], null); w("L2-1", ["L3-1", "b"], null); w("L3-1", ["L4-1", "a"], null); w("L4-1", ["GF", "b"], null);
+    return M;
+  }
+  const k = Math.ceil(Math.log2(n)), M = {}, sl = (i) => (i % 2 ? "a" : "b"), lay = seedLayout(n);
   const add = (id, br, round, bo) => (M[id] = { id, br, round, bo, a: 0, b: 0, wa: 0, wb: 0, winner: 0, winTo: null, loseTo: null });
   for (let r = 1; r <= k; r++) for (let i = 1; i <= n >> r; i++) add(`W${r}-${i}`, "W", r, bo);
   for (let lr = 1; lr <= 2 * (k - 1); lr++) for (let i = 1; i <= n >> (Math.ceil(lr / 2) + 1); i++) add(`L${lr}-${i}`, "L", lr, bo);
@@ -518,9 +533,9 @@ async function manualDraw() {
   const rows = Array.from({ length: n }, (_, i) => `<div class="mrow3"><span class="num">${i + 1}</span><select class="text-input">${optList}</select></div>`).join("");
   const sels = () => [...document.querySelectorAll("#md-grid select")];
   const refresh = () => {
-    const vals = sels().map((s) => +s.value), lay = seedLayout(n), nm = (p) => (vals[p - 1] ? esc((T.players[vals[p - 1]] || {}).name || "#" + vals[p - 1]) : "—");
+    const vals = sels().map((s) => +s.value), lay = n === 6 ? [3, 6, 4, 5] : seedLayout(n), nm = (p) => (vals[p - 1] ? esc((T.players[vals[p - 1]] || {}).name || "#" + vals[p - 1]) : "—");
     sels().forEach((s) => { [...s.options].forEach((o) => (o.disabled = +o.value !== 0 && +o.value !== +s.value && vals.includes(+o.value))); s.classList.toggle("miss", +s.value === 0); });
-    $("md-prev").innerHTML = Array.from({ length: n / 2 }, (_, i) => `<div><b>${lay[2 * i]}</b> ${nm(lay[2 * i])} <span>vs</span> <b>${lay[2 * i + 1]}</b> ${nm(lay[2 * i + 1])}</div>`).join("");
+    $("md-prev").innerHTML = Array.from({ length: n === 6 ? 2 : n / 2 }, (_, i) => `<div><b>${lay[2 * i]}</b> ${nm(lay[2 * i])} <span>vs</span> <b>${lay[2 * i + 1]}</b> ${nm(lay[2 * i + 1])}</div>`).join("") + (n === 6 ? `<div><b>1</b> ${nm(1)} y <b>2</b> ${nm(2)} <span>pasan directo a la Ronda 2</span></div>` : "");
   };
   const save = async (el, done) => {
     const vals = sels().map((s) => +s.value);
@@ -693,7 +708,7 @@ function renderBracket() {
   const B = T.bracket, n = T.meta.size;
   if (!B) { $("bracket").innerHTML = '<div class="t-card"><p>Aún no hay brackets: se crean al hacer el sorteo.</p></div>'; return; }
   if (!drawDone()) { $("bracket").innerHTML = '<div class="t-card"><p>🎲 Sorteo en curso… los brackets aparecerán al terminar la carrera.</p></div>'; return; }
-  const k = Math.log2(n), list = Object.values(B);
+  const k = Math.ceil(Math.log2(n)), list = Object.values(B);
   const get = (br, r) => list.filter((m) => m.br === br && m.round === r).sort((a, b) => +a.id.split("-")[1] - +b.id.split("-")[1]);
   const seq = ["W1", "L1", "W2", "L2"]; // orden de numeración: W1, L1, W2, L2, L3, W3, L4, L5, W4, L6…
   for (let r = 3; r <= k; r++) seq.push(`L${2 * r - 3}`, `W${r}`, `L${2 * r - 2}`);
@@ -883,7 +898,7 @@ function roundName(m, k) {
 const agoTxt = (ms) => { const s = Math.max(0, Math.round((now() - ms) / 1000)); return s < 90 ? "hace un momento" : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} d`; };
 function renderHistory() {
   if (!T.meta || !$("hist-list")) return;
-  const k = Math.log2(T.meta.size);
+  const k = Math.ceil(Math.log2(T.meta.size));
   const done = (T.bracket ? Object.values(T.bracket) : []).filter((m) => m.winner && m.a && m.b)
     .sort((x, y) => (y.at || 0) - (x.at || 0) || (lastNums[y.id] || 0) - (lastNums[x.id] || 0));
   $("hist-count").textContent = done.length ? `${done.length} partida${done.length === 1 ? "" : "s"}` : "";

@@ -58,6 +58,7 @@
     pF1: ["Series de 1 partida · Gran Final mejor de 3", "Single-game series · Grand Final best of 3", "Isang laro bawat serye · Grand Final best of 3"],
     p4: ["4 jugadores", "4 players", "4 manlalaro"],
     p8: ["8 jugadores", "8 players", "8 manlalaro"],
+    p6: ["6 jugadores", "6 players", "6 manlalaro"],
     p16: ["16 jugadores", "16 players", "16 manlalaro"],
     pCreate: ["Crear torneo", "Create tournament", "Gumawa ng torneo"],
     tabPlayers: ["👥 Participantes", "👥 Players", "👥 Mga Kalahok"],
