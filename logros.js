@@ -79,6 +79,39 @@
     A("perfect", "Perfección", "Gana un torneo clásico sin perder ni una sola partida. Todo 3-0.", "gem", "mythic", (P) => P.perfect, 1, true)
   ];
 
+  // Logros propios de los duos: ids distintos, se ganan solo en torneos de duos y solo por pareja.
+  // Jugar en duos nunca da logros individuales, ni al revés.
+  const DN = {
+    debut: ["Primer dúo", "Jueguen su primer torneo de duos juntos."],
+    first: ["Cerebro compartido", "Ganen su primera serie como pareja. Cuenta todas las victorias."],
+    r1: ["Dos cabezas, una ronda", "Ganen una serie de la Ronda 1 de Winners."],
+    sweep: ["Sincronía perfecta", "Ganen una serie sin perder ni una sola partida (series de 3 o más)."],
+    rec: ["Segundo aire", "Ganen una serie en el Losers Bracket. Cuenta cada vez."],
+    rec5: ["Dúo fénix", "Ganen 5 series en el Losers Bracket."],
+    streak3: ["Dúo en racha", "Encadenen 3 victorias de serie seguidas."],
+    streak5: ["Dúo en llamas", "Encadenen 5 victorias de serie seguidas."],
+    streak10: ["Dúo imparable", "Encadenen 10 victorias de serie seguidas."],
+    vet5: ["Compañeros de batalla", "Jueguen 5 torneos de duos juntos."],
+    vet10: ["Hermandad", "Jueguen 10 torneos de duos juntos."],
+    w10: ["Estrategas", "Acumulen 10 series ganadas como pareja."],
+    w25: ["Mentes brillantes", "Acumulen 25 series ganadas como pareja."],
+    w50: ["Dúo legendario", "Acumulen 50 series ganadas como pareja."],
+    semi: ["Dúo semifinalista", "Lleguen a las semifinales de un torneo de 6 o más parejas."],
+    nodrop: ["Juntos no se rinden", "Lleguen a semifinales viniendo desde el Losers Bracket."],
+    final: ["Dúo finalista", "Lleguen a la Gran Final."],
+    champ: ["Dúo campeón", "Ganen un torneo de duos, del tamaño que sea."],
+    abyss: ["Del abismo, juntos", "Sean campeones habiendo perdido al menos una serie en el camino."],
+    dynasty: ["Dinastía de dos", "Ganen 3 torneos de duos como pareja."],
+    elite16: ["Élite del Gran Clásico de duos", "Lleguen a semifinales en un Gran Clásico (16 parejas, mejor de 5)."],
+    final16: ["Finalistas del Gran Clásico de duos", "Jueguen la Gran Final de un Gran Clásico de 16 parejas."],
+    classic: ["Dúo campeón clásico", "Ganen un torneo clásico de duos: 8 o 16 parejas, series al mejor de 5."],
+    king16: ["Reyes del Gran Clásico de duos", "Ganen un Gran Clásico de 16 parejas. La corona más difícil."],
+    inv8: ["Dúo invicto", "Ganen un torneo clásico de duos sin perder ninguna serie."],
+    inv16: ["Dúo invicto del Gran Clásico", "Ganen un Gran Clásico de duos sin perder ninguna serie."],
+    perfect: ["Coordinación perfecta", "Ganen un torneo clásico de duos sin perder ni una sola partida. Todo 3-0."]
+  };
+  const ACH_D = ACH.map((a) => A("d_" + a.id, DN[a.id][0], DN[a.id][1], a.g, a.r, a.v, a.t, a.cnt));
+
   // ---------- Motor de estadísticas ----------
   const norm = (w) => String(w || "").trim().toLowerCase().replace(/^ronin:/, "0x");
   const tierOf = (t) => (t.bo === 5 && t.size === 16 ? { k: "gran", n: "Gran Clásico", w: 3 } : t.bo === 5 && t.size === 8 ? { k: "clasico", n: "Clásico", w: 2 } : { k: "amistoso", n: "Amistoso", w: 1 });
@@ -164,13 +197,13 @@
     });
     return M;
   }
-  const evaluate = (P) => ACH.map((a) => { const v = a.v(P); return { a, v, done: v >= a.t }; });
+  const evaluate = (P) => (P.members ? ACH_D : ACH).map((a) => { const v = a.v(P); return { a, v, done: v >= a.t }; });
 
   // ---------- Lectura de todos los torneos ----------
   const cache = {};
   async function loadAll(db, force) {
     const ls = (await db.ref("tlist").once("value")).val() || {};
-    const ids = Object.keys(ls).filter((id) => (ls[id].status === "final" || ls[id].status === "progreso") && !ls[id].hidden); // los ocultos no cuentan
+    const ids = Object.keys(ls).filter((id) => (ls[id].status === "final" || ls[id].status === "progreso") && !ls[id].hidden && !ls[id].test); // los ocultos no cuentan
     const out = await Promise.all(ids.map(async (id) => {
       const m = ls[id], key = id + ":" + m.status;
       if (!force && m.status === "final" && cache[key]) return cache[key];
@@ -270,7 +303,7 @@
   function openPanel() {
     css(); if (document.getElementById("lg-panel")) return closePanel();
     const w = myWal(), h = w ? histOf(w) : [], last = w ? readAt(w) : 0;
-    const items = h.map((x) => { const a = ACH.find((q) => q.id === x.id); if (!a) return ""; const R = RAR[a.r];
+    const items = h.map((x) => { const a = ACH.find((q) => q.id === x.id) || ACH_D.find((q) => q.id === x.id); if (!a) return ""; const R = RAR[a.r];
       return `<div class="pn-it${x.t > last ? " new" : ""}" style="--rc:${R.c}"><div class="ic">${icon(a.g, a.r)}</div><div><b>${esc(a.name)}${a.cnt && x.v > 1 ? ` <em>×${x.v}</em>` : ""}</b><span>${x.rep ? "Otra vez · " : ""}${R.n} · ${ago(x.t)}</span></div></div>`; }).join("");
     const p = document.createElement("div"); p.id = "lg-panel";
     p.innerHTML = `<div class="pn-h"><b>🔔 Historial de logros</b><button type="button" class="pn-x" aria-label="Cerrar">✕</button></div><div class="pn-l">${items || `<p class="pn-e">${w ? "Todavía no has desbloqueado logros. ¡Gana tu primera serie!" : "Para ver tus logros entra a un torneo con tu código o escribe tu wallet en la Sala de la Fama."}</p>`}</div><a class="pn-f" href="hall.html">🏛️ Ir a la Sala de la Fama →</a>`;
@@ -290,5 +323,11 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
   }
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", initBell) : initBell();
-  window.Logros = { ACH, RAR, icon, build, evaluate, loadAll, check, maybe, norm, tierOf, toast, esc };
+  // Aviso de prueba: solo muestra la notificación (con su sonido) y lo apunta en la campana; no guarda ningún logro
+  function fake(id) {
+    const a = ACH.find((q) => q.id === id) || ACH_D.find((q) => q.id === id); if (!a) return;
+    toast({ ...a, name: a.name + " 🧪" }, 1, false);
+    const w = myWal(); if (w) pushHist(w, [[a, 1, false]]);
+  }
+  window.Logros = { fake, ACH, ACH_D, RAR, icon, build, evaluate, loadAll, check, maybe, norm, tierOf, toast, esc };
 })();

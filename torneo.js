@@ -66,7 +66,7 @@ function seedLayout(n) { let s = [1]; while (s.length < n) { const t = s.length 
 
 let db, offset = 0, tid = null, tab = "players", playedAt = 0, seen = {}, pendingSave = {}, playersLoaded = false, raf, saveTimer;
 let me = { admin: false, helper: false, slot: 0 };
-const T = { rg: {}, meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, pw: {}, pw2: {}, pn2: {}, grants: {}, sec: {} };
+const T = { rg: {}, meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, pw: {}, pw2: {}, pn2: {}, tc: {}, grants: {}, sec: {} };
 const TS = () => firebase.database.ServerValue.TIMESTAMP;
 const isDuo = () => !!T.meta && T.meta.mode === "duo";
 const NMAX = () => (isDuo() ? 40 : 20); // un duo se llama «A & B»
@@ -99,7 +99,7 @@ function copyText(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) :
 function renderList(snap) { lastList = snap.val() || {}; drawList(); }
 function drawList() {
   const all = lastList || {}, sorted = Object.keys(all).sort((a, b) => all[b].created - all[a].created);
-  const ids = sorted.filter((id) => !all[id].hidden), hid = isOwner ? sorted.filter((id) => all[id].hidden) : []; // los ocultos solo los ve el administrador supremo
+  const ids = sorted.filter((id) => !all[id].hidden && (isOwner || !all[id].test)), hid = isOwner ? sorted.filter((id) => all[id].hidden) : []; // los ocultos solo los ve el administrador supremo
   const lbl = { progreso: "En progreso", registro: "Inscripciones abiertas", final: "Finalizado", cancelado: "Cancelado" };
   const fmt = (ts) => (ts ? new Date(ts).toLocaleDateString("es", { day: "2-digit", month: "short", year: "numeric" }) : "");
   const item = (id) => {
@@ -120,6 +120,7 @@ function renderCreate() {
   $("create-form").classList.toggle("hidden", !ok);
   $("create-lock").classList.toggle("hidden", ok);
   if (ok && !$("c-admin").dataset.set) { $("c-admin").dataset.set = "1"; if (orgInfo && !$("c-admin").value) $("c-admin").value = orgInfo.name.slice(0, 20); }
+  $("btn-create-test").classList.toggle("hidden", !isOwner);
   $("create-who").textContent = isOwner ? "Administrador supremo" : orgInfo ? `Administrador: ${orgInfo.name}` : "";
 }
 async function loadOrg() { try { orgInfo = await Org.current(); } catch (e) { orgInfo = null; } renderCreate(); }
@@ -129,10 +130,29 @@ $("btn-org").addEventListener("click", async () => {
   $("t-error").classList.add("hidden"); $("org-in").value = ""; await loadOrg();
 });
 $("btn-org-out").addEventListener("click", async () => { await Org.leave(); orgInfo = null; renderCreate(); });
-$("btn-create").addEventListener("click", async () => {
+// ---------- Torneo de PRUEBA (solo el administrador supremo): jugadores con datos automáticos ----------
+const rndHex = (n) => Array.from({ length: n }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("");
+function testData(i, duo) {
+  const ids = new Set(); while (ids.size < 10) ids.add(String(1000 + Math.floor(Math.random() * 8000000)));
+  return { name: duo ? `Prueba ${i}A & ${i}B` : `Prueba ${i}`, wallet: "0x" + rndHex(40), ids: [...ids] };
+}
+// Llena los puestos libres con nombre, wallet y 10 Axies, ya confirmados. codes: { slot: código } (solo al crear)
+async function fillTest(id, size, duo, codes) {
+  const taken = (await db.ref(`tourn/${id}/owners`).once("value")).val() || {}, up = {};
+  for (let i = 1; i <= size; i++) {
+    if (taken[i]) continue;
+    const d = testData(i, duo);
+    up[`players/${i}`] = { name: d.name, joined: true, n: 10, ready: true };
+    up[`wallets/${i}`] = d.wallet; up[`ids/${i}/l`] = d.ids;
+    if (codes && codes[i]) up[`tcodes/${i}`] = codes[i];
+  }
+  await db.ref(`tourn/${id}`).update(up);
+}
+async function doCreate(test) {
   if (!db) return showErr(initMsg);
   if (!canCreate()) return showErr("Solo un administrador autorizado puede crear torneos.");
-  const adminName = $("c-admin").value.trim(), name = $("c-name").value.trim(), size = +$("c-size").value, mode = $("c-mode").value === "duo" ? "duo" : "solo", [bo, gf] = $("c-format").value.split("-").map(Number);
+  const adminName = $("c-admin").value.trim() || (test ? "Administrador" : ""), name = (test ? "🧪 PRUEBA · " : "") + ($("c-name").value.trim() || (test ? "Torneo de prueba" : "")), size = +$("c-size").value, mode = $("c-mode").value === "duo" ? "duo" : "solo", [bo, gf] = $("c-format").value.split("-").map(Number);
+  if (test && !isOwner) return showErr("Solo el administrador supremo puede crear torneos de prueba.");
   if (!adminName || !name) return showErr("Escribe tu nombre y el nombre del torneo.");
   const id = makeCode(5);
   const roles = [{ role: "admin", slot: 0, label: "Administrador" }, { role: "helper", slot: 0, label: "Ayudante" },
@@ -144,13 +164,16 @@ $("btn-create").addEventListener("click", async () => {
     await db.ref(`tourn/${id}/creator`).set(uid);
     await db.ref("tourn/" + id).update(codes);
     await db.ref(`tourn/${id}/roles/${uid}/admin`).set({ code: adminHash });
-    await db.ref("tlist/" + id).set({ name, adminName, size, mode, bo, gf, status: "registro", created: TS(), owner: uid, v: 2, orgH: isOwner ? "owner" : orgInfo.h });
+    await db.ref("tlist/" + id).set({ name, adminName, size, mode, bo, gf, status: "registro", created: TS(), owner: uid, v: 2, ...(test ? { test: true } : {}), orgH: isOwner ? "owner" : orgInfo.h });
   } catch (e) { return showErr(e); }
   localStorage["axieRoles_" + id] = JSON.stringify(roles.map((r) => ({ label: r.label, code: `${id}-${r.code}` })));
   localStorage["axieAcc_" + id] = JSON.stringify([roles[0].code]);
+  if (test) { try { await fillTest(id, size, mode === "duo", Object.fromEntries(roles.filter((r) => r.role === "player").map((r) => [r.slot, r.code]))); } catch (e) { showErr(e); } }
   tab = "admin";
   openTourney(id);
-});
+}
+$("btn-create").addEventListener("click", () => doCreate(false));
+$("btn-create-test").addEventListener("click", () => doCreate(true));
 
 async function enterWithCode(raw) {
   if (!db) return showErr(initMsg);
@@ -162,7 +185,8 @@ async function enterWithCode(raw) {
   if (!snap.exists()) return bad("Ese código no existe o el administrador lo reemplazó por uno nuevo. Pídele que te dé otro.");
   $("t-error").classList.add("hidden");
   const cc = snap.val();
-  if (cc.role === "player" && window.Perfil) { // para inscribirse hace falta el perfil (así el puesto queda ligado a tu usuario)
+  const tsnap = cc.role === "player" ? await db.ref(`tlist/${id}/test`).once("value").catch(() => null) : null, isTest = !!tsnap && tsnap.val() === true; // en las pruebas no hace falta perfil
+  if (cc.role === "player" && window.Perfil && !isTest) { // para inscribirse hace falta el perfil (así el puesto queda ligado a tu usuario)
     await Perfil.ready;
     if (!Perfil.has()) {
       try { sessionStorage.axiePendingCode = raw; } catch (e) { /* sigue */ }
@@ -266,11 +290,27 @@ function syncPrivate() {
   listen("pw", db.ref(`${base()}/pw`), (s) => { T.pw = s.val() || {}; render(); }); // Ronin personal (Sala de la Fama)
   listen("pw2", db.ref(`${base()}/pw2`), (s) => { T.pw2 = s.val() || {}; render(); }); // duos: Ronin personal del compañero
   listen("pn2", db.ref(`${base()}/pn2`), (s) => { T.pn2 = s.val() || {}; render(); }); // duos: nombre del compañero
+  if (T.meta.test && st) listen("tc", db.ref(`${base()}/tcodes`), (s) => { T.tc = s.val() || {}; render(); }); // códigos de los jugadores de prueba (solo la administración los lee)
+  else unlisten("tc");
+  if (T.meta.test && mine) listen("fake", db.ref(`${base()}/fake/${mine}`), onFake); // avisos de logros falsos para este puesto
+  else unlisten("fake");
   if (st) listen("gr", db.ref(`${base()}/grants`), (s) => { T.grants = s.val() || {}; render(); });
   else if (mine) listen("gr", db.ref(`${base()}/grants/${mine}`), (s) => { T.grants = s.val() ? { [mine]: s.val() } : {}; render(); });
   else { unlisten("gr"); T.grants = {}; }
   if (T.released) listen("sec", db.ref(`${base()}/editsec`), (s) => { T.sec = s.val() || {}; render(); });
   else unlisten("sec");
+}
+// Avisos de logros de mentira: la administración los manda y el que juega ese puesto ve la notificación
+let fakeInit = false;
+function onFake(s) {
+  const v = s.val() || {}, key = "axieFake_" + tid;
+  let seenF = []; try { seenF = JSON.parse(localStorage[key] || "[]"); } catch (e) { /* sigue */ }
+  Object.entries(v).sort((a, b) => (a[1].at || 0) - (b[1].at || 0)).forEach(([k, x]) => {
+    if (seenF.includes(k)) return; seenF.push(k);
+    if (fakeInit || now() - (x.at || 0) < 120000) { if (window.Logros && Logros.fake) Logros.fake(x.id); } // al abrir, no repite los viejos
+  });
+  fakeInit = true;
+  try { localStorage[key] = JSON.stringify(seenF.slice(-60)); } catch (e) { /* sigue */ }
 }
 // Antes de la liberación, solo el dueño del puesto puede leer el detalle de sus propios cambios
 function loadMySec() {
@@ -326,7 +366,7 @@ function render() {
 }
 // Guarda mi wallet y, cuando cambian los resultados, revisa si desbloqueé un logro
 function trackLogros() {
-  const w = me.slot && myPW(), w2 = isDuo() ? T.pw2[me.slot] : ""; if (!w || !window.Logros || (isDuo() && !w2)) return; // solo: tu Ronin personal; duos: la de la pareja
+  const w = me.slot && !(T.meta && T.meta.test) && myPW(), w2 = isDuo() ? T.pw2[me.slot] : ""; if (!w || !window.Logros || (isDuo() && !w2)) return; // solo: tu Ronin personal; duos: la de la pareja
   Logros.maybe(db, w, (isDuo() ? "d" : "") + Object.values(T.bracket || {}).filter((m) => m.winner).length + ":" + ((T.meta && T.meta.status) || ""), w2);
 }
 document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); } });
@@ -342,20 +382,20 @@ function renderForm() {
   const mine = me.slot ? T.players[me.slot] || {} : null;
   $("me-form").classList.toggle("hidden", !mine);
   if (!mine || !playersLoaded) return;
-  const s = me.slot, prof = !!myPW(), duo = isDuo();
+  const s = me.slot, tst = !!T.meta.test, prof = !!myPW() || tst, duo = isDuo(); // en las pruebas no hace falta perfil
   $("f-gate").classList.toggle("hidden", prof);
-  $("f-pwbox").classList.toggle("hidden", !prof); $("f-pw").textContent = myPW();
+  $("f-pwbox").classList.toggle("hidden", !myPW()); $("f-pw").textContent = myPW();
   $("f-duo").classList.toggle("hidden", !duo);
   $("f-name").maxLength = NMAX();
   $("f-name-l").textContent = duo ? "Nombre de la pareja (se arma solo con los dos usuarios)" : "Nombre (máx. 20 caracteres)";
   // Mi Ronin personal queda registrada en mi puesto: de ahí sale mi progreso en la Sala de la Fama
-  if (prof && !closed() && nrm(T.pw[s]) !== nrm(myPW()) && pwSent !== s + ":" + myPW()) { pwSent = s + ":" + myPW(); db.ref(`${base()}/pw/${s}`).set(myPW()).catch(showErr); }
+  if (!tst && prof && !closed() && nrm(T.pw[s]) !== nrm(myPW()) && pwSent !== s + ":" + myPW()) { pwSent = s + ":" + myPW(); db.ref(`${base()}/pw/${s}`).set(myPW()).catch(showErr); }
   const rw = T.wallets[s] || "", remoteLoan = !!rw && prof && nrm(rw) !== nrm(myPW());
   if (!loanTouched) $("f-loan").checked = remoteLoan;
   const loan = $("f-loan").checked;
   $("f-walbox").classList.toggle("hidden", !loan);
   $("f-loan").disabled = closed() || !prof;
-  if (prof && !loan && !closed() && !rw && walSent !== String(s)) { walSent = String(s); db.ref(`${base()}/wallets/${s}`).set(myPW()).catch(showErr); } // sin cuenta prestada, juegas con tu Ronin personal
+  if (!tst && prof && !loan && !closed() && !rw && walSent !== String(s)) { walSent = String(s); db.ref(`${base()}/wallets/${s}`).set(myPW()).catch(showErr); } // sin cuenta prestada, juegas con tu Ronin personal
   // Trae lo que escribió el administrador (o otra pestaña) sin pisar lo que el jugador está escribiendo ahora
   const remote = { "f-name": mine.name || "", "f-wallet": rw, "f-ids": T.myIds.join(" ") };
   Object.entries(remote).forEach(([id, v]) => {
@@ -436,14 +476,15 @@ Object.keys(FIELD).forEach((id) => $(id).addEventListener("input", () => {
 }));
 $("btn-ack").addEventListener("click", () => db.ref(`${base()}/players/${me.slot}/byAdmin`).set(null));
 $("btn-ready").addEventListener("click", async () => {
-  if (!myPW()) return window.Perfil && Perfil.open({ why: GATE_WHY });
+  const tst = !!(T.meta && T.meta.test);
+  if (!myPW() && !tst) return window.Perfil && Perfil.open({ why: GATE_WHY });
   const d = readForm(), s = me.slot;
   const fail = (t) => { $("f-note").textContent = t; };
   if (!d.name || !/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet) || d.ids.length !== 10 || new Set(d.ids).size !== 10) return fail("Completa tu nombre, una dirección Ronin válida y 10 IDs distintos.");
   if (d.loan && nrm(d.wallet) === nrm(d.pw)) return fail("Marcaste «cuenta prestada» pero escribiste tu propia Ronin. Desmarca la casilla, o escribe la Ronin de la cuenta que te prestaron.");
-  if (isDuo() && !(T.pw2[s] && T.pn2[s])) return fail("Elige a tu compañero: escribe su usuario y pulsa «Buscar».");
+  if (isDuo() && !tst && !(T.pw2[s] && T.pn2[s])) return fail("Elige a tu compañero: escribe su usuario y pulsa «Buscar».");
   if (!(await ask({ icon: "🔒", title: "¿Confirmar tus 10 Axies?", body: "Después de confirmar no podrás modificarlos. Si te equivocas, la administración puede darte un permiso para cambiar un Axie y se anunciará públicamente.", okLabel: "Sí, confirmar mis Axies" }))) return;
-  db.ref(base()).update({ [`players/${s}/name`]: d.name.slice(0, NMAX()), [`players/${s}/joined`]: true, [`players/${s}/n`]: 10, [`players/${s}/byAdmin`]: null, [`players/${s}/alert`]: null, [`wallets/${s}`]: d.wallet.slice(0, 60), [`pw/${s}`]: d.pw, [`ids/${s}/l`]: d.ids, [`players/${s}/ready`]: true }).catch(showErr);
+  db.ref(base()).update({ [`players/${s}/name`]: d.name.slice(0, NMAX()), [`players/${s}/joined`]: true, [`players/${s}/n`]: 10, [`players/${s}/byAdmin`]: null, [`players/${s}/alert`]: null, [`wallets/${s}`]: d.wallet.slice(0, 60), ...(tst ? {} : { [`pw/${s}`]: d.pw }), [`ids/${s}/l`]: d.ids, [`players/${s}/ready`]: true }).catch(showErr);
 });
 // Cambio de UN Axie con permiso: se anuncia a todos, con el motivo que escribió la administración
 $("btn-change").addEventListener("click", async () => {
@@ -1017,12 +1058,33 @@ function renderAdmin() {
     h += "</div></div>";
   }
   h += `</div>${lines.length ? `<button type="button" class="hud-btn" data-copy="${esc(lines.join("\n"))}">📋 Copiar todos los códigos</button>` : ""}</div>`;
+  if (m.test) {
+    const opts = (L, pre) => L.map((a) => `<option value="${esc(a.id)}">${esc(a.name)} · ${esc(window.Logros.RAR[a.r].n)}</option>`).join("");
+    h += `<div class="t-card test"><h3>🧪 Torneo de prueba</h3><p class="muted">Aquí nada cuenta para la Sala de la Fama ni para los logros. Entra como cualquier jugador para probar los baneos y todo lo demás: cada persona toma un puesto distinto (si quieres cambiar, usa «Salir» en tu chip de arriba y entra con otro). Para que dos de ustedes se enfrenten, usa el sorteo manual.</p>
+      <div class="mng">${Array.from({ length: n }, (_, k) => k + 1).map((i) => { const pl2 = T.players[i] || {}, taken = claimed(i) && T.own[i] !== uid; return `<div class="mrow2"><div class="who"><span class="num">${i}</span><div><strong>${esc(pl2.name || "Sin datos")}</strong><small>${taken ? "🔐 ocupado por otra persona" : i === me.slot ? "Tú juegas aquí" : "libre"}</small></div></div><div></div><div class="mng-btns">${T.tc[i] && !taken && i !== me.slot ? `<button type="button" class="hud-btn" data-playas="${i}">🎮 Jugar como #${i}</button>` : ""}</div></div>`; }).join("")}</div>
+      <div class="btnrow"><button type="button" class="hud-btn" data-testfill="1">🧪 Llenar datos de prueba en los puestos libres</button></div>
+      <h4 style="margin-top:14px">🎖️ Mandar un aviso de logro falso</h4>
+      <p class="muted">Quien juegue ese puesto verá la notificación con su sonido. Sirve para ver cómo se ve, nada se guarda.</p>
+      <div class="paste-row"><select id="fk-slot" class="text-input" style="width:auto">${Array.from({ length: n }, (_, k) => `<option value="${k + 1}">Puesto #${k + 1}</option>`).join("")}</select>
+      <select id="fk-ach" class="text-input"><optgroup label="Individuales">${opts(window.Logros.ACH)}</optgroup><optgroup label="Duos">${opts(window.Logros.ACH_D)}</optgroup></select>
+      <button type="button" class="mini-btn" data-fakesend="1">Mandar aviso</button></div></div>`;
+  }
   if (isOwner && T.meta) h += T.meta.hidden
     ? `<div class="t-card zone"><h3>🙈 Torneo oculto</h3><p>Solo tú lo ves y sus resultados no cuentan para los logros. Puedes restaurarlo o borrarlo para siempre.</p><div class="btnrow"><button type="button" class="action-pill gold" data-unhide="${esc(tid)}">👁️ Restaurar</button><button type="button" class="action-pill danger" data-del="${esc(tid)}">🗑️ Borrar definitivamente</button></div></div>`
     : `<div class="t-card zone"><h3>🙈 Ocultar torneo</h3><p>Útil para pruebas: nadie más lo verá y sus logros dejarán de contar. Si lo restauras, vuelven a sumar. Para borrarlo del todo, primero ocúltalo.</p><button type="button" class="action-pill dark" data-hide="${esc(tid)}">🙈 Ocultar torneo</button></div>`;
   if (manager()) h += `<div class="t-card zone"><h3>⛔ Zona de peligro</h3><p>Cancelar cierra el torneo para todos. Quedará en el historial y no se puede reabrir.</p><button type="button" class="action-pill danger" data-cancel="${esc(tid)}">Cancelar torneo</button></div>`;
   $("codes-box").innerHTML = h;
 }
+
+$("codes-box").addEventListener("click", async (e) => {
+  const pa = e.target.closest("[data-playas]"), tf = e.target.closest("[data-testfill]"), fs = e.target.closest("[data-fakesend]");
+  if (pa && T.meta && T.meta.test) return enterWithCode(`${tid}-${T.tc[pa.dataset.playas]}`);
+  if (tf && T.meta && T.meta.test && staff()) { try { await fillTest(tid, T.meta.size, isDuo(), null); } catch (er) { showErr(er); } return; }
+  if (fs && T.meta && T.meta.test && staff()) {
+    const slot = $("fk-slot").value, id = $("fk-ach").value;
+    db.ref(`${base()}/fake/${slot}`).push({ id, at: TS() }).then(() => { fs.textContent = "✅ Enviado"; setTimeout(() => (fs.textContent = "Mandar aviso"), 1500); }).catch(showErr);
+  }
+});
 
 // ---------- Historial de enfrentamientos (como el Battle Log, con el ganador y el perdedor) ----------
 function roundName(m, k) {

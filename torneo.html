@@ -4,18 +4,18 @@
   <script>try{var t=localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="favicon.ico?v=55" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=55" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=55" />
+    <link rel="icon" href="favicon.ico?v=57" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=57" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=57" />
   <title>Torneos – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=55" />
-  <link rel="stylesheet" href="torneo.css?v=55" />
+  <link rel="stylesheet" href="styles.css?v=57" />
+  <link rel="stylesheet" href="torneo.css?v=57" />
 </head>
 <body class="t-body">
   <header class="t-top">
     <a href="index.html" class="hud-btn" data-i18n="pArena">🏠 Menú principal</a>
-    <h1><img class="top-logo" src="favicon.png?v=55" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
+    <h1><img class="top-logo" src="favicon.png?v=57" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
     <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button><button type="button" id="t-home" class="hud-btn hidden" data-i18n="pAll">← Todos los torneos</button></span>
   </header>
   <p id="t-error" class="t-error hidden"></p>
@@ -49,6 +49,7 @@
           <div><label class="field-label" for="c-format" data-i18n="pFormat">Formato de las series</label><select id="c-format" class="text-input"><option value="5-7" data-i18n="pF5">Series mejor de 5 (ganar 3) · Gran Final mejor de 7</option><option value="3-5" data-i18n="pF3">Series mejor de 3 (ganar 2) · Gran Final mejor de 5</option><option value="1-3" data-i18n="pF1">Series de 1 partida · Gran Final mejor de 3</option></select></div>
         </div>
         <button type="button" id="btn-create" class="action-pill gold" data-i18n="pCreate">Crear torneo</button>
+        <button type="button" id="btn-create-test" class="action-pill dark hidden" title="Solo el administrador supremo: crea el torneo con jugadores de prueba ya listos">🧪 Crear torneo de PRUEBA (datos automáticos)</button>
       </div>
     </section>
   </main>
@@ -131,15 +132,15 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="i18n.js?v=55"></script>
-  <script src="music.js?v=55"></script>
-  <script src="firebase-config.js?v=55"></script>
-  <script src="site.js?v=55"></script>
+  <script src="i18n.js?v=57"></script>
+  <script src="music.js?v=57"></script>
+  <script src="firebase-config.js?v=57"></script>
+  <script src="site.js?v=57"></script>
   <script>window.SFX_NOCLICK = true;</script>
-  <script src="sfx.js?v=55"></script>
-  <script src="logros.js?v=55"></script>
-  <script src="perfil.js?v=55"></script>
-  <script src="series.js?v=55"></script>
-  <script src="torneo.js?v=55"></script>
+  <script src="sfx.js?v=57"></script>
+  <script src="logros.js?v=57"></script>
+  <script src="perfil.js?v=57"></script>
+  <script src="series.js?v=57"></script>
+  <script src="torneo.js?v=57"></script>
 </body>
 </html>
