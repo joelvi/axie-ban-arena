@@ -40,7 +40,7 @@
     aLeave: ["Quitar mi acceso", "Remove my access", "Alisin ang aking access"],
     foot: ["Hecho para la comunidad de Axie Infinity Classic", "Made for the Axie Infinity Classic community", "Ginawa para sa komunidad ng Axie Infinity Classic"],
     // Página de torneos
-    pArena: ["⚔️ Arena de baneos", "⚔️ Ban arena", "⚔️ Arena ng ban"],
+    pArena: ["🏠 Menú principal", "🏠 Main menu", "🏠 Pangunahing menu"],
     pTitle: ["Torneos Axie Classic", "Axie Classic Tournaments", "Mga Torneo ng Axie Classic"],
     pAll: ["← Todos los torneos", "← All tournaments", "← Lahat ng torneo"],
     pH2: ["Torneos", "Tournaments", "Mga Torneo"],

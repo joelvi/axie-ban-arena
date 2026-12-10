@@ -186,6 +186,17 @@
 @keyframes lgIn{from{transform:translateX(120%) scale(.9);opacity:0}to{transform:none;opacity:1}}@keyframes lgOut{to{transform:translateX(120%);opacity:0}}
 @keyframes lgShine{to{transform:translateX(120%)}}@keyframes lgPop{0%{transform:scale(0) rotate(-40deg)}100%{transform:none}}
 @keyframes lgSpark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(0)}}
+.lg-bell{position:relative}.lg-bell .bd{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#ef4444;color:#fff;font:800 .68rem/18px Inter,sans-serif;text-align:center;animation:lgPulse 1.6s infinite}
+@keyframes lgPulse{50%{box-shadow:0 0 0 5px rgba(239,68,68,.25)}}
+#lg-panel{position:fixed;top:58px;right:12px;z-index:1900;width:min(380px,calc(100vw - 24px));max-height:72vh;display:flex;flex-direction:column;border-radius:16px;background:var(--surface,#121a2b);color:var(--text,#e8edf7);border:1px solid var(--line,rgba(242,193,78,.3));box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden;animation:lgIn .3s both}
+#lg-panel .pn-h{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line-soft,rgba(255,255,255,.1))}
+#lg-panel .pn-x{background:none;border:0;color:inherit;font-size:1rem;cursor:pointer}
+#lg-panel .pn-l{overflow-y:auto;display:grid;gap:2px;padding:6px}
+#lg-panel .pn-it{display:grid;grid-template-columns:46px 1fr;gap:10px;align-items:center;padding:8px;border-radius:12px;border-left:3px solid transparent}
+#lg-panel .pn-it.new{background:rgba(242,193,78,.12);border-left-color:var(--rc)}
+#lg-panel .pn-it .ic{width:46px;height:46px}#lg-panel .pn-it b{display:block;font-size:.92rem}#lg-panel .pn-it em{font-style:normal;padding:0 6px;border-radius:999px;background:var(--rc);color:#0b1020;font-size:.72rem}
+#lg-panel .pn-it span{font-size:.78rem;color:var(--muted,#9aa7c2)}#lg-panel .pn-e{padding:18px 12px;color:var(--muted,#9aa7c2);line-height:1.5}
+#lg-panel .pn-f{display:block;text-align:center;padding:12px;font-weight:700;color:var(--gold,#f2c14e);text-decoration:none;border-top:1px solid var(--line-soft,rgba(255,255,255,.1))}
 @media (prefers-reduced-motion:reduce){.lg-toast,.lg-toast .ic,.lg-toast::before{animation:none}}`;
     document.head.appendChild(s);
   }
@@ -211,6 +222,7 @@
       evaluate(P).forEach((r) => { if (!r.done) return; const val = r.a.cnt ? r.v : 1; now[r.a.id] = val; if (!(r.a.id in seen)) news.push([r.a, val, false]); else if (r.a.cnt && val > seen[r.a.id]) news.push([r.a, val, true]); });
       try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) {}
       news.sort((x, y) => RAR[y[0].r].w - RAR[x[0].r].w);
+      if (news.length) pushHist(w, news);
       news.slice(0, 3).forEach((n, i) => setTimeout(() => toast(n[0], n[1], n[2]), i * 1800));
       if (news.length > 3) setTimeout(() => { css(); const box = document.getElementById("lg-toasts"); const el = document.createElement("div"); el.className = "lg-toast"; el.style.setProperty("--rc", "#f2c14e"); el.innerHTML = `<div class="ic">${icon("star", "legendary")}</div><div><small>Y hay más</small><b>+${news.length - 3} logros</b><span>Míralos todos en la Sala de la Fama.</span></div>`; box.appendChild(el); el.addEventListener("click", () => (location.href = "hall.html")); setTimeout(() => el.remove(), 7000); }, 3 * 1800);
       return { P, news, first };
@@ -222,5 +234,44 @@
     const t = Date.now(); if (!wallet || (sig === lastSig && t - lastRun < 60000) || t - lastRun < 8000) return;
     lastRun = t; lastSig = sig; check(db, wallet);
   }
+
+  // ---------- Campana: historial de logros ----------
+  const HK = (w) => "axieLogHist_" + w, RK = (w) => "axieLogRead_" + w;
+  const myWal = () => { try { return norm(localStorage.axieWallet || ""); } catch (e) { return ""; } };
+  const histOf = (w) => { try { return JSON.parse(localStorage.getItem(HK(w)) || "[]") || []; } catch (e) { return []; } };
+  const readAt = (w) => { try { return +(localStorage.getItem(RK(w)) || 0); } catch (e) { return 0; } };
+  function pushHist(w, news) {
+    const h = histOf(w), t = Date.now(); news.forEach((n, i) => h.unshift({ id: n[0].id, v: n[1], rep: n[2], t: t + (news.length - i) }));
+    try { localStorage.setItem(HK(w), JSON.stringify(h.slice(0, 100))); } catch (e) {} paintBell();
+  }
+  function paintBell() {
+    const w = myWal(), n = w ? histOf(w).filter((x) => x.t > readAt(w)).length : 0;
+    document.querySelectorAll("[data-bell]").forEach((b) => { let k = b.querySelector(".bd"); if (n) { if (!k) { k = document.createElement("span"); k.className = "bd"; b.appendChild(k); } k.textContent = n > 9 ? "9+" : n; } else if (k) k.remove(); });
+  }
+  const ago = (t) => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 90 ? "hace un momento" : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} d`; };
+  function closePanel() { const p = document.getElementById("lg-panel"); if (p) p.remove(); }
+  function openPanel() {
+    css(); if (document.getElementById("lg-panel")) return closePanel();
+    const w = myWal(), h = w ? histOf(w) : [], last = w ? readAt(w) : 0;
+    const items = h.map((x) => { const a = ACH.find((q) => q.id === x.id); if (!a) return ""; const R = RAR[a.r];
+      return `<div class="pn-it${x.t > last ? " new" : ""}" style="--rc:${R.c}"><div class="ic">${icon(a.g, a.r)}</div><div><b>${esc(a.name)}${a.cnt && x.v > 1 ? ` <em>×${x.v}</em>` : ""}</b><span>${x.rep ? "Otra vez · " : ""}${R.n} · ${ago(x.t)}</span></div></div>`; }).join("");
+    const p = document.createElement("div"); p.id = "lg-panel";
+    p.innerHTML = `<div class="pn-h"><b>🔔 Historial de logros</b><button type="button" class="pn-x" aria-label="Cerrar">✕</button></div><div class="pn-l">${items || `<p class="pn-e">${w ? "Todavía no has desbloqueado logros. ¡Gana tu primera serie!" : "Para ver tus logros entra a un torneo con tu código o escribe tu wallet en la Sala de la Fama."}</p>`}</div><a class="pn-f" href="hall.html">🏛️ Ir a la Sala de la Fama →</a>`;
+    document.body.appendChild(p);
+    if (w) { try { localStorage.setItem(RK(w), String(Date.now() + 1000)); } catch (e) {} paintBell(); }
+    p.querySelector(".pn-x").addEventListener("click", closePanel);
+  }
+  function initBell() {
+    css();
+    document.querySelectorAll("[data-theme-toggle]").forEach((tb) => {
+      if (tb.parentNode.querySelector("[data-bell]")) return;
+      const b = document.createElement("button"); b.type = "button"; b.className = tb.className + " lg-bell"; b.setAttribute("data-bell", ""); b.setAttribute("aria-label", "Historial de logros"); b.title = "Historial de logros"; b.textContent = "🔔";
+      tb.parentNode.insertBefore(b, tb);
+    });
+    paintBell();
+    document.addEventListener("click", (e) => { if (e.target.closest("[data-bell]")) { e.stopPropagation(); openPanel(); } else if (!e.target.closest("#lg-panel")) closePanel(); }, true);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
+  }
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", initBell) : initBell();
   window.Logros = { ACH, RAR, icon, build, evaluate, loadAll, check, maybe, norm, tierOf, toast, esc };
 })();
