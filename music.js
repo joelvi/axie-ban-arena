@@ -115,7 +115,7 @@
   function ownerPicker() {
     const radios = (name, cur0, none) => (none ? '<label class="chk"><input type="radio" name="' + name + '" value="none"' + (!cur0 ? " checked" : "") + '> Ninguna (silencio)</label>' : "") + TRACKS.map((t) => '<label class="chk"><input type="radio" name="' + name + '" value="' + t.id + '"' + (cur0 === t.id ? " checked" : "") + '> ' + t.name + '</label>').join("");
     const val = (n) => { const r = document.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : null; };
-    window.modalBox({ icon: "🎼", title: "Música del sitio", html: true,
+    const pr = window.modalBox({ icon: "🎼", title: "Música del sitio", html: true,
       body: '<div class="mbox-form"><label>🎮 Sala de baneos (suena al entrar a baneos)</label>' + radios("mtb", remote || "war", false) + '<label>🏠 Música general (menú y torneos, desde el primer toque)</label>' + radios("mtm", menuR, true) + '<span class="hint">«Probar sala» y «Probar general» solo las oyes tú.</span><div class="err" id="mtk-err"></div></div>',
       buttons: [
         { label: "Cerrar", kind: "dark", value: false },
@@ -125,6 +125,7 @@
           const m = val("mtm"); preview(null);
           firebase.database().ref("config").update({ music: val("mtb"), musicMenu: m === "none" ? null : m }).then(() => done(true)).catch((er) => { document.getElementById("mtk-err").textContent = er.message; }); } }
       ] });
+    pr.then(() => preview(null)); // al cerrar, termina la prueba: cada pista suena solo donde corresponde
   }
   function ownerBtn() {
     if (ownerSet || typeof firebase === "undefined" || !firebase.apps.length) return;
