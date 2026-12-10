@@ -291,7 +291,7 @@
   const histOf = (w) => { try { return JSON.parse(localStorage.getItem(HK(w)) || "[]") || []; } catch (e) { return []; } };
   const readAt = (w) => { try { return +(localStorage.getItem(RK(w)) || 0); } catch (e) { return 0; } };
   function pushHist(w, news) {
-    const h = histOf(w), t = Date.now(); news.forEach((n, i) => h.unshift({ id: n[0].id, v: n[1], rep: n[2], t: t + (news.length - i) }));
+    const h = histOf(w), t = Date.now(); news.forEach((n, i) => h.unshift({ id: n[0].id, v: n[1], rep: n[2], t: t + (news.length - i), f: n[3] ? 1 : 0 }));
     try { localStorage.setItem(HK(w), JSON.stringify(h.slice(0, 100))); } catch (e) {} paintBell();
   }
   function paintBell() {
@@ -299,9 +299,22 @@
     document.querySelectorAll("[data-bell]").forEach((b) => { let k = b.querySelector(".bd"); if (n) { if (!k) { k = document.createElement("span"); k.className = "bd"; b.appendChild(k); } k.textContent = n > 9 ? "9+" : n; } else if (k) k.remove(); });
   }
   const ago = (t) => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 90 ? "hace un momento" : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} d`; };
+  // Quita de la campana los logros que ya no se tienen (por ejemplo, porque borraron o ocultaron el torneo donde se ganaron)
+  async function prune(db) {
+    const w = myWal(); if (!w) return false;
+    try {
+      const tours = await loadAll(db), ok = new Set(), P = build(tours).get(w);
+      if (P) evaluate(P).forEach((r) => r.done && ok.add(r.a.id)); else { try { localStorage.removeItem("axieLogros_" + w); } catch (e) {} }
+      build(tours, "team").forEach((T) => { if (T.members && T.members.includes(w)) evaluate(T).forEach((r) => r.done && ok.add(r.a.id)); });
+      const h = histOf(w), keep = h.filter((x) => ok.has(x.id) || (x.f && Date.now() - x.t < 3600000)); // los avisos de prueba duran 1 hora
+      if (keep.length === h.length) return false;
+      localStorage.setItem(HK(w), JSON.stringify(keep)); paintBell(); return true;
+    } catch (e) { return false; }
+  }
   function closePanel() { const p = document.getElementById("lg-panel"); if (p) p.remove(); }
-  function openPanel() {
-    css(); if (document.getElementById("lg-panel")) return closePanel();
+  function openPanel(again) {
+    css(); if (document.getElementById("lg-panel")) { if (again) closePanel(); else return closePanel(); }
+    if (!again && window.firebase && firebase.apps.length && window.authReady) window.authReady.then(() => prune(firebase.database())).then((ch) => { if (ch && document.getElementById("lg-panel")) openPanel(true); }).catch(() => {});
     const w = myWal(), h = w ? histOf(w) : [], last = w ? readAt(w) : 0;
     const items = h.map((x) => { const a = ACH.find((q) => q.id === x.id) || ACH_D.find((q) => q.id === x.id); if (!a) return ""; const R = RAR[a.r];
       return `<div class="pn-it${x.t > last ? " new" : ""}" style="--rc:${R.c}"><div class="ic">${icon(a.g, a.r)}</div><div><b>${esc(a.name)}${a.cnt && x.v > 1 ? ` <em>×${x.v}</em>` : ""}</b><span>${x.rep ? "Otra vez · " : ""}${R.n} · ${ago(x.t)}</span></div></div>`; }).join("");
@@ -319,6 +332,7 @@
       tb.parentNode.insertBefore(b, tb);
     });
     paintBell();
+    if (window.authReady && window.firebase) window.authReady.then(() => prune(firebase.database())).catch(() => {}); // al entrar, limpia lo de torneos que ya no existen
     document.addEventListener("click", (e) => { if (e.target.closest("[data-bell]")) { e.stopPropagation(); openPanel(); } else if (!e.target.closest("#lg-panel")) closePanel(); }, true);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
   }
@@ -327,7 +341,7 @@
   function fake(id) {
     const a = ACH.find((q) => q.id === id) || ACH_D.find((q) => q.id === id); if (!a) return;
     toast({ ...a, name: a.name + " 🧪" }, 1, false);
-    const w = myWal(); if (w) pushHist(w, [[a, 1, false]]);
+    const w = myWal(); if (w) pushHist(w, [[a, 1, false, true]]);
   }
   window.Logros = { fake, ACH, ACH_D, RAR, icon, build, evaluate, loadAll, check, maybe, norm, tierOf, toast, esc };
 })();
