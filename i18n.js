@@ -112,7 +112,7 @@
     mHint: ["Cuando ambos respondan lo mismo, el punto se suma solo.", "When both answer the same, the point is added automatically.", "Kapag pareho ang sagot ng dalawa, kusang madadagdag ang puntos."],
     mLoading: ["Cargando la partida del torneo…", "Loading the tournament match…", "Nilo-load ang laban ng torneo…"]
   };
-  const LANGS = { es: "Español", en: "English", fil: "Filipino" };
+  const LANGS = { es: "Español", en: "English", fil: "Tagalog" };
   const norm = (l) => { l = String(l || "").toLowerCase(); return l.startsWith("es") ? "es" : l.startsWith("fil") || l.startsWith("tl") ? "fil" : l.startsWith("en") ? "en" : "es"; };
   let lang = "es";
   try { lang = LANGS[localStorage.axieLang] ? localStorage.axieLang : norm(navigator.language); } catch (e) { lang = norm(navigator.language); }
