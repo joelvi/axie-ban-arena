@@ -74,6 +74,7 @@
   function save() { try { if (on && cur) localStorage.setItem(SK, JSON.stringify({ id: cur.id, pos: cur.src ? (audio ? audio.currentTime : 0) : step, ts: Date.now() })); } catch (e) {} }
   function saved(id) { try { const s = JSON.parse(localStorage.getItem(SK) || "null"); return s && s.id === id && Date.now() - s.ts < 600000 ? s.pos : 0; } catch (e) { return 0; } }
   function play() { // arranca la pista elegida
+    haltTok++;
     cur = pick() || TRACKS[0];
     const resume = saved(cur.id);
     if (cur.src) {
@@ -90,10 +91,14 @@
     ctx.resume(); master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(0.7, ctx.currentTime + 2.5);
     step = Math.floor(resume) || 0; nextT = ctx.currentTime + 0.1; sched(); timer = setInterval(sched, 500);
   }
+  let haltTok = 0;
   function halt(quick) { // detiene lo que esté sonando
     save();
     clearInterval(timer); clearInterval(fade);
-    if (audio && !audio.paused) { const a = audio; fade = setInterval(() => { a.volume = Math.max(0, a.volume - 0.1); if (a.volume <= 0) { clearInterval(fade); a.pause(); } }, 60); }
+    if (audio && !audio.paused) { // en iOS/móvil el volumen del <audio> no se puede cambiar: se pausa por tiempo, no por volumen
+      const a = audio, tok = ++haltTok; fade = setInterval(() => { a.volume = Math.max(0, a.volume - 0.1); }, 60);
+      setTimeout(() => { clearInterval(fade); if (tok === haltTok) a.pause(); }, quick ? 350 : 650);
+    }
     if (ctx && master) { const mm = master; mm.gain.cancelScheduledValues(ctx.currentTime); mm.gain.setValueAtTime(mm.gain.value, ctx.currentTime); mm.gain.linearRampToValueAtTime(0, ctx.currentTime + (quick ? 0.3 : 0.6)); setTimeout(() => { try { mm.disconnect(); } catch (e) {} if (!on && ctx) ctx.suspend(); }, 2500); }
   }
   // Decide qué debe sonar según dónde esté el visitante (sala de baneos o resto del sitio)

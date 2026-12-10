@@ -87,7 +87,7 @@ function setHero(side, axie, banned = false) {
 
 function clearSelection() {
   state.selSide = state.selIndex = null;
-  $("target-preview-text").textContent = "Selecciona un Axie enemigo abajo";
+  $("target-preview-text").textContent = "Selecciona un Axie enemigo";
   $("btn-confirm-ban").disabled = true;
 }
 
@@ -134,6 +134,7 @@ function renderGrids() {
         if (!targetable) return;
         state.selSide = side; state.selIndex = idx;
         if (window.SFX) SFX.select();
+        if (matchMedia("(max-width:900px)").matches) setTimeout(() => $("confirm-ban-box").scrollIntoView({ block: "nearest", behavior: "smooth" }), 60); // en móvil el botón queda a la vista
         $("target-preview-text").textContent = `Objetivo marcado: #${axie.id} (${nameOf(side)})`;
         $("btn-confirm-ban").disabled = false;
         renderGrids();
@@ -617,3 +618,14 @@ if (localStorage.axieName) $("lobby-name").value = localStorage.axieName;
 refresh();
 
 document.addEventListener("langchange", () => { try { refresh(); renderMatch(); refreshOrg(); } catch (e) { /* aún sin iniciar */ } });
+
+// Móvil: el botón de confirmar baneo se coloca entre las dos cuadrículas, junto a los Axies
+(() => {
+  const box = $("confirm-ban-box"), home = box.parentNode, next = box.nextSibling, mq = matchMedia("(max-width:900px)");
+  const place = () => {
+    const right = document.querySelector(".dock-wing.right-wing"), dock = right && right.parentNode;
+    if (mq.matches && dock) { box.classList.add("in-dock"); dock.insertBefore(box, right); }
+    else { box.classList.remove("in-dock"); home.insertBefore(box, next && next.parentNode === home ? next : null); }
+  };
+  place(); (mq.addEventListener ? mq.addEventListener("change", place) : mq.addListener(place));
+})();
