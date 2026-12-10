@@ -46,7 +46,7 @@ function renderStats() {
 function renderBoard() {
   const L = ranked(profiles(filter)), top = L.slice(0, 3), rest = L.slice(3), solo = md === "solo";
   if (!L.length) {
-    $("h-podium").innerHTML = '<div class="empty"><div class="empty-ico">🏛️</div><h3>${solo ? "La sala espera a sus primeros héroes" : "La sala de duos espera a sus primeras parejas"}</h3><p>${solo ? "Cuando se juegue la primera serie de un torneo con perfiles, aparecerán aquí los puntos, los títulos y los logros." : "Cuando se juegue la primera serie de un torneo de duos con perfiles, aparecerán aquí las parejas y sus puntos."}</p></div>';
+    $("h-podium").innerHTML = `<div class="empty"><div class="empty-ico">🏛️</div><h3>${solo ? "La sala espera a sus primeros héroes" : "La sala de duos espera a sus primeras parejas"}</h3><p>${solo ? "Cuando se juegue la primera serie de un torneo con perfiles, aparecerán aquí los puntos, los títulos y los logros." : "Cuando se juegue la primera serie de un torneo de duos con perfiles, aparecerán aquí las parejas y sus puntos."}</p></div>`;
     $("h-rank").innerHTML = ""; return;
   }
   const order = top.length === 3 ? [1, 0, 2] : top.length === 2 ? [1, 0] : [0];
