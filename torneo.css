@@ -305,3 +305,6 @@ body.has-chat .t-wrap{margin-left:max(362px,calc(50vw - 480px));margin-right:aut
 .elim .pcard{margin-bottom:12px}
 .pcard.out{opacity:.5;filter:grayscale(1)}
 .pnav a.out{opacity:.45;text-decoration:line-through}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+details.hist.hid{border-top:1px dashed var(--red);opacity:.92}
+details.hist.hid summary{color:var(--muted)}

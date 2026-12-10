@@ -62,7 +62,7 @@
     "tlist": {
       ".read": "auth != null",
       "$t": {
-        ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid && newData.child('v').val() === 2 && newData.child('orgH').val() === (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' ? 'owner' : root.child('orgmembers/' + auth.uid + '/h').val()) && (auth != null && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || (root.child('orgmembers/' + auth.uid + '/h').exists() && root.child('orgs/' + root.child('orgmembers/' + auth.uid + '/h').val()).exists())))) || ((auth != null && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || ((root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/admin').exists() || root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/helper').exists()) && (root.child('tlist/' + $t + '/orgH').val() === 'owner' || root.child('orgs/' + root.child('tlist/' + $t + '/orgH').val()).exists())))) && newData.exists()) || (!newData.exists() && auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2') || (root.child('tourn/' + $t + '/' + 'uids/' + auth.uid).exists() && data.child('status').val() === 'progreso' && newData.child('status').val() === 'final'))",
+        ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid && newData.child('v').val() === 2 && !newData.child('hidden').exists() && newData.child('orgH').val() === (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' ? 'owner' : root.child('orgmembers/' + auth.uid + '/h').val()) && (auth != null && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || (root.child('orgmembers/' + auth.uid + '/h').exists() && root.child('orgs/' + root.child('orgmembers/' + auth.uid + '/h').val()).exists())))) || ((auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || ((auth != null && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || ((root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/admin').exists() || root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/helper').exists()) && (root.child('tlist/' + $t + '/orgH').val() === 'owner' || root.child('orgs/' + root.child('tlist/' + $t + '/orgH').val()).exists())))) && newData.child('hidden').val() === data.child('hidden').val())) && newData.exists()) || (!newData.exists() && auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2') || (root.child('tourn/' + $t + '/' + 'uids/' + auth.uid).exists() && data.child('status').val() === 'progreso' && newData.child('status').val() === 'final' && newData.child('hidden').val() === data.child('hidden').val()))",
         ".validate": "newData.hasChildren(['name', 'adminName', 'size', 'status'])",
         "name": {
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
@@ -75,6 +75,9 @@
         },
         "bo": {
           ".validate": "newData.val() === 1 || newData.val() === 3 || newData.val() === 5"
+        },
+        "hidden": {
+          ".validate": "newData.isBoolean()"
         },
         "gf": {
           ".validate": "newData.val() === 3 || newData.val() === 5 || newData.val() === 7"

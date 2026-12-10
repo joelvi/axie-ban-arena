@@ -93,17 +93,19 @@ function copyText(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) :
 // ---------- Inicio ----------
 function renderList(snap) { lastList = snap.val() || {}; drawList(); }
 function drawList() {
-  const all = lastList || {}, ids = Object.keys(all).sort((a, b) => all[b].created - all[a].created);
+  const all = lastList || {}, sorted = Object.keys(all).sort((a, b) => all[b].created - all[a].created);
+  const ids = sorted.filter((id) => !all[id].hidden), hid = isOwner ? sorted.filter((id) => all[id].hidden) : []; // los ocultos solo los ve el administrador supremo
   const lbl = { progreso: "En progreso", registro: "Inscripciones abiertas", final: "Finalizado", cancelado: "Cancelado" };
   const fmt = (ts) => (ts ? new Date(ts).toLocaleDateString("es", { day: "2-digit", month: "short", year: "numeric" }) : "");
   const item = (id) => {
     const t = all[id], active = t.status === "registro" || t.status === "progreso";
     const extra = t.status === "final" && t.championName ? ` · 🏆 ${esc(t.championName)}` : "";
-    return `<div class="t-row"><button type="button" class="t-item" data-t="${esc(id)}"><span class="dot ${esc(t.status)}"></span><span><strong>${esc(t.name)}</strong><br><small>${lbl[t.status] || ""}${extra} · ${t.size} jugadores · Admin: ${esc(t.adminName)} · ${fmt(t.created)}</small></span></button>${isOwner && active ? `<button type="button" class="hud-btn danger" data-cancel="${esc(id)}">⛔ Cancelar</button>` : ""}${canDelete(id, t) ? `<button type="button" class="hud-btn danger" data-del="${esc(id)}">🗑️ Borrar</button>` : ""}</div>`;
+    return `<div class="t-row"><button type="button" class="t-item" data-t="${esc(id)}"><span class="dot ${esc(t.status)}"></span><span><strong>${esc(t.name)}</strong><br><small>${lbl[t.status] || ""}${extra} · ${t.size} jugadores · Admin: ${esc(t.adminName)} · ${fmt(t.created)}</small></span></button>${isOwner && active && !t.hidden ? `<button type="button" class="hud-btn danger" data-cancel="${esc(id)}">⛔ Cancelar</button>` : ""}${isOwner && !t.hidden ? `<button type="button" class="hud-btn" data-hide="${esc(id)}" title="Solo tú lo verás; sus logros dejan de contar">🙈 Ocultar</button>` : ""}${isOwner && t.hidden ? `<button type="button" class="hud-btn" data-unhide="${esc(id)}">👁️ Restaurar</button>` : ""}${canDelete(id, t) ? `<button type="button" class="hud-btn danger" data-del="${esc(id)}">🗑️ Borrar definitivamente</button>` : ""}</div>`;
   };
   const act = ids.filter((id) => all[id].status === "registro" || all[id].status === "progreso"), hist = ids.filter((id) => !act.includes(id));
   $("t-list").innerHTML = (act.length ? act.map(item).join("") : '<p class="muted">No hay torneos activos. Crea uno nuevo más abajo.</p>') +
-    (hist.length ? `<details class="hist"><summary>📜 Historial (${hist.length})</summary>${hist.map(item).join("")}</details>` : "");
+    (hist.length ? `<details class="hist"><summary>📜 Historial (${hist.length})</summary>${hist.map(item).join("")}</details>` : "") +
+    (hid.length ? `<details class="hist hid"><summary>🙈 Ocultos — solo los ves tú (${hid.length})</summary><p class="muted">No cuentan para la Sala de la Fama ni para los logros. Si los restauras, vuelven a sumar. Aquí puedes borrarlos para siempre.</p>${hid.map(item).join("")}</details>` : "");
 }
 
 // Solo el dueño o quien tenga un código de administrador puede crear torneos
@@ -268,7 +270,7 @@ async function openTourney(id) {
   if (meta.v !== 2) { localStorage.removeItem("axieTid"); return showErr("Ese torneo es de la versión anterior (sin Axies privados) y ya no se puede abrir. Crea uno nuevo; el administrador supremo puede cancelar el viejo desde la lista."); }
   tid = id; localStorage.axieTid = id;
   $("v-home").classList.add("hidden"); $("v-t").classList.remove("hidden"); $("t-home").classList.remove("hidden");
-  db.ref("tlist/" + id).on("value", (s) => { T.meta = s.val(); if (!T.meta) { showErr("Ese torneo no existe."); return; } syncPrivate(); render(); }, showErr);
+  db.ref("tlist/" + id).on("value", (s) => { T.meta = s.val(); if (!T.meta) { showErr("Ese torneo no existe."); return; } if (T.meta.hidden && !isOwner) { showErr("Este torneo no está disponible."); return; } if (T.meta.hidden) $("t-error").classList.add("hidden"); syncPrivate(); render(); }, showErr);
   ["players", "draw", "bracket", "presence", "edits", "released"].forEach((k) => db.ref(`${base()}/${k}`).on("value", (s) => {
     T[k] = s.val() || (k === "players" || k === "presence" || k === "edits" ? {} : null);
     if (k === "players") { playersLoaded = true; recheck(); }
@@ -632,6 +634,8 @@ document.addEventListener("click", async (e) => {
   const u = e.target.closest("[data-unlock]"); if (u && staff()) unlockPlayer(+u.dataset.unlock);
   const cx = e.target.closest("[data-cancel]"); if (cx) cancelTournament(cx.dataset.cancel);
   const dl = e.target.closest("[data-del]"); if (dl) deleteTournament(dl.dataset.del);
+  const hd = e.target.closest("[data-hide]"); if (hd) setHidden(hd.dataset.hide, true);
+  const uh = e.target.closest("[data-unhide]"); if (uh) setHidden(uh.dataset.unhide, false);
   const rc = e.target.closest("[data-resetcode]"); if (rc) resetCode(+rc.dataset.resetcode, false);
   const nc = e.target.closest("[data-newcode]"); if (nc) resetCode(+nc.dataset.newcode, true);
   const ffb = e.target.closest("[data-ff]"); if (ffb) setForfeit(+ffb.dataset.ff, true);
@@ -796,10 +800,19 @@ async function unlockPlayer(i) {
   if (ok) db.ref(`${base()}/players/${i}`).update({ ready: false, alert: null });
 }
 // Borrar un torneo: únicamente el administrador supremo (dueño)
-const canDelete = (id, t) => isOwner && !!t; // solo el administrador supremo puede borrar torneos
+const canDelete = (id, t) => isOwner && !!t && !!t.hidden; // solo el administrador supremo, y solo un torneo ya oculto
+async function setHidden(id, hide) {
+  if (!isOwner) return;
+  const t = (await db.ref("tlist/" + id).once("value")).val(); if (!t) return;
+  const ok = await ask(hide
+    ? { icon: "🙈", title: "¿Ocultar este torneo?", body: `«${t.name}» dejará de verse para todos menos para ti y sus resultados no contarán para la Sala de la Fama ni para los logros. Podrás restaurarlo cuando quieras.`, okLabel: "Sí, ocultar" }
+    : { icon: "👁️", title: "¿Restaurar este torneo?", body: `«${t.name}» volverá a verse para todos y sus resultados volverán a sumar logros y puntos.`, okLabel: "Sí, restaurar" });
+  if (!ok) return;
+  try { await db.ref("tlist/" + id).update({ hidden: hide ? true : null }); } catch (e) { showErr(e); }
+}
 async function deleteTournament(id) {
   const t = (await db.ref("tlist/" + id).once("value")).val();
-  if (!t || !canDelete(id, t)) return;
+  if (!t || !canDelete(id, t)) return; // solo si ya está oculto
   const ok = await ask({ icon: "🗑️", title: "¿Borrar este torneo para siempre?", body: `«${t.name}» se eliminará por completo: participantes, brackets, chat e historial. No se puede deshacer.`, okLabel: "Sí, borrar torneo", cancelLabel: "No, volver", danger: true });
   if (!ok) return;
   try {
@@ -933,7 +946,9 @@ function renderAdmin() {
     h += "</div></div>";
   }
   h += `</div>${lines.length ? `<button type="button" class="hud-btn" data-copy="${esc(lines.join("\n"))}">📋 Copiar todos los códigos</button>` : ""}</div>`;
-  if (canDelete(tid, T.meta)) h += `<div class="t-card zone"><h3>🗑️ Borrar torneo</h3><p>Elimina todo el torneo para siempre.</p><button type="button" class="action-pill danger" data-del="${esc(tid)}">Borrar torneo</button></div>`;
+  if (isOwner && T.meta) h += T.meta.hidden
+    ? `<div class="t-card zone"><h3>🙈 Torneo oculto</h3><p>Solo tú lo ves y sus resultados no cuentan para los logros. Puedes restaurarlo o borrarlo para siempre.</p><div class="btnrow"><button type="button" class="action-pill gold" data-unhide="${esc(tid)}">👁️ Restaurar</button><button type="button" class="action-pill danger" data-del="${esc(tid)}">🗑️ Borrar definitivamente</button></div></div>`
+    : `<div class="t-card zone"><h3>🙈 Ocultar torneo</h3><p>Útil para pruebas: nadie más lo verá y sus logros dejarán de contar. Si lo restauras, vuelven a sumar. Para borrarlo del todo, primero ocúltalo.</p><button type="button" class="action-pill dark" data-hide="${esc(tid)}">🙈 Ocultar torneo</button></div>`;
   if (manager()) h += `<div class="t-card zone"><h3>⛔ Zona de peligro</h3><p>Cancelar cierra el torneo para todos. Quedará en el historial y no se puede reabrir.</p><button type="button" class="action-pill danger" data-cancel="${esc(tid)}">Cancelar torneo</button></div>`;
   $("codes-box").innerHTML = h;
 }

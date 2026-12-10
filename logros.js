@@ -155,7 +155,7 @@
   const cache = {};
   async function loadAll(db, force) {
     const ls = (await db.ref("tlist").once("value")).val() || {};
-    const ids = Object.keys(ls).filter((id) => ls[id].status === "final" || ls[id].status === "progreso");
+    const ids = Object.keys(ls).filter((id) => (ls[id].status === "final" || ls[id].status === "progreso") && !ls[id].hidden); // los ocultos no cuentan
     const out = await Promise.all(ids.map(async (id) => {
       const m = ls[id], key = id + ":" + m.status;
       if (!force && m.status === "final" && cache[key]) return cache[key];
