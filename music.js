@@ -68,11 +68,17 @@
     return true;
   }
   let lp, dl;
+  // Recuerda en qué punto iba la canción para retomarla al volver a entrar o cambiar de página
+  const SK = "axiePos";
+  function save() { try { if (on && cur) localStorage.setItem(SK, JSON.stringify({ id: cur.id, pos: cur.src ? (audio ? audio.currentTime : 0) : step, ts: Date.now() })); } catch (e) {} }
+  function saved(id) { try { const s = JSON.parse(localStorage.getItem(SK) || "null"); return s && s.id === id && Date.now() - s.ts < 600000 ? s.pos : 0; } catch (e) { return 0; } }
   function play() { // arranca la pista elegida
     cur = pick() || TRACKS[0];
+    const resume = saved(cur.id);
     if (cur.src) {
       if (!audio) { audio = new Audio(); audio.loop = true; }
       if (audio.dataset.s !== cur.src) { audio.src = cur.src; audio.dataset.s = cur.src; }
+      if (resume > 1) { const seek = () => { try { audio.currentTime = resume; } catch (e) {} }; audio.readyState > 0 ? seek() : audio.addEventListener("loadedmetadata", seek, { once: true }); }
       audio.volume = 0; audio.play().catch(() => {}); clearInterval(fade);
       fade = setInterval(() => { audio.volume = Math.min(0.8, audio.volume + 0.04); if (audio.volume >= 0.8) clearInterval(fade); }, 100);
       return;
@@ -80,9 +86,10 @@
     if (!ensureCtx()) return;
     B = 60 / cur.bpm; lp.frequency.value = cur.lpf; dl.delayTime.value = B * 0.75;
     ctx.resume(); master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(0.7, ctx.currentTime + 2.5);
-    step = 0; nextT = ctx.currentTime + 0.1; sched(); timer = setInterval(sched, 500);
+    step = Math.floor(resume) || 0; nextT = ctx.currentTime + 0.1; sched(); timer = setInterval(sched, 500);
   }
   function halt(quick) { // detiene lo que esté sonando
+    save();
     clearInterval(timer); clearInterval(fade);
     if (audio && !audio.paused) { const a = audio; fade = setInterval(() => { a.volume = Math.max(0, a.volume - 0.1); if (a.volume <= 0) { clearInterval(fade); a.pause(); } }, 60); }
     if (ctx && master) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(master.gain.value, ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + (quick ? 0.3 : 0.6)); setTimeout(() => { if (!on) ctx.suspend(); }, 800); }
@@ -141,6 +148,7 @@
       const b = document.createElement("button"); b.type = "button"; b.className = tb.className; b.setAttribute("data-music", ""); b.setAttribute("aria-label", "Música");
       tb.parentNode.insertBefore(b, tb);
     });
+    setInterval(save, 1000); addEventListener("pagehide", save);
     paint(); watch(); setTimeout(watch, 1500); ownerBtn(); setTimeout(ownerBtn, 1500);
     document.addEventListener("click", (e) => { if (e.target.closest("[data-musicpick]")) { ownerPicker(); return; } const b = e.target.closest("[data-music]"); if (b) { on ? stop() : start(); } });
     // Los navegadores exigen un toque antes de dejar sonar: con el primero se reintenta
