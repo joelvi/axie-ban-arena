@@ -303,6 +303,13 @@ function render() {
   autoForfeit();
   updateChatUI();
   renderHistory();
+  trackLogros();
+}
+// Guarda mi wallet y, cuando cambian los resultados, revisa si desbloqueé un logro
+function trackLogros() {
+  const w = me.slot && T.wallets[me.slot]; if (!w || !window.Logros) return;
+  try { localStorage.axieWallet = Logros.norm(w); } catch (e) {}
+  Logros.maybe(db, w, Object.values(T.bracket || {}).filter((m) => m.winner).length + ":" + ((T.meta && T.meta.status) || ""));
 }
 document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); } });
 

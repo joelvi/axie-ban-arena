@@ -86,10 +86,32 @@
   // Sonido en todos los toques: cada botón tiene el suyo o, si no, el clic general
   const MAP = [["[data-call]", coinCall], ["#btn-take-advantage", take], ["#btn-give-advantage", give], ["[data-vote]", vote], ["#btn-confirm-ban", null], [".axie-slot", null], ["#btn-start-games, #btn-summary-play, #btn-close-summary, #btn-close-match", open], ["input,textarea,select", null]];
   document.addEventListener("click", (e) => {
+    if (window.SFX_NOCLICK) return;
     const el = e.target.closest("button, a[href], .menu-card, summary, label.chk, [role=button], .axie-slot"); if (!el || el.disabled || el.dataset.nosfx != null) return;
     for (const [sel, fn] of MAP) if (el.matches(sel)) { if (fn) fn(); return; }
     click();
   }, true);
+
+  // ---- Logros y Sala de la Fama ----
+  const NOTE = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // Fanfarria de logro: más larga y rica cuanto más rara es la insignia
+  function achievement(r = "common") {
+    if (!ok()) return; const t = ctx.currentTime + 0.01, lv = { common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 }[r] || 1;
+    const arp = [72, 76, 79, 84, 88, 91].slice(0, 3 + Math.min(3, lv - 1));
+    arp.forEach((m, i) => { tone(t + i * 0.085, NOTE(m), NOTE(m), 0.5, 0.2, "triangle", 0.45); tone(t + i * 0.085, NOTE(m + 12), NOTE(m + 12), 0.35, 0.07, "sine", 0.4); });
+    const end = t + arp.length * 0.085;
+    [60, 64, 67].forEach((m) => tone(end, NOTE(m), NOTE(m), 0.9 + lv * 0.15, 0.13, "sawtooth", 0.4)); // acorde final
+    [72, 76, 79, 84].forEach((m) => tone(end, NOTE(m), NOTE(m), 1.0 + lv * 0.15, 0.1, "triangle", 0.5));
+    hit(t, 7000, 1, 0.5 + lv * 0.1, 0.25, "highpass", 0.5, 0.15); // destello
+    if (lv >= 3) boom(end, 0.6 + lv * 0.08, 90, 34, 1.0);
+    if (lv >= 4) { [86, 91, 95].forEach((m, i) => tone(end + 0.12 + i * 0.08, NOTE(m), NOTE(m), 0.9, 0.09, "sine", 0.6)); hit(end, 3000, 1.2, 0.5, 0.18, "bandpass", 0.5, 0.2); }
+    if (lv >= 5) { whoosh(t, 0.9, 400, 5200, 0.35); boom(end + 0.25, 1.0, 70, 26, 1.4); [60, 67, 72, 79].forEach((m) => tone(end + 0.25, NOTE(m - 12), NOTE(m - 12), 1.8, 0.1, "sawtooth", 0.5)); }
+  }
+  // Pequeño destello al pasar el cursor por una insignia
+  let lastHover = 0;
+  function hover() { const n = performance.now(); if (n - lastHover < 90 || !ok()) return; lastHover = n; const t = ctx.currentTime + 0.005; tone(t, 1800, 2400, 0.09, 0.09, "sine", 0.3); tone(t + 0.04, 2700, 2700, 0.08, 0.05, "sine"); }
+  // Entrada del podio: tres golpes ascendentes y un destello
+  function podium() { if (!ok()) return; const t = ctx.currentTime + 0.05; boom(t, 0.5, 100, 40, 0.6); boom(t + 0.35, 0.65, 115, 40, 0.7); boom(t + 0.7, 0.9, 130, 34, 1.2); [72, 76, 79, 84].forEach((m, i) => tone(t + 0.7 + i * 0.06, NOTE(m), NOTE(m), 0.9, 0.12, "triangle", 0.5)); }
   document.addEventListener("pointerdown", ok, { once: true, capture: true });
-  window.SFX = { select, confirm, lock, lockMine, click, open, coinCall, coinSpin, coinLand, take, give, vote };
+  window.SFX = { select, confirm, lock, lockMine, click, open, coinCall, coinSpin, coinLand, take, give, vote, achievement, hover, podium };
 })();

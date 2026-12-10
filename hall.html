@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <script>try{var t=localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="favicon.ico?v=48" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=48" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=48" />
+  <title>Sala de la Fama – Axie Classic</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=48" />
+  <link rel="stylesheet" href="torneo.css?v=48" />
+  <link rel="stylesheet" href="hall.css?v=48" />
+</head>
+<body class="t-body hall-body">
+  <header class="t-top">
+    <a href="index.html" class="hud-btn">⚔️ Arena de baneos</a>
+    <h1><img class="top-logo" src="favicon.png?v=48" alt="" /> <span>Sala de la Fama</span></h1>
+    <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button></span>
+  </header>
+  <p id="h-error" class="t-error hidden"></p>
+
+  <main class="hall">
+    <section class="hero">
+      <div class="hero-sky" aria-hidden="true"></div>
+      <div class="hero-rays" aria-hidden="true"></div>
+      <div class="hero-sparks" id="sparks" aria-hidden="true"></div>
+      <div class="hero-trophy" aria-hidden="true">
+        <svg viewBox="0 0 120 120"><defs><linearGradient id="htg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#f2c14e"/><stop offset="1" stop-color="#b9770e"/></linearGradient></defs>
+          <path d="M34 14h52v28c0 18-12 30-26 30S34 60 34 42z" fill="url(#htg)"/><path d="M34 24H16c0 22 8 32 22 34M86 24h18c0 22-8 32-22 34" fill="none" stroke="url(#htg)" stroke-width="7" stroke-linecap="round"/><rect x="54" y="70" width="12" height="18" fill="url(#htg)"/><rect x="38" y="88" width="44" height="12" rx="5" fill="url(#htg)"/><rect x="30" y="100" width="60" height="9" rx="4" fill="#8a5a0b"/><path d="M44 22v22c0 8 4 14 9 17" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/></svg>
+      </div>
+      <h2 class="hero-title">Sala de la Fama</h2>
+      <p class="hero-sub">Los gladiadores de la comunidad: puntos, títulos y logros ganados en cada torneo.</p>
+      <div class="hero-stats" id="h-stats"></div>
+    </section>
+
+    <nav class="h-tabs" id="h-tabs" aria-label="Clasificación">
+      <button type="button" class="on" data-f="all">🏛️ General</button>
+      <button type="button" data-f="classic">⚔️ Clásicos (8 y 16)</button>
+      <button type="button" data-f="gran">👑 Gran Clásico (16)</button>
+    </nav>
+
+    <section id="h-podium" class="podium" aria-label="Podio"></section>
+    <section id="h-rank" class="rank"></section>
+
+    <section class="h-block">
+      <h3 class="h-h3">🏆 Campeones de los torneos</h3>
+      <div id="h-champs" class="champs"></div>
+    </section>
+
+    <section class="h-block">
+      <div class="h-h3row"><h3 class="h-h3">🎖️ Catálogo de logros</h3>
+        <div class="rar-filter" id="h-rarf"></div></div>
+      <p class="muted" id="h-mine"></p>
+      <div id="h-ach" class="ach-grid"></div>
+    </section>
+
+    <section class="h-block how">
+      <h3 class="h-h3">📐 Cómo se cuentan los puntos</h3>
+      <ul>
+        <li><b>Gran Clásico</b> (16 jugadores, series al mejor de 5, final al mejor de 7): <b>×3</b>. Es el torneo más importante.</li>
+        <li><b>Clásico</b> (8 jugadores, mejor de 5): <b>×2</b>.</li>
+        <li><b>Amistoso</b> (4 o 6 jugadores, o series más cortas como 1 o 3 partidas): <b>×1</b>. Cuentan para el historial y los logros normales, pero nunca para los logros de <i>Invicto</i> ni <i>Perfección</i>.</li>
+        <li>Cada serie ganada vale 10, cada victoria en Losers suma 2 más, y por el puesto final: campeón 100, finalista 60, tercero 40, cuarto 25. Todo se multiplica por el factor del torneo.</li>
+        <li>Los jugadores se reconocen por su <b>wallet Ronin</b>: si cambias de nombre, tu historial te sigue.</li>
+      </ul>
+    </section>
+  </main>
+
+  <div id="h-modal" class="overlay-modal hidden" role="dialog" aria-modal="true"><div class="pf" id="h-pf"></div></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="music.js?v=48"></script>
+  <script src="firebase-config.js?v=48"></script>
+  <script src="site.js?v=48"></script>
+  <script src="sfx.js?v=48"></script>
+  <script src="logros.js?v=48"></script>
+  <script src="hall.js?v=48"></script>
+</body>
+</html>
