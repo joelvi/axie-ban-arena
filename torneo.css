@@ -275,3 +275,33 @@ body.has-chat .t-wrap{margin-left:max(362px,calc(50vw - 480px));margin-right:aut
 :root[data-theme="light"] .hside.lose .htag{background:#fde2e2;color:#b91c1c}
 :root[data-theme="light"] .hscore{background:#eef1f6;color:#1b2333}
 :root[data-theme="light"] .hhead{background:#fdf3d8}
+
+/* Enfrentamientos en curso en Participantes */
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+.duel{display:flex;flex-direction:column;gap:12px;padding:clamp(10px,2.5vw,16px);border:1px solid var(--line-soft);border-radius:20px;background:rgba(var(--wh),.03)}
+.duel-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.duel-state{color:var(--muted);text-transform:none;letter-spacing:0;font-weight:600}
+.duel-score{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;font-family:"Barlow Condensed","Montserrat",Impact,sans-serif;font-style:italic;font-weight:800;font-size:clamp(1.1rem,4.5vw,1.6rem);text-transform:uppercase}
+.duel-score span:last-child{text-align:right}
+.duel-score strong{font-size:clamp(1.6rem,6vw,2.4rem);color:var(--gold);background:rgba(var(--wh),.08);border-radius:10px;padding:0 14px;white-space:nowrap}
+.duel-cards{display:grid;gap:14px;grid-template-columns:1fr}
+@media (min-width:900px){.duel-cards{grid-template-columns:1fr 1fr}}
+.pcard.fighting{position:relative;border-color:var(--gold);box-shadow:0 0 22px rgba(242,193,78,.18)}
+.pcard.fighting::before{content:"";position:absolute;inset:-4px;border-radius:20px;padding:4px;pointer-events:none;
+  background:conic-gradient(from var(--ang),rgba(242,193,78,.12) 0%,rgba(242,193,78,.12) 55%,var(--gold) 80%,#fff3c4 90%,var(--gold) 96%,rgba(242,193,78,.12) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;
+  animation:ledSpin 9s linear infinite}
+@keyframes ledSpin{to{--ang:360deg}}
+.pbans{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);font-size:.9rem}
+.pbans .acards{display:flex;flex-wrap:wrap;gap:8px}
+@media (prefers-reduced-motion:reduce){.pcard.fighting::before{animation:none}}
+/* Eliminados: plegados al final, en gris */
+.elim{border:1px dashed var(--line-soft);border-radius:16px;padding:8px 12px}
+.elim summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;font-weight:700;color:var(--muted);padding:8px 2px}
+.elim summary::-webkit-details-marker{display:none}
+.elim .arr{width:12px;height:12px;border-right:3px solid var(--muted);border-bottom:3px solid var(--muted);transform:rotate(45deg);transition:transform .25s;margin-right:6px}
+.elim[open] .arr{transform:rotate(-135deg)}
+.elim[open]>summary{margin-bottom:10px}
+.elim .pcard{margin-bottom:12px}
+.pcard.out{opacity:.5;filter:grayscale(1)}
+.pnav a.out{opacity:.45;text-decoration:line-through}

@@ -66,7 +66,7 @@ function seedLayout(n) { let s = [1]; while (s.length < n) { const t = s.length 
 
 let db, offset = 0, tid = null, tab = "players", playedAt = 0, seen = {}, pendingSave = {}, playersLoaded = false, raf, saveTimer;
 let me = { admin: false, helper: false, slot: 0 };
-const T = { meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, grants: {}, sec: {} };
+const T = { rg: {}, meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, grants: {}, sec: {} };
 const TS = () => firebase.database.ServerValue.TIMESTAMP;
 let nameFilled = false, orgInfo = null, lastNums = {}, isOwner = false, lastList = null, autoBusy = false, lastAuto = "", lastCheck = 0;
 const REVERT_MS = 24 * 3600 * 1000; // ventana para revertir un resultado
@@ -297,7 +297,7 @@ function render() {
   renderRoles();
   $("tab-admin").classList.toggle("hidden", !staff());
   if (tab === "admin" && !staff()) tab = "players";
-  renderAnnounce(); renderForm(); renderPlayers(); renderDraw(); renderBracket(); renderAdmin();
+  syncRooms(); renderAnnounce(); renderForm(); renderPlayers(); renderDraw(); renderBracket(); renderAdmin();
   ["players", "draw", "bracket", "admin"].forEach((t) => $("p-" + t).classList.toggle("hidden", t !== tab));
   document.querySelectorAll(".t-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   autoForfeit();
@@ -404,14 +404,40 @@ async function releaseAxies() {
   db.ref(`${base()}/released`).set({ at: TS(), by: byName() }).catch(showErr);
 }
 
+// ---------- Salas de los enfrentamientos en curso (para mostrar baneos y estado en Participantes) ----------
+const rgRefs = {};
+let elimOpen = false;
+document.addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("elim")) elimOpen = e.target.open; }, true);
+function activeMatches() {
+  if (!T.bracket || !T.draw || !drawDone() || !T.meta || T.meta.status !== "progreso") return [];
+  return Object.values(T.bracket).filter((m) => m.a && m.b && !m.winner);
+}
+function syncRooms() {
+  const want = {}; activeMatches().forEach((m) => (want[m.id + "|" + roomCode(m)] = m));
+  Object.keys(rgRefs).forEach((k) => { if (!want[k]) { rgRefs[k].off(); delete rgRefs[k]; delete T.rg[k.split("|")[0]]; } });
+  Object.entries(want).forEach(([k, m]) => {
+    if (rgRefs[k]) return;
+    rgRefs[k] = db.ref("rooms/" + roomCode(m) + "/game");
+    rgRefs[k].on("value", (sn) => { T.rg[m.id] = sn.val(); if (tab === "players") renderPlayers(); }, () => {});
+  });
+}
+const eliminated = () => {
+  const out = new Set();
+  Object.values(T.bracket || {}).forEach((m) => { if (m.winner && m.a && m.b && (m.br === "L" || m.id === "GF")) out.add(m.winner === m.a ? m.b : m.a); });
+  return out;
+};
 function renderPlayers() {
   const n = T.meta.size, rel = !!T.released;
+  const act = activeMatches(), inFight = new Set(), out = eliminated();
+  act.forEach((m) => { inFight.add(m.a); inFight.add(m.b); });
   let h = renderRelease() + '<nav class="pnav" aria-label="Ir a un jugador">';
-  for (let i = 1; i <= n; i++) { const p = T.players[i]; h += `<a href="#pl-${i}" class="${p && p.ready ? "ok" : ""}"><b>${i}</b> ${p && p.name ? esc(p.name) : "Vacante"}</a>`; }
+  for (let i = 1; i <= n; i++) { const p = T.players[i]; h += `<a href="#pl-${i}" class="${p && p.ready ? "ok" : ""}${out.has(i) ? " out" : ""}"><b>${i}</b> ${p && p.name ? esc(p.name) : "Vacante"}</a>`; }
   h += "</nav>";
-  for (let i = 1; i <= n; i++) {
+  const card = (i, cls, extra) => {
+    let h = "";
     const p = T.players[i], st = !p || !(p.joined || p.name) ? "vac" : p.ready ? "ok" : "wip", own = i === me.slot;
-    h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}"><header><span class="num">${i}</span><h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>${own ? "Tú" : claimed(i) ? "🔐" : ""}</small></header>`;
+    h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}${cls}"><header><span class="num">${i}</span><h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>${own ? "Tú" : claimed(i) ? "🔐" : ""}</small></header>`;
+    h += extra;
     if (st !== "vac") {
       const ids = idsOf(i);
       if (ids.length) h += `<div class="acards">${thumbs(ids)}</div>`;
@@ -420,7 +446,22 @@ function renderPlayers() {
     if (T.wallets[i]) h += `<div class="wallet"><code>${esc(T.wallets[i])}</code><button type="button" class="mini-btn" data-copy="${esc(T.wallets[i])}">Copiar</button></div>`;
     if (staff() && p && p.ready && !rel && !claimed(i) && T.meta.status === "registro") h += `<button type="button" class="hud-btn" data-unlock="${i}">🔓 Desbloquear</button>`;
     h += "</article>";
-  }
+    return h;
+  };
+  const bansOf = (m, i) => { const g = T.rg[m.id], team = g && g["p" + seatOf(m, i) + "Axies"]; return (team || []).filter((x) => x.banned).map((x) => x.id); };
+  const phaseTxt = (g) => !g ? "Aún no entran a la sala de baneos" : { LOBBY: "Entrando a la sala…", COIN_CALL: "Sorteo de moneda", COIN_FLIP: "Sorteo de moneda", COIN_DECIDE: "Eligiendo ventaja", BLIND: "Baneo oculto en curso", SEQ_DRAFT: "Baneando…", COMPLETED: "Baneos listos · partidas en curso" }[g.phase] || "En sala";
+  // Enfrentamientos en curso: arriba, con marcador, baneos y borde animado
+  act.sort((x, y) => (lastNums[x.id] || 0) - (lastNums[y.id] || 0)).forEach((m) => {
+    const g = T.rg[m.id], k = Math.ceil(Math.log2(n)), ba = bansOf(m, m.a), bb = bansOf(m, m.b);
+    const extra = (ids) => `<div class="pbans"><b>🔒 Axies baneados: ${ids.length}</b>${ids.length ? `<div class="acards">${thumbs(ids).replace(/class="acard"/g, 'class="acard banned"')}</div>` : ""}</div>`;
+    h += `<section class="duel"><div class="duel-head"><span>⚔️ ${esc(roundName(m, k))}${lastNums[m.id] ? " · #" + lastNums[m.id] : ""} · mejor de ${m.bo}</span><span class="duel-state">${phaseTxt(g)}</span></div>`
+      + `<div class="duel-score"><span>${pn(m.a)}</span><strong>${m.wa || 0} - ${m.wb || 0}</strong><span>${pn(m.b)}</span></div>`
+      + `<div class="duel-cards">${card(m.a, " fighting", extra(ba))}${card(m.b, " fighting", extra(bb))}</div></section>`;
+  });
+  const rest = [], gone = [];
+  for (let i = 1; i <= n; i++) if (!inFight.has(i)) (out.has(i) ? gone : rest).push(i);
+  rest.forEach((i) => (h += card(i, "", "")));
+  if (gone.length) h += `<details class="elim"${elimOpen ? " open" : ""}><summary><span>💀 Eliminados (${gone.length})</span><i class="arr" aria-hidden="true"></i></summary>${gone.map((i) => card(i, " out", "")).join("")}</details>`;
   $("players-grid").innerHTML = h;
   const pr = Object.values(T.presence);
   $("presence").textContent = `🟢 Conectados (${pr.length}): ` + pr.map((p) => `${p.n} (${p.r})`).join(", ");
