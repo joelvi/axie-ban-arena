@@ -308,3 +308,17 @@ body.has-chat .t-wrap{margin-left:max(362px,calc(50vw - 480px));margin-right:aut
 .btnrow{display:flex;gap:10px;flex-wrap:wrap}
 details.hist.hid{border-top:1px dashed var(--red);opacity:.92}
 details.hist.hid summary{color:var(--muted)}
+
+/* ---------- Perfil, Ronin personal, cuenta prestada y duos ---------- */
+.gate{display:grid;gap:10px;padding:14px;border-radius:14px;background:rgba(242,193,78,.12);border:1px solid var(--line);line-height:1.45}
+.gate .action-pill{justify-self:start}
+.pwbox{display:grid;gap:4px;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:rgba(var(--wh),.06);border:1px solid var(--line-soft)}
+.pwbox code{word-break:break-all;font-size:.82rem;color:var(--gold)}
+.chk.loan{display:flex;gap:10px;align-items:flex-start;margin:12px 0 6px;padding:10px 12px;border-radius:12px;border:1px dashed var(--line);cursor:pointer;line-height:1.4}
+.chk.loan input{margin-top:3px;width:18px;height:18px;flex:none}
+.duo-with{margin:2px 0 6px;font-size:.88rem;color:var(--muted)}
+.duo-with b{color:var(--text)}
+#f-pinfo{margin-top:6px}#f-pinfo code{font-size:.8rem}
+:root[data-theme="light"] .gate{background:rgba(217,119,6,.1)}
+:root[data-theme="light"] .pwbox{background:rgba(15,23,42,.05)}
+:root[data-theme="light"] .pwbox code{color:#92600a}

@@ -1,6 +1,9 @@
 const $ = (id) => document.getElementById(id);
 const { ACH, RAR, icon, build, evaluate, loadAll, norm, tierOf, esc } = window.Logros;
-let lastSig = "", db, tours = [], ALL = new Map(), filter = "all", rarF = "all", mine = "", timer;
+let lastSig = "", db, tours = [], ALL = new Map(), ALLD = { team: new Map(), dp: new Map() }, filter = "all", rarF = "all", mine = "", timer, md = "solo", sub = "team";
+const kind = () => (md === "solo" ? "solo" : sub); // qué se está mirando: individual, parejas o jugadores en duos
+const cur = () => (md === "solo" ? ALL : ALLD[sub]); // tabla de perfiles del modo actual
+const counted = () => tours.filter((t) => (t.mode === "duo") === (md === "duo") && Object.keys(t.pw || {}).length); // torneos que sí cuentan (con Ronin personal)
 
 const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 const avatar = (P, cls = "") => `<span class="av ${cls}" style="--h:${hue(P.key)}">${esc((P.name || "?").trim().slice(0, 1).toUpperCase())}</span>`;
@@ -9,8 +12,8 @@ const fmtDate = (ts) => (ts ? new Date(ts).toLocaleDateString("es", { day: "2-di
 const PLACE = { campeon: "🏆 Campeón", final: "🥈 Finalista", 3: "🥉 3.º puesto", 4: "4.º puesto" };
 
 function profiles(f) {
-  const sub = tours.filter((t) => { const k = tierOf(t).k; return f === "all" ? true : f === "classic" ? k !== "amistoso" : k === "gran"; });
-  return build(sub);
+  const sub2 = tours.filter((t) => { const k = tierOf(t).k; return f === "all" ? true : f === "classic" ? k !== "amistoso" : k === "gran"; });
+  return build(sub2, kind());
 }
 const ranked = (M) => [...M.values()].filter((p) => p.points > 0 || p.tournaments > 0).sort((a, b) => b.points - a.points || b.titles - a.titles || b.seriesW - a.seriesW || a.name.localeCompare(b.name));
 const doneList = (P) => evaluate(P).filter((r) => r.done);
@@ -24,21 +27,26 @@ function count(el, to, ms = 1200) {
 }
 
 function renderStats() {
-  const P = [...ALL.values()];
-  const items = [
+  const P = [...cur().values()], solo = md === "solo";
+  const items = solo ? [
     ["👥", "Gladiadores", P.length],
-    ["🏟️", "Torneos", tours.length],
+    ["🏟️", "Torneos", counted().length],
     ["⚔️", "Series jugadas", Math.round(P.reduce((s, p) => s + p.seriesW, 0))],
     ["🎖️", "Logros ganados", P.reduce((s, p) => s + doneList(p).length, 0)]
+  ] : [
+    [sub === "team" ? "👥" : "🧍", sub === "team" ? "Parejas" : "Jugadores", P.length],
+    ["🏟️", "Torneos de duos", counted().length],
+    ["⚔️", "Series jugadas", Math.round(P.reduce((s, p) => s + p.seriesW, 0))],
+    ["🏆", "Títulos", P.reduce((s, p) => s + p.titles, 0)]
   ];
   $("h-stats").innerHTML = items.map((i) => `<div class="hs"><span>${i[0]}</span><b data-n="${i[2]}">0</b><small>${i[1]}</small></div>`).join("");
   $("h-stats").querySelectorAll("b").forEach((b) => count(b, +b.dataset.n));
 }
 
 function renderBoard() {
-  const L = ranked(profiles(filter)), top = L.slice(0, 3), rest = L.slice(3);
+  const L = ranked(profiles(filter)), top = L.slice(0, 3), rest = L.slice(3), solo = md === "solo";
   if (!L.length) {
-    $("h-podium").innerHTML = '<div class="empty"><div class="empty-ico">🏛️</div><h3>La sala espera a sus primeros héroes</h3><p>Cuando se juegue la primera serie de un torneo, aparecerán aquí los puntos, los títulos y los logros.</p></div>';
+    $("h-podium").innerHTML = '<div class="empty"><div class="empty-ico">🏛️</div><h3>${solo ? "La sala espera a sus primeros héroes" : "La sala de duos espera a sus primeras parejas"}</h3><p>${solo ? "Cuando se juegue la primera serie de un torneo con perfiles, aparecerán aquí los puntos, los títulos y los logros." : "Cuando se juegue la primera serie de un torneo de duos con perfiles, aparecerán aquí las parejas y sus puntos."}</p></div>';
     $("h-rank").innerHTML = ""; return;
   }
   const order = top.length === 3 ? [1, 0, 2] : top.length === 2 ? [1, 0] : [0];
@@ -49,31 +57,33 @@ function renderBoard() {
       <span class="pod-medal">${medals[i]}</span>${i === 0 ? '<span class="pod-crown">👑</span>' : ""}${avatar(P, "big")}
       <b class="pod-name">${esc(P.name)}</b><span class="pod-pts"><i data-n="${P.points}">0</i> pts</span>
       <span class="pod-meta">🏆 ${P.titles} · ${P.seriesW}-${P.seriesL}</span>
-      <span class="pod-ach">${best(P, 4).map((r) => `<span class="mini" title="${esc(r.a.name)}">${icon(r.a.g, r.a.r)}</span>`).join("")}</span>
+      <span class="pod-ach">${solo ? best(P, 4).map((r) => `<span class="mini" title="${esc(r.a.name)}">${icon(r.a.g, r.a.r)}</span>`).join("") : ""}</span>
       <span class="pod-base">${i + 1}</span></button>`;
   }).join("");
   $("h-podium").querySelectorAll("i[data-n]").forEach((e) => count(e, +e.dataset.n, 1600));
-  $("h-rank").innerHTML = rest.length ? `<div class="rk-head"><span>#</span><span>Jugador</span><span class="hide-s">Logros</span><span>Puntos</span><span class="hide-s">🏆</span><span class="hide-s">Series</span></div>` + rest.map((P, i) =>
+  $("h-rank").innerHTML = rest.length ? `<div class="rk-head"><span>#</span><span>Jugador</span><span class="hide-s">${solo ? "Logros" : ""}</span><span>Puntos</span><span class="hide-s">🏆</span><span class="hide-s">Series</span></div>` + rest.map((P, i) =>
     `<button type="button" class="rk" data-k="${esc(P.key)}" style="--i:${i}"><span class="rk-n">${i + 4}</span><span class="rk-who">${avatar(P)}<span><b>${esc(P.name)}</b><small>${P.tournaments} torneo${P.tournaments === 1 ? "" : "s"}</small></span></span>
-      <span class="rk-ach hide-s">${best(P, 5).map((r) => `<span class="mini" title="${esc(r.a.name)}">${icon(r.a.g, r.a.r)}</span>`).join("")}</span>
+      <span class="rk-ach hide-s">${solo ? best(P, 5).map((r) => `<span class="mini" title="${esc(r.a.name)}">${icon(r.a.g, r.a.r)}</span>`).join("") : ""}</span>
       <span class="rk-pts">${P.points}</span><span class="hide-s">${P.titles}</span><span class="hide-s">${P.seriesW}-${P.seriesL}</span></button>`).join("") : "";
 }
 
 function renderChamps() {
-  const fin = tours.filter((t) => t.status === "final" && t.champion).sort((a, b) => b.created - a.created);
+  const fin = counted().filter((t) => t.status === "final" && t.champion).sort((a, b) => b.created - a.created);
   if (!fin.length) { $("h-champs").innerHTML = '<p class="muted">Todavía no hay torneos terminados.</p>'; return; }
   $("h-champs").innerHTML = fin.map((t) => {
-    const tr = tierOf(t), nm = (t.players[t.champion] || {}).name || "Jugador " + t.champion, w = norm(t.wallets[t.champion]);
+    const tr = tierOf(t), nm = (t.players[t.champion] || {}).name || "Jugador " + t.champion, a1 = norm((t.pw || {})[t.champion]), a2 = norm((t.pw2 || {})[t.champion]), w = t.mode === "duo" ? (a1 && a2 ? [a1, a2].sort().join("+") : "") : a1;
     const r = tr.k === "gran" ? "mythic" : tr.k === "clasico" ? "legendary" : "epic";
-    return `<button type="button" class="champ ${tr.k}" ${w ? `data-k="${esc(w)}"` : ""}><span class="champ-ico">${icon("trophy", r)}</span><span class="champ-tag">${tr.n} · ${t.size} jugadores</span><b>${esc(nm)}</b><small>${esc(t.name)}</small><small>${fmtDate(t.created)}</small></button>`;
+    return `<button type="button" class="champ ${tr.k}" ${w ? `data-k="${esc(w)}"` : ""}><span class="champ-ico">${icon("trophy", r)}</span><span class="champ-tag">${tr.n} · ${t.size} ${t.mode === "duo" ? "parejas" : "jugadores"}</span><b>${esc(nm)}</b><small>${esc(t.name)}</small><small>${fmtDate(t.created)}</small></button>`;
   }).join("");
 }
 
 function renderAchievements() {
+  $("h-achsec").classList.toggle("hidden", md !== "solo");
+  if (md !== "solo") return;
   const total = ALL.size || 1, MP = mine ? ALL.get(mine) : null, ev = MP ? Object.fromEntries(evaluate(MP).map((r) => [r.a.id, r])) : {};
   $("h-rarf").innerHTML = ['all', ...Object.keys(RAR)].map((k) => `<button type="button" class="rf${rarF === k ? " on" : ""}" data-r="${k}"${k !== "all" ? ` style="--rc:${RAR[k].c}"` : ""}>${k === "all" ? "Todos" : RAR[k].n}</button>`).join("");
-  $("h-mine").innerHTML = MP ? `Mostrando tu progreso como <b>${esc(MP.name)}</b> · ${doneList(MP).length} de ${ACH.length} logros. <button type="button" class="linkbtn" id="h-unw">Cambiar wallet</button>`
-    : `<span>Para ver tu progreso, escribe tu wallet Ronin:</span> <span class="wl"><input id="h-wal" class="text-input" placeholder="ronin:… o 0x…" /><button type="button" class="mini-btn" id="h-setw">Ver</button></span>`;
+  $("h-mine").innerHTML = MP ? `Mostrando tu progreso como <b>${esc(MP.name)}</b> · ${doneList(MP).length} de ${ACH.length} logros. ${window.Perfil && Perfil.has() ? "" : '<button type="button" class="linkbtn" id="h-unw">Cambiar wallet</button>'}`
+    : `<span>Para ver tu progreso, entra con tu perfil (el botón 👤 de arriba) o escribe tu Ronin personal:</span> <span class="wl"><input id="h-wal" class="text-input" placeholder="ronin:… o 0x…" /><button type="button" class="mini-btn" id="h-setw">Ver</button></span>`;
   const list = ACH.filter((a) => rarF === "all" || a.r === rarF).sort((a, b) => RAR[a.r].w - RAR[b.r].w);
   $("h-ach").innerHTML = list.map((a) => {
     const holders = [...ALL.values()].filter((P) => a.v(P) >= a.t).length, pct = Math.round((holders / total) * 100), r = ev[a.id], R = RAR[a.r];
@@ -83,7 +93,8 @@ function renderAchievements() {
 }
 
 function profile(key) {
-  const P = ALL.get(key); if (!P) return;
+  const P = cur().get(key) || ALL.get(key); if (!P) return;
+  const duoView = md !== "solo";
   const ev = evaluate(P), done = ev.filter((r) => r.done), wr = P.seriesW + P.seriesL ? Math.round((P.seriesW / (P.seriesW + P.seriesL)) * 100) : 0;
   const stat = (i, v, l) => `<div class="st"><span>${i}</span><b>${v}</b><small>${l}</small></div>`;
   const grid = ev.slice().sort((a, b) => (b.done - a.done) || RAR[b.a.r].w - RAR[a.a.r].w).map((r) => {
@@ -92,9 +103,9 @@ function profile(key) {
   }).join("");
   const hist = P.hist.map((h) => `<div class="hi ${h.tier}"><span class="hi-t"><b>${esc(h.name)}</b><small>${h.tierName} · ${h.size} jugadores · ${fmtDate(h.created)}</small></span><span class="hi-p">${PLACE[h.place] || (h.status === "final" ? "Participó" : "En curso")}</span><span class="hi-s">${h.sW}-${h.sL}</span><span class="hi-pts">+${h.pts}</span></div>`).join("");
   $("h-pf").innerHTML = `<button type="button" class="pf-x close-x" id="pf-x" aria-label="Cerrar">✕</button>
-    <header class="pf-head">${avatar(P, "huge")}<div><h2>${esc(P.name)}</h2><code title="${esc(P.key)}">${esc(short(P.key))}</code><div class="pf-pts"><b>${P.points}</b> puntos · ${done.length}/${ACH.length} logros</div></div></header>
+    <header class="pf-head">${avatar(P, "huge")}<div><h2>${esc(P.name)}</h2>${P.members ? `<code title="${esc(P.members.join(" + "))}">${P.members.map(short).join(" + ")}</code>` : `<code title="${esc(P.key)}">${esc(short(P.key))}</code>`}<div class="pf-pts"><b>${P.points}</b> puntos${duoView ? "" : ` · ${done.length}/${ACH.length} logros`}</div></div></header>
     <div class="pf-stats">${stat("🏆", P.titles, "Títulos")}${stat("🥈", P.finals, "Finales")}${stat("🎖️", P.semis, "Semifinales")}${stat("⚔️", `${P.seriesW}-${P.seriesL}`, "Series")}${stat("🎮", `${P.gamesW}-${P.gamesL}`, "Partidas")}${stat("📈", wr + "%", "Victorias")}${stat("🔥", P.streakMax, "Mejor racha")}${stat("🔄", P.lWins, "Remontadas")}</div>
-    <h3 class="h-h3">🎖️ Logros</h3><div class="pa-grid">${grid}</div>
+    ${duoView ? "" : `<h3 class="h-h3">🎖️ Logros</h3><div class="pa-grid">${grid}</div>`}
     <h3 class="h-h3">📜 Historial</h3><div class="hist">${hist || '<p class="muted">Sin torneos todavía.</p>'}</div>`;
   $("h-modal").classList.remove("hidden"); document.body.classList.add("noscroll");
   if (window.SFX) SFX.open();
@@ -104,7 +115,9 @@ const closeP = () => { $("h-modal").classList.add("hidden"); document.body.class
 document.addEventListener("click", (e) => {
   const k = e.target.closest("[data-k]"); if (k && k.dataset.k) return profile(k.dataset.k);
   if (e.target.closest("#pf-x") || e.target.id === "h-modal") return closeP();
-  const f = e.target.closest("#h-tabs [data-f]"); if (f) { filter = f.dataset.f; if (window.SFX) SFX.podium(); document.querySelectorAll("#h-tabs button").forEach((b) => b.classList.toggle("on", b === f)); renderBoard(); }
+  const mdb = e.target.closest("#h-mode [data-md]"); if (mdb) { md = mdb.dataset.md; if (window.SFX) SFX.podium(); document.querySelectorAll("#h-mode button").forEach((b) => b.classList.toggle("on", b === mdb)); $("h-sub").classList.toggle("hidden", md === "solo"); renderAll(); return; }
+  const sb = e.target.closest("#h-sub [data-sub]"); if (sb) { sub = sb.dataset.sub; if (window.SFX) SFX.podium(); document.querySelectorAll("#h-sub button").forEach((b) => b.classList.toggle("on", b === sb)); renderAll(); return; }
+  const f = e.target.closest("#h-tabs [data-f]"); if (f) { filter = f.dataset.f; if (window.SFX) SFX.podium(); document.querySelectorAll("#h-tabs button").forEach((b) => b.classList.toggle("on", b === f)); renderBoard(); renderStats(); }
   const r = e.target.closest("[data-r]"); if (r) { rarF = r.dataset.r; renderAchievements(); }
   if (e.target.id === "h-setw") { const v = norm($("h-wal").value); if (v) { try { localStorage.axieWallet = v; } catch (x) {} mine = v; renderAchievements(); window.Logros.check(db, v, tours); } }
   if (e.target.id === "h-unw") { try { localStorage.removeItem("axieWallet"); } catch (x) {} mine = ""; renderAchievements(); }
@@ -116,18 +129,18 @@ function sparks() {
   $("sparks").innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--s:${4 + (i % 5)}px;--t:${6 + (i % 7)}s;--d:${(i % 9) * 0.7}s"></i>`).join("");
 }
 
+function renderAll() { renderStats(); renderBoard(); renderChamps(); renderAchievements(); }
 async function load(first) {
   try {
     const nt = await loadAll(db, !first), sig = nt.map((t) => t.id + t.status + Object.values(t.bracket || {}).filter((m) => m.winner).length + (t.champion || 0)).join("|");
     if (!first && sig === lastSig) return; // sin cambios: no se repiten las animaciones
     lastSig = sig; tours = nt;
-    ALL = build(tours);
-    renderStats(); renderBoard(); renderChamps(); renderAchievements();
+    ALL = build(tours); ALLD = { team: build(tours, "team"), dp: build(tours, "dp") };
+    renderAll();
     if (first && mine) window.Logros.check(db, mine, tours);
   } catch (e) { $("h-error").textContent = "No se pudo cargar la Sala de la Fama: " + (e && e.message ? e.message : e); $("h-error").classList.remove("hidden"); }
 }
 
 sparks();
-try { mine = norm(localStorage.axieWallet || ""); } catch (e) {}
-window.authReady.then(() => { db = firebase.database(); load(true); timer = setInterval(() => !document.hidden && load(false), 60000); })
+Promise.all([window.authReady, window.Perfil ? Perfil.ready : null]).then(() => { try { mine = norm(localStorage.axieWallet || ""); } catch (e) {} db = firebase.database(); load(true); timer = setInterval(() => !document.hidden && load(false), 60000); })
   .catch((e) => { $("h-error").textContent = "Falta conectar con Firebase: " + (e && e.message ? e.message : ""); $("h-error").classList.remove("hidden"); });

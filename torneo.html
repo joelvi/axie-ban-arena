@@ -4,18 +4,18 @@
   <script>try{var t=localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="favicon.ico?v=51" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=51" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=51" />
+    <link rel="icon" href="favicon.ico?v=52" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=52" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=52" />
   <title>Torneos – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=51" />
-  <link rel="stylesheet" href="torneo.css?v=51" />
+  <link rel="stylesheet" href="styles.css?v=52" />
+  <link rel="stylesheet" href="torneo.css?v=52" />
 </head>
 <body class="t-body">
   <header class="t-top">
     <a href="index.html" class="hud-btn" data-i18n="pArena">🏠 Menú principal</a>
-    <h1><img class="top-logo" src="favicon.png?v=51" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
+    <h1><img class="top-logo" src="favicon.png?v=52" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
     <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button><button type="button" id="t-home" class="hud-btn hidden" data-i18n="pAll">← Todos los torneos</button></span>
   </header>
   <p id="t-error" class="t-error hidden"></p>
@@ -44,6 +44,7 @@
         <div class="form-grid">
           <div><label class="field-label" for="c-admin" data-i18n="pAdminName">Nombre del administrador del torneo</label><input id="c-admin" class="text-input" maxlength="20" /></div>
           <div><label class="field-label" for="c-name" data-i18n="pTName">Nombre del torneo</label><input id="c-name" class="text-input" maxlength="40" /></div>
+          <div><label class="field-label" for="c-mode">Modalidad</label><select id="c-mode" class="text-input"><option value="solo">Individual (cada jugador con su cuenta)</option><option value="duo">Duos (2 jugadores comparten una cuenta y 10 Axies)</option></select></div>
           <div><label class="field-label" for="c-size" data-i18n="pPlayers">Participantes</label><select id="c-size" class="text-input"><option value="4" data-i18n="p4">4 jugadores</option><option value="6" data-i18n="p6">6 jugadores</option><option value="8" data-i18n="p8">8 jugadores</option><option value="16" data-i18n="p16">16 jugadores</option></select></div>
           <div><label class="field-label" for="c-format" data-i18n="pFormat">Formato de las series</label><select id="c-format" class="text-input"><option value="5-7" data-i18n="pF5">Series mejor de 5 (ganar 3) · Gran Final mejor de 7</option><option value="3-5" data-i18n="pF3">Series mejor de 3 (ganar 2) · Gran Final mejor de 5</option><option value="1-3" data-i18n="pF1">Series de 1 partida · Gran Final mejor de 3</option></select></div>
         </div>
@@ -73,10 +74,20 @@
       <div id="me-form" class="t-card hidden">
         <h3>Mi inscripción <small class="priv">🔐 tus Axies son privados</small></h3>
         <p id="f-note" class="muted"></p>
-        <label class="field-label" for="f-name">Nombre (máx. 20 caracteres)</label>
+        <div id="f-gate" class="gate hidden"><p><b>👤 Primero crea tu perfil</b><br>Tu perfil guarda tu progreso en la Sala de la Fama con tu Ronin personal, aunque juegues con una cuenta prestada o secundaria.</p><button type="button" id="btn-gate" class="action-pill gold">Crear perfil / Entrar</button></div>
+        <label class="field-label" for="f-name" id="f-name-l">Nombre (máx. 20 caracteres)</label>
         <input id="f-name" class="text-input" maxlength="20" />
-        <label class="field-label" for="f-wallet">Dirección Ronin</label>
-        <div class="paste-row"><input id="f-wallet" class="text-input" placeholder="ronin:0x…" /><button type="button" class="mini-btn" data-copyinput="f-wallet">Copiar</button></div>
+        <div id="f-pwbox" class="pwbox hidden"><span class="field-label">Tu Ronin personal · Sala de la Fama</span><code id="f-pw"></code><small class="muted">Aquí se guarda tu progreso. Viene de tu perfil y no cambia.</small></div>
+        <label class="chk loan"><input type="checkbox" id="f-loan"> <span>Voy a jugar con una <b>cuenta prestada o secundaria</b></span></label>
+        <div id="f-walbox" class="hidden">
+          <label class="field-label" for="f-wallet">Ronin de la cuenta con la que jugarás <small class="muted">(tus rivales te agregarán con esta)</small></label>
+          <div class="paste-row"><input id="f-wallet" class="text-input" placeholder="ronin:0x…" /><button type="button" class="mini-btn" data-copyinput="f-wallet">Copiar</button></div>
+        </div>
+        <div id="f-duo" class="hidden">
+          <label class="field-label" for="f-partner">Usuario de tu compañero <small class="muted">(debe tener su perfil creado)</small></label>
+          <div class="paste-row"><input id="f-partner" class="text-input" maxlength="16" placeholder="Su usuario" autocomplete="off" /><button type="button" id="btn-partner" class="mini-btn">Buscar</button></div>
+          <p id="f-pinfo" class="muted"></p>
+        </div>
         <label class="field-label" for="f-ids">Tus 10 Axies (IDs separados por espacios, comas o líneas)</label>
         <textarea id="f-ids" class="text-input" rows="4"></textarea>
         <div id="f-prev" class="acards"></div>
@@ -120,14 +131,15 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="i18n.js?v=51"></script>
-  <script src="music.js?v=51"></script>
-  <script src="firebase-config.js?v=51"></script>
-  <script src="site.js?v=51"></script>
+  <script src="i18n.js?v=52"></script>
+  <script src="music.js?v=52"></script>
+  <script src="firebase-config.js?v=52"></script>
+  <script src="site.js?v=52"></script>
   <script>window.SFX_NOCLICK = true;</script>
-  <script src="sfx.js?v=51"></script>
-  <script src="logros.js?v=51"></script>
-  <script src="series.js?v=51"></script>
-  <script src="torneo.js?v=51"></script>
+  <script src="sfx.js?v=52"></script>
+  <script src="logros.js?v=52"></script>
+  <script src="perfil.js?v=52"></script>
+  <script src="series.js?v=52"></script>
+  <script src="torneo.js?v=52"></script>
 </body>
 </html>

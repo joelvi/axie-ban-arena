@@ -84,14 +84,27 @@
   const tierOf = (t) => (t.bo === 5 && t.size === 16 ? { k: "gran", n: "Gran Clásico", w: 3 } : t.bo === 5 && t.size === 8 ? { k: "clasico", n: "Clásico", w: 2 } : { k: "amistoso", n: "Amistoso", w: 1 });
   const blank = (key, name) => ({ key, name, tournaments: 0, seriesW: 0, seriesL: 0, gamesW: 0, gamesL: 0, lWins: 0, r1Wins: 0, sweeps: 0, semis: 0, semis16: 0, noRindas: 0, finals: 0, finals16: 0, titles: 0, titles16: 0, classicTitles: 0, abyssTitles: 0, unbeaten: 0, unbeaten16: 0, perfect: 0, streakMax: 0, streakNow: 0, points: 0, hist: [], ev: [], lastAt: 0 });
 
-  function build(tours) {
+  // kind: "solo" (por defecto: torneos individuales, una persona = su Ronin personal),
+  //       "team" (torneos de duos: cada pareja de Ronin personales es una entrada) o "dp" (torneos de duos: cada integrante suma por separado).
+  // Solo cuentan las inscripciones con Ronin personal (pw): los torneos viejos, sin ella, no entran.
+  function build(tours, kind) {
+    kind = kind || "solo";
+    tours = tours.filter((t) => (t.mode === "duo") === (kind !== "solo"));
     const M = new Map();
     const get = (key, name) => { let p = M.get(key); if (!p) { p = blank(key, name); M.set(key, p); } if (name) p.name = name; return p; };
     tours.forEach((t) => {
       const B = t.bracket || {}, k = Math.ceil(Math.log2(t.size)), tier = tierOf(t), list = Object.values(B), fin = t.status === "final";
-      const who = (s) => { const w = norm((t.wallets || {})[s]); const nm = ((t.players || {})[s] || {}).name || "Jugador " + s; return w ? get(w, nm) : null; };
-      const R = {}; // registro de este jugador en este torneo
-      const rec = (s) => { const p = who(s); if (!p) return null; return (R[s] = R[s] || { p, sW: 0, sL: 0, gW: 0, gL: 0, lW: 0, r1: 0, sweep: 0, ffW: 0, semi: false, fin: false, nod: false, lWonRound: 0, place: "", maxLR: 0 }); };
+      const who = (s) => { // a quién se le acredita lo que pase en este puesto (una persona, una pareja o dos personas)
+        const a = norm((t.pw || {})[s]); if (!a) return [];
+        const nm = ((t.players || {})[s] || {}).name || (kind === "solo" ? "Jugador " : "Pareja ") + s;
+        if (kind === "solo") return [get(a, nm)];
+        const b = norm((t.pw2 || {})[s]); if (!b || b === a) return [];
+        if (kind === "team") { const q = get([a, b].sort().join("+"), nm); q.members = [a, b]; return [q]; }
+        const parts = nm.split(" & "), n1 = parts.length === 2 ? parts[0] : nm, n2 = (t.pn2 || {})[s] || (parts.length === 2 ? parts[1] : nm);
+        return [get(a, n1), get(b, n2)];
+      };
+      const R = {}; // registro de este puesto en este torneo
+      const rec = (s) => { if (R[s]) return R[s]; const ps = who(s); if (!ps.length) return null; return (R[s] = { ps, sW: 0, sL: 0, gW: 0, gL: 0, lW: 0, r1: 0, sweep: 0, ffW: 0, semi: false, fin: false, nod: false, lWonRound: 0, place: "", maxLR: 0 }); };
       list.forEach((m, idx) => {
         if (!m.a || !m.b) return;
         const ra = rec(m.a), rb = rec(m.b); if (!ra || !rb) return;
@@ -115,14 +128,15 @@
         if (m.br === "L" && m.round === 2 * (k - 1)) l.place = "3";
         if (m.br === "L" && m.round === 2 * (k - 1) - 1) l.place = l.place || "4";
         const at = m.at || 0;
-        w.p.ev.push([t.created || 0, at, m.round, 1]); l.p.ev.push([t.created || 0, at, m.round, 0]);
-        w.p.lastAt = Math.max(w.p.lastAt, at); l.p.lastAt = Math.max(l.p.lastAt, at);
+        w.ps.forEach((q) => { q.ev.push([t.created || 0, at, m.round, 1]); q.lastAt = Math.max(q.lastAt, at); });
+        l.ps.forEach((q) => { q.ev.push([t.created || 0, at, m.round, 0]); q.lastAt = Math.max(q.lastAt, at); });
       });
       const gf = B.GF;
       let champ = fin ? t.champion : gf && gf.winner;
       Object.entries(R).forEach(([slot, r]) => {
-        const p = r.p, isChamp = champ && +champ === +slot;
+        const isChamp = champ && +champ === +slot;
         const place = isChamp ? "campeon" : gf && gf.a && gf.b && (+gf.a === +slot || +gf.b === +slot) && gf.winner ? "final" : r.place === "3" ? "3" : r.place === "4" ? "4" : r.fin ? "final" : "";
+        r.ps.forEach((p) => {
         p.tournaments++; p.seriesW += r.sW; p.seriesL += r.sL; p.gamesW += r.gW; p.gamesL += r.gL; p.lWins += r.lW; p.r1Wins += r.r1; p.sweeps += r.sweep;
         if (r.semi) { p.semis++; if (tier.k === "gran") p.semis16++; }
         if (r.nod) p.noRindas++;
@@ -140,6 +154,7 @@
         const pts = tier.w * (r.sW * 10 + r.lW * 2 + bonus);
         p.points += pts;
         p.hist.push({ id: t.id, name: t.name, size: t.size, bo: t.bo, tier: tier.k, tierName: tier.n, place, sW: r.sW, sL: r.sL, created: t.created || 0, pts, status: t.status });
+        });
       });
     });
     M.forEach((p) => {
@@ -160,8 +175,8 @@
       const m = ls[id], key = id + ":" + m.status;
       if (!force && m.status === "final" && cache[key]) return cache[key];
       try {
-        const [br, pl, wa] = await Promise.all(["bracket", "players", "wallets"].map((n) => db.ref(`tourn/${id}/${n}`).once("value").then((s) => s.val() || {})));
-        const t = { id, name: m.name, size: m.size, bo: m.bo || 5, gf: m.gf || 7, status: m.status, created: m.created || 0, champion: m.champion || 0, bracket: br, players: pl, wallets: wa };
+        const [br, pl, wa, pw, pw2, pn2] = await Promise.all(["bracket", "players", "wallets", "pw", "pw2", "pn2"].map((n) => db.ref(`tourn/${id}/${n}`).once("value").then((s) => s.val() || {})));
+        const t = { id, name: m.name, size: m.size, mode: m.mode === "duo" ? "duo" : "solo", bo: m.bo || 5, gf: m.gf || 7, status: m.status, created: m.created || 0, champion: m.champion || 0, bracket: br, players: pl, wallets: wa, pw, pw2, pn2 };
         if (m.status === "final") cache[key] = t;
         return t;
       } catch (e) { return null; }

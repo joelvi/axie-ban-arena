@@ -5,13 +5,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
-    <link rel="icon" href="favicon.ico?v=51" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=51" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=51" />
+    <link rel="icon" href="favicon.ico?v=52" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=52" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=52" />
   <title>Panel del dueño – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=51" />
-  <link rel="stylesheet" href="torneo.css?v=51" />
+  <link rel="stylesheet" href="styles.css?v=52" />
+  <link rel="stylesheet" href="torneo.css?v=52" />
   <style>
     .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
     .stat{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:12px}
@@ -22,6 +22,11 @@
     .on-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#64748b;margin-right:6px}
     .on-dot.live{background:#22c55e;box-shadow:0 0 8px #22c55e}
     .scroll-x{overflow-x:auto}
+    .lk-box{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px}
+    .lk-row{display:grid;grid-template-columns:minmax(120px,1fr) 2fr;gap:8px;align-items:center}
+    .lk-row small{display:block;color:var(--muted)}
+    .lk-row .ins{display:grid;gap:6px}
+    @media (max-width:640px){.lk-row{grid-template-columns:1fr}}
   </style>
 </head>
 <body class="t-body">
@@ -49,6 +54,17 @@
         <div id="o-list" class="adm-stack"></div>
       </div>
       <div class="t-card">
+        <h3>👤 Perfiles de jugadores</h3>
+        <p class="muted">Cada persona tiene un usuario y una Ronin personal únicos; ahí se guarda su progreso en la Sala de la Fama. Si alguien perdió su contraseña (y no puso email) o se equivocó de Ronin, pulsa «Liberar»: se borra su perfil y podrá crear otro. Su progreso no se pierde: está en los torneos y lo recupera al volver a registrar la misma Ronin.</p>
+        <div class="paste-row"><input id="p-q" class="text-input" placeholder="Buscar por usuario o Ronin" /><span id="p-count" class="muted"></span></div>
+        <div id="p-list" class="adm-stack"></div>
+      </div>
+      <div class="t-card">
+        <h3>🏛️ Sala de la Fama: vincular torneos</h3>
+        <p class="muted">Los torneos sin Ronin personal no cuentan en la Sala de la Fama (por ejemplo, los de prueba). Para que cuente uno, vincula a cada puesto la Ronin personal de quien jugó. En los duos añade también al compañero. Puedes corregirlo cuando quieras.</p>
+        <div id="lk-list" class="adm-stack"></div>
+      </div>
+      <div class="t-card">
         <h3>🎵 Música del sitio</h3>
         <p class="muted">Elige una canción para la sala de baneos (suena al entrar a baneos) y, si quieres, otra distinta para el menú y los torneos. Cada visitante puede silenciarla con el botón 🔊. «▶ Probar» la oyes solo tú.</p>
         <div id="m-list" class="adm-stack"></div>
@@ -66,9 +82,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=51"></script>
-  <script src="site.js?v=51"></script>
-  <script src="music.js?v=51"></script>
-  <script src="admin.js?v=51"></script>
+  <script src="firebase-config.js?v=52"></script>
+  <script src="site.js?v=52"></script>
+  <script src="music.js?v=52"></script>
+  <script src="admin.js?v=52"></script>
 </body>
 </html>

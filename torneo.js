@@ -66,8 +66,13 @@ function seedLayout(n) { let s = [1]; while (s.length < n) { const t = s.length 
 
 let db, offset = 0, tid = null, tab = "players", playedAt = 0, seen = {}, pendingSave = {}, playersLoaded = false, raf, saveTimer;
 let me = { admin: false, helper: false, slot: 0 };
-const T = { rg: {}, meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, grants: {}, sec: {} };
+const T = { rg: {}, meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, pw: {}, pw2: {}, pn2: {}, grants: {}, sec: {} };
 const TS = () => firebase.database.ServerValue.TIMESTAMP;
+const isDuo = () => !!T.meta && T.meta.mode === "duo";
+const NMAX = () => (isDuo() ? 40 : 20); // un duo se llama «A & B»
+const unit = (n, mode) => (mode === "duo" ? (n === 1 ? "pareja" : "parejas") : n === 1 ? "jugador" : "jugadores");
+const myPW = () => (window.Perfil && Perfil.pw()) || "";
+const nrm = (w) => String(w || "").trim().toLowerCase().replace(/^ronin:/, "0x");
 let nameFilled = false, orgInfo = null, lastNums = {}, isOwner = false, lastList = null, autoBusy = false, lastAuto = "", lastCheck = 0;
 const REVERT_MS = 24 * 3600 * 1000; // ventana para revertir un resultado
 const closed = () => !!T.meta && (T.meta.status === "cancelado" || T.meta.status === "final");
@@ -100,7 +105,7 @@ function drawList() {
   const item = (id) => {
     const t = all[id], active = t.status === "registro" || t.status === "progreso";
     const extra = t.status === "final" && t.championName ? ` · 🏆 ${esc(t.championName)}` : "";
-    return `<div class="t-row"><button type="button" class="t-item" data-t="${esc(id)}"><span class="dot ${esc(t.status)}"></span><span><strong>${esc(t.name)}</strong><br><small>${lbl[t.status] || ""}${extra} · ${t.size} jugadores · Admin: ${esc(t.adminName)} · ${fmt(t.created)}</small></span></button>${isOwner && active && !t.hidden ? `<button type="button" class="hud-btn danger" data-cancel="${esc(id)}">⛔ Cancelar</button>` : ""}${isOwner && !t.hidden ? `<button type="button" class="hud-btn" data-hide="${esc(id)}" title="Solo tú lo verás; sus logros dejan de contar">🙈 Ocultar</button>` : ""}${isOwner && t.hidden ? `<button type="button" class="hud-btn" data-unhide="${esc(id)}">👁️ Restaurar</button>` : ""}${canDelete(id, t) ? `<button type="button" class="hud-btn danger" data-del="${esc(id)}">🗑️ Borrar definitivamente</button>` : ""}</div>`;
+    return `<div class="t-row"><button type="button" class="t-item" data-t="${esc(id)}"><span class="dot ${esc(t.status)}"></span><span><strong>${esc(t.name)}</strong><br><small>${lbl[t.status] || ""}${extra} · ${t.size} ${unit(t.size, t.mode)}${t.mode === "duo" ? " · 👥 Duos" : ""} · Admin: ${esc(t.adminName)} · ${fmt(t.created)}</small></span></button>${isOwner && active && !t.hidden ? `<button type="button" class="hud-btn danger" data-cancel="${esc(id)}">⛔ Cancelar</button>` : ""}${isOwner && !t.hidden ? `<button type="button" class="hud-btn" data-hide="${esc(id)}" title="Solo tú lo verás; sus logros dejan de contar">🙈 Ocultar</button>` : ""}${isOwner && t.hidden ? `<button type="button" class="hud-btn" data-unhide="${esc(id)}">👁️ Restaurar</button>` : ""}${canDelete(id, t) ? `<button type="button" class="hud-btn danger" data-del="${esc(id)}">🗑️ Borrar definitivamente</button>` : ""}</div>`;
   };
   const act = ids.filter((id) => all[id].status === "registro" || all[id].status === "progreso"), hist = ids.filter((id) => !act.includes(id));
   $("t-list").innerHTML = (act.length ? act.map(item).join("") : '<p class="muted">No hay torneos activos. Crea uno nuevo más abajo.</p>') +
@@ -127,7 +132,7 @@ $("btn-org-out").addEventListener("click", async () => { await Org.leave(); orgI
 $("btn-create").addEventListener("click", async () => {
   if (!db) return showErr(initMsg);
   if (!canCreate()) return showErr("Solo un administrador autorizado puede crear torneos.");
-  const adminName = $("c-admin").value.trim(), name = $("c-name").value.trim(), size = +$("c-size").value, [bo, gf] = $("c-format").value.split("-").map(Number);
+  const adminName = $("c-admin").value.trim(), name = $("c-name").value.trim(), size = +$("c-size").value, mode = $("c-mode").value === "duo" ? "duo" : "solo", [bo, gf] = $("c-format").value.split("-").map(Number);
   if (!adminName || !name) return showErr("Escribe tu nombre y el nombre del torneo.");
   const id = makeCode(5);
   const roles = [{ role: "admin", slot: 0, label: "Administrador" }, { role: "helper", slot: 0, label: "Ayudante" },
@@ -139,7 +144,7 @@ $("btn-create").addEventListener("click", async () => {
     await db.ref(`tourn/${id}/creator`).set(uid);
     await db.ref("tourn/" + id).update(codes);
     await db.ref(`tourn/${id}/roles/${uid}/admin`).set({ code: adminHash });
-    await db.ref("tlist/" + id).set({ name, adminName, size, bo, gf, status: "registro", created: TS(), owner: uid, v: 2, orgH: isOwner ? "owner" : orgInfo.h });
+    await db.ref("tlist/" + id).set({ name, adminName, size, mode, bo, gf, status: "registro", created: TS(), owner: uid, v: 2, orgH: isOwner ? "owner" : orgInfo.h });
   } catch (e) { return showErr(e); }
   localStorage["axieRoles_" + id] = JSON.stringify(roles.map((r) => ({ label: r.label, code: `${id}-${r.code}` })));
   localStorage["axieAcc_" + id] = JSON.stringify([roles[0].code]);
@@ -157,6 +162,15 @@ async function enterWithCode(raw) {
   if (!snap.exists()) return bad("Ese código no existe o el administrador lo reemplazó por uno nuevo. Pídele que te dé otro.");
   $("t-error").classList.add("hidden");
   const cc = snap.val();
+  if (cc.role === "player" && window.Perfil) { // para inscribirse hace falta el perfil (así el puesto queda ligado a tu usuario)
+    await Perfil.ready;
+    if (!Perfil.has()) {
+      try { sessionStorage.axiePendingCode = raw; } catch (e) { /* sigue */ }
+      const ok = await Perfil.open({ why: "Para inscribirte en el torneo necesitas tu perfil: así tu progreso se guarda en la Sala de la Fama con tu Ronin personal, aunque juegues con una cuenta prestada." });
+      if (!ok) { try { sessionStorage.removeItem("axiePendingCode"); } catch (e) { /* sigue */ } }
+      return;
+    }
+  }
   if (cc.role === "player" && (isOwner || localStorage["axieRoles_" + id] || (tid === id && (me.admin || me.helper)))) {
     const okp = await ask({ icon: "⚠️", title: "¿Entrar como jugador?", body: "Eres parte de la administración. Si entras con el código de un jugador, ese puesto quedará a tu nombre: sus Axies serán privados para ti y el jugador real ya no podrá entrar. Úsalo solo si de verdad vas a jugar con ese puesto.", okLabel: "Sí, entrar como jugador", cancelLabel: "No, cancelar", danger: true });
     if (!okp) return;
@@ -249,6 +263,9 @@ function syncPrivate() {
   else if (mine) listen("ids", db.ref(`${base()}/ids/${mine}`), (s) => { T.myIds = lst((s.val() || {}).l); render(); });
   else { unlisten("ids"); T.myIds = []; }
   listen("wal", db.ref(`${base()}/wallets`), (s) => { T.wallets = s.val() || {}; render(); }); // las wallets son públicas
+  listen("pw", db.ref(`${base()}/pw`), (s) => { T.pw = s.val() || {}; render(); }); // Ronin personal (Sala de la Fama)
+  listen("pw2", db.ref(`${base()}/pw2`), (s) => { T.pw2 = s.val() || {}; render(); }); // duos: Ronin personal del compañero
+  listen("pn2", db.ref(`${base()}/pn2`), (s) => { T.pn2 = s.val() || {}; render(); }); // duos: nombre del compañero
   if (st) listen("gr", db.ref(`${base()}/grants`), (s) => { T.grants = s.val() || {}; render(); });
   else if (mine) listen("gr", db.ref(`${base()}/grants/${mine}`), (s) => { T.grants = s.val() ? { [mine]: s.val() } : {}; render(); });
   else { unlisten("gr"); T.grants = {}; }
@@ -295,7 +312,7 @@ function render() {
   const m = T.meta, vac = m.size - Object.values(T.players).filter((p) => p && (p.joined || p.name)).length;
   const lbl = { progreso: "🟢 TORNEO EN PROGRESO", registro: "🟡 Inscripciones abiertas", final: "🏁 Finalizado", cancelado: "⛔ Cancelado" }[m.status];
   $("t-title").textContent = m.name;
-  $("t-sub").innerHTML = `<span class="chip">${lbl}</span><span class="chip">Administrador: <strong>${esc(m.adminName)}</strong></span><span class="chip">${m.size} jugadores</span><span class="chip">Vacantes: ${vac}</span>${T.draw && T.draw.manual ? '<span class="chip">✍️ Sorteo manual</span>' : ""}${m.champion ? `<span class="chip champ">🏆 Campeón: ${pl(m.champion)}</span>` : ""}`;
+  $("t-sub").innerHTML = `<span class="chip">${lbl}</span><span class="chip">Administrador: <strong>${esc(m.adminName)}</strong></span><span class="chip">${m.size} ${unit(m.size, m.mode)}</span>${m.mode === "duo" ? '<span class="chip">👥 Duos</span>' : ""}<span class="chip">Vacantes: ${vac}</span>${T.draw && T.draw.manual ? '<span class="chip">✍️ Sorteo manual</span>' : ""}${m.champion ? `<span class="chip champ">🏆 Campeón: ${pl(m.champion)}</span>` : ""}`;
   renderRoles();
   $("tab-admin").classList.toggle("hidden", !staff());
   if (tab === "admin" && !staff()) tab = "players";
@@ -309,33 +326,58 @@ function render() {
 }
 // Guarda mi wallet y, cuando cambian los resultados, revisa si desbloqueé un logro
 function trackLogros() {
-  const w = me.slot && T.wallets[me.slot]; if (!w || !window.Logros) return;
-  try { localStorage.axieWallet = Logros.norm(w); } catch (e) {}
+  const w = me.slot && !isDuo() && myPW(); if (!w || !window.Logros) return; // los logros individuales usan tu Ronin personal; los duos tienen su propia sala
   Logros.maybe(db, w, Object.values(T.bracket || {}).filter((m) => m.winner).length + ":" + ((T.meta && T.meta.status) || ""));
 }
 document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); } });
 
 // ---------- Inscripción del jugador ----------
 // Los Axies solo los puede leer su dueño (hasta la liberación) y se guardan aparte del resto de los datos
-const readForm = () => ({ name: $("f-name").value.trim(), wallet: $("f-wallet").value.trim(), ids: parseIds($("f-ids").value) });
+const readForm = () => { const loan = $("f-loan").checked, pw = myPW(); return { name: $("f-name").value.trim(), loan, pw, wallet: loan ? $("f-wallet").value.trim() : pw, ids: parseIds($("f-ids").value) }; };
 const FIELD = { "f-name": "name", "f-wallet": "wallet", "f-ids": "ids" };
 const myGrant = () => (me.slot && T.grants[me.slot]) || null;
+let loanTouched = false, pwSent = "", walSent = "";
+const GATE_WHY = "Para inscribirte necesitas tu perfil: así tu progreso se guarda en la Sala de la Fama con tu Ronin personal, aunque juegues con una cuenta prestada.";
 function renderForm() {
   const mine = me.slot ? T.players[me.slot] || {} : null;
   $("me-form").classList.toggle("hidden", !mine);
   if (!mine || !playersLoaded) return;
+  const s = me.slot, prof = !!myPW(), duo = isDuo();
+  $("f-gate").classList.toggle("hidden", prof);
+  $("f-pwbox").classList.toggle("hidden", !prof); $("f-pw").textContent = myPW();
+  $("f-duo").classList.toggle("hidden", !duo);
+  $("f-name").maxLength = NMAX();
+  $("f-name-l").textContent = duo ? "Nombre de la pareja (se arma solo con los dos usuarios)" : "Nombre (máx. 20 caracteres)";
+  // Mi Ronin personal queda registrada en mi puesto: de ahí sale mi progreso en la Sala de la Fama
+  if (prof && !closed() && nrm(T.pw[s]) !== nrm(myPW()) && pwSent !== s + ":" + myPW()) { pwSent = s + ":" + myPW(); db.ref(`${base()}/pw/${s}`).set(myPW()).catch(showErr); }
+  const rw = T.wallets[s] || "", remoteLoan = !!rw && prof && nrm(rw) !== nrm(myPW());
+  if (!loanTouched) $("f-loan").checked = remoteLoan;
+  const loan = $("f-loan").checked;
+  $("f-walbox").classList.toggle("hidden", !loan);
+  $("f-loan").disabled = closed() || !prof;
+  if (prof && !loan && !closed() && !rw && walSent !== String(s)) { walSent = String(s); db.ref(`${base()}/wallets/${s}`).set(myPW()).catch(showErr); } // sin cuenta prestada, juegas con tu Ronin personal
   // Trae lo que escribió el administrador (o otra pestaña) sin pisar lo que el jugador está escribiendo ahora
-  const remote = { "f-name": mine.name || "", "f-wallet": T.wallets[me.slot] || "", "f-ids": T.myIds.join(" ") };
+  const remote = { "f-name": mine.name || "", "f-wallet": rw, "f-ids": T.myIds.join(" ") };
   Object.entries(remote).forEach(([id, v]) => {
+    if (id === "f-wallet" && loan && nrm(v) === nrm(myPW())) return; // acabas de marcar «cuenta prestada» y aún no escribes la otra Ronin
     if (seen[id] !== v && document.activeElement !== $(id) && !(FIELD[id] in pendingSave)) { $(id).value = v; seen[id] = v; }
   });
-  if (!mine.name && !nameFilled && localStorage.axieVisitorName && !$("f-name").value) { // trae el nombre con el que entraste a la página; se puede editar
-    nameFilled = true; const nm = localStorage.axieVisitorName.slice(0, 20); $("f-name").value = nm; seen["f-name"] = nm;
-    if (!closed()) db.ref(`${base()}/players/${me.slot}/name`).set(nm).catch(() => {});
+  const nm0 = (prof && Perfil.name()) || localStorage.axieVisitorName;
+  if (!mine.name && !nameFilled && nm0 && !$("f-name").value) { // trae tu usuario; en los duos se completa al elegir compañero
+    nameFilled = true; const nm = nm0.slice(0, NMAX()); $("f-name").value = nm; seen["f-name"] = nm;
+    if (!closed()) db.ref(`${base()}/players/${s}/name`).set(nm).catch(() => {});
   }
   const g = myGrant(), lockIds = closed() || (!!mine.ready && !g);
-  $("f-name").disabled = $("f-wallet").disabled = closed(); // nombre y wallet se pueden corregir aun con los Axies confirmados
+  $("f-name").disabled = closed() || duo; // en duos el nombre sale de los dos usuarios
+  $("f-wallet").disabled = closed(); // nombre y wallet se pueden corregir aun con los Axies confirmados
   $("f-ids").disabled = lockIds;
+  if (duo) {
+    const pn2 = T.pn2[s], pw2 = T.pw2[s];
+    $("f-partner").disabled = $("btn-partner").disabled = closed() || !!mine.ready || !prof;
+    if (document.activeElement !== $("f-partner") && !$("f-partner").value && pn2) $("f-partner").value = pn2;
+    $("f-pinfo").innerHTML = pn2 && pw2 ? `✅ Compañero: <b>${esc(pn2)}</b> · <code>${esc(pw2.slice(0, 8))}…${esc(pw2.slice(-6))}</code>` : "Escribe el usuario de tu compañero y pulsa «Buscar». Juegan con la misma cuenta y los mismos 10 Axies, y cada uno suma en su propio perfil.";
+  }
+  $("btn-ready").disabled = !prof;
   $("btn-ready").classList.toggle("hidden", !!mine.ready || closed());
   $("btn-change").classList.toggle("hidden", !(mine.ready && g && !closed()));
   $("btn-ack").classList.toggle("hidden", !mine.byAdmin);
@@ -352,6 +394,29 @@ function renderForm() {
   $("f-prev").innerHTML = thumbs(ids);
   $("f-count").textContent = `${ids.length}/10 Axies`;
 }
+$("btn-gate").addEventListener("click", () => window.Perfil && Perfil.open({ why: GATE_WHY }));
+// ¿Cuenta prestada? Si no, juegas con tu Ronin personal. Si sí, la Ronin de esa cuenta es la que verán tus rivales
+$("f-loan").addEventListener("change", () => {
+  loanTouched = true; const s = me.slot; if (!s || closed()) return;
+  const on = $("f-loan").checked, pw = myPW();
+  $("f-walbox").classList.toggle("hidden", !on);
+  if (on) { const w = $("f-wallet"); if (nrm(w.value) === nrm(pw)) { w.value = ""; seen["f-wallet"] = ""; } w.focus(); }
+  else if (pw) { $("f-wallet").value = pw; seen["f-wallet"] = pw; delete pendingSave.wallet; db.ref(`${base()}/wallets/${s}`).set(pw).catch(showErr); }
+});
+// Duos: el compañero se elige por su usuario (así su Ronin personal sale de su propio perfil, no de lo que se escriba)
+$("btn-partner").addEventListener("click", async () => {
+  const s = me.slot, mine = T.players[s] || {}, out = $("f-pinfo"); if (!s || closed() || mine.ready) return;
+  if (!myPW()) return window.Perfil && Perfil.open({ why: GATE_WHY });
+  const q = $("f-partner").value.trim(); if (!q) { out.textContent = "Escribe el usuario de tu compañero."; return; }
+  out.textContent = "Buscando…";
+  let r = null; try { r = await Perfil.lookup(q); } catch (e) { out.textContent = "No se pudo buscar: " + e.message; return; }
+  if (!r) { out.textContent = "No hay ningún perfil con ese usuario. Pídele a tu compañero que cree el suyo primero."; return; }
+  if (nrm(r.pw) === nrm(myPW())) { out.textContent = "Ese eres tú: tu compañero debe ser otra persona."; return; }
+  const team = `${Perfil.name()} & ${r.u}`.slice(0, 40);
+  $("f-name").value = team; seen["f-name"] = team;
+  db.ref(base()).update({ [`pw2/${s}`]: r.pw, [`pn2/${s}`]: r.u, [`players/${s}/name`]: team, [`players/${s}/joined`]: true }).catch(showErr);
+});
+$("f-partner").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btn-partner").click(); });
 // Se guarda solo el campo que cambió, para no borrar lo que otra persona haya cargado en los demás
 Object.keys(FIELD).forEach((id) => $(id).addEventListener("input", () => {
   const mine = T.players[me.slot] || {};
@@ -363,7 +428,7 @@ Object.keys(FIELD).forEach((id) => $(id).addEventListener("input", () => {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const p = pendingSave, s = me.slot, up = { [`players/${s}/joined`]: true }; pendingSave = {};
-    if (p.name) up[`players/${s}/name`] = p.name.slice(0, 20);
+    if (p.name) up[`players/${s}/name`] = p.name.slice(0, NMAX());
     if (p.wallet) up[`wallets/${s}`] = p.wallet.slice(0, 60);
     if (p.ids && p.ids.length) { up[`ids/${s}/l`] = p.ids; up[`players/${s}/n`] = p.ids.length; }
     db.ref(base()).update(up).catch(showErr);
@@ -371,13 +436,14 @@ Object.keys(FIELD).forEach((id) => $(id).addEventListener("input", () => {
 }));
 $("btn-ack").addEventListener("click", () => db.ref(`${base()}/players/${me.slot}/byAdmin`).set(null));
 $("btn-ready").addEventListener("click", async () => {
-  const d = readForm();
-  if (!d.name || !/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet) || d.ids.length !== 10 || new Set(d.ids).size !== 10) {
-    $("f-note").textContent = "Completa tu nombre, una dirección Ronin válida y 10 IDs distintos."; return;
-  }
+  if (!myPW()) return window.Perfil && Perfil.open({ why: GATE_WHY });
+  const d = readForm(), s = me.slot;
+  const fail = (t) => { $("f-note").textContent = t; };
+  if (!d.name || !/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet) || d.ids.length !== 10 || new Set(d.ids).size !== 10) return fail("Completa tu nombre, una dirección Ronin válida y 10 IDs distintos.");
+  if (d.loan && nrm(d.wallet) === nrm(d.pw)) return fail("Marcaste «cuenta prestada» pero escribiste tu propia Ronin. Desmarca la casilla, o escribe la Ronin de la cuenta que te prestaron.");
+  if (isDuo() && !(T.pw2[s] && T.pn2[s])) return fail("Elige a tu compañero: escribe su usuario y pulsa «Buscar».");
   if (!(await ask({ icon: "🔒", title: "¿Confirmar tus 10 Axies?", body: "Después de confirmar no podrás modificarlos. Si te equivocas, la administración puede darte un permiso para cambiar un Axie y se anunciará públicamente.", okLabel: "Sí, confirmar mis Axies" }))) return;
-  const s = me.slot;
-  db.ref(base()).update({ [`players/${s}/name`]: d.name, [`players/${s}/joined`]: true, [`players/${s}/n`]: 10, [`players/${s}/byAdmin`]: null, [`players/${s}/alert`]: null, [`wallets/${s}`]: d.wallet.slice(0, 60), [`ids/${s}/l`]: d.ids, [`players/${s}/ready`]: true }).catch(showErr);
+  db.ref(base()).update({ [`players/${s}/name`]: d.name.slice(0, NMAX()), [`players/${s}/joined`]: true, [`players/${s}/n`]: 10, [`players/${s}/byAdmin`]: null, [`players/${s}/alert`]: null, [`wallets/${s}`]: d.wallet.slice(0, 60), [`pw/${s}`]: d.pw, [`ids/${s}/l`]: d.ids, [`players/${s}/ready`]: true }).catch(showErr);
 });
 // Cambio de UN Axie con permiso: se anuncia a todos, con el motivo que escribió la administración
 $("btn-change").addEventListener("click", async () => {
@@ -447,6 +513,7 @@ function renderPlayers() {
     const p = T.players[i], st = !p || !(p.joined || p.name) ? "vac" : p.ready ? "ok" : "wip", own = i === me.slot;
     h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}${cls}"><header><span class="num">${i}</span><h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>${own ? "Tú" : claimed(i) ? "🔐" : ""}</small></header>`;
     h += extra;
+    if (isDuo() && T.pn2[i]) h += `<p class="duo-with">👥 Pareja de <b>${esc(T.pn2[i])}</b></p>`;
     if (st !== "vac") {
       const ids = idsOf(i);
       if (ids.length) h += `<div class="acards">${thumbs(ids)}</div>`;
@@ -846,7 +913,7 @@ async function resetCode(slot, keep) {
   const secret = makeCode(6);
   up["codes/" + (await sha(`${tid}:${secret}`))] = { role: "player", slot, ss: String(slot) };
   if (keep) { if (isClaimed) up["owners/" + slot] = null; } // ya liberados: el dueño anterior pierde el puesto
-  else ["players", "ids", "wallets", "owners", "grants"].forEach((k) => (up[`${k}/${slot}`] = null));
+  else ["players", "ids", "wallets", "pw", "pw2", "pn2", "owners", "grants"].forEach((k) => (up[`${k}/${slot}`] = null));
   try { await db.ref(base()).update(up); } catch (e) { return showErr(e); }
   const full = `${tid}-${secret}`, roles = JSON.parse(localStorage["axieRoles_" + tid] || "[]"), label = `Jugador ${slot}`, idx = roles.findIndex((r) => r.label === label);
   if (idx >= 0) roles[idx] = { label, code: full }; else roles.push({ label, code: full });
@@ -897,14 +964,18 @@ async function editPlayer(slot) {
   let busy = false;
   const save = async (done, goNext) => {
     if (busy) return;
-    const err = (t) => ($("ed-err").textContent = t), d = { name: $("ed-name").value.trim().slice(0, 20), wallet: $("ed-wallet").value.trim(), ids: parseIds($("ed-ids").value) };
+    const err = (t) => ($("ed-err").textContent = t), d = { name: $("ed-name").value.trim().slice(0, NMAX()), wallet: $("ed-wallet").value.trim(), pw: nrm($("ed-pw").value), pn2: isDuo() ? $("ed-pn2").value.trim().slice(0, 16) : "", pw2: isDuo() ? nrm($("ed-pw2").value) : "", ids: parseIds($("ed-ids").value) };
     if (!d.name) return err("Escribe el nombre (máx. 20 caracteres).");
     if (!/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet)) return err("La dirección Ronin no es válida.");
+    if (d.pw && !/^0x[a-f0-9]{40}$/.test(d.pw)) return err("La Ronin personal no es válida.");
+    if (d.pw2 && !/^0x[a-f0-9]{40}$/.test(d.pw2)) return err("La Ronin personal del compañero no es válida.");
     const keep = !d.ids.length && hasIds;
     if (!keep && (d.ids.length !== 10 || new Set(d.ids).size !== 10)) return err("Se necesitan 10 IDs distintos.");
     const up = { [`players/${slot}/name`]: d.name, [`wallets/${slot}`]: d.wallet, [`players/${slot}/joined`]: true, [`players/${slot}/byAdmin`]: true, [`players/${slot}/alert`]: null };
     if (!keep) { up[`ids/${slot}/l`] = d.ids; up[`players/${slot}/n`] = 10; }
     up[`players/${slot}/ready`] = $("ed-ready").checked;
+    if (d.pw) up[`pw/${slot}`] = d.pw; // sin Ronin personal, esta inscripción no cuenta para la Sala de la Fama
+    if (d.pw2 && d.pn2) { up[`pw2/${slot}`] = d.pw2; up[`pn2/${slot}`] = d.pn2; }
     busy = true;
     try { await db.ref(base()).update(up); done(goNext ? "next" : true); } catch (e) { busy = false; err("No se pudo guardar: " + e.message); }
   };
@@ -912,10 +983,10 @@ async function editPlayer(slot) {
   if (slot < T.meta.size) buttons.push({ label: "Guardar y siguiente ›", kind: "gold", keep: true, onClick: (el, done) => save(done, true) });
   const pr = window.modalBox({
     icon: "✏️", title: `Registrar datos · puesto ${slot}`, html: true,
-    body: `<div class="mbox-form"><label for="ed-name">Nombre (máx. 20 caracteres)</label><input id="ed-name" class="text-input" maxlength="20"><label for="ed-wallet">Dirección Ronin</label><input id="ed-wallet" class="text-input" placeholder="ronin:0x…"><label for="ed-ids">Los 10 Axies (IDs)</label><textarea id="ed-ids" class="text-input" rows="3"></textarea><span class="hint">🔐 Cuando el jugador entre con su código, sus Axies pasan a ser privados: nadie más podrá verlos ni editarlos, tú tampoco.${hasIds ? " Ya hay Axies guardados y no se muestran: si lo dejas vacío se conservan; si escribes 10 IDs, los reemplazas." : ""}</span><label class="chk"><input type="checkbox" id="ed-ready"> Marcar como listo (confirmar sus Axies)</label><div class="err" id="ed-err"></div></div>`,
+    body: `<div class="mbox-form"><label for="ed-name">${isDuo() ? "Nombre de la pareja, ej: Ana &amp; Luis (máx. 40)" : "Nombre (máx. 20 caracteres)"}</label><input id="ed-name" class="text-input" maxlength="${NMAX()}"><label for="ed-wallet">Ronin de la cuenta con la que jugará</label><input id="ed-wallet" class="text-input" placeholder="ronin:0x…"><label for="ed-pw">Ronin personal (Sala de la Fama, opcional)</label><input id="ed-pw" class="text-input" placeholder="0x… Si lo dejas vacío, no cuenta para la Sala de la Fama">${isDuo() ? '<label for="ed-pn2">Usuario del compañero (opcional)</label><input id="ed-pn2" class="text-input" maxlength="16"><label for="ed-pw2">Ronin personal del compañero (opcional)</label><input id="ed-pw2" class="text-input" placeholder="0x…">' : ""}<label for="ed-ids">Los 10 Axies (IDs)</label><textarea id="ed-ids" class="text-input" rows="3"></textarea><span class="hint">🔐 Cuando el jugador entre con su código, sus Axies pasan a ser privados: nadie más podrá verlos ni editarlos, tú tampoco.${hasIds ? " Ya hay Axies guardados y no se muestran: si lo dejas vacío se conservan; si escribes 10 IDs, los reemplazas." : ""}</span><label class="chk"><input type="checkbox" id="ed-ready"> Marcar como listo (confirmar sus Axies)</label><div class="err" id="ed-err"></div></div>`,
     buttons
   });
-  $("ed-name").value = p.name || ""; $("ed-wallet").value = T.wallets[slot] || ""; $("ed-ready").checked = fresh ? true : !!p.ready;
+  $("ed-name").value = p.name || ""; $("ed-wallet").value = T.wallets[slot] || ""; $("ed-pw").value = T.pw[slot] || ""; if (isDuo()) { $("ed-pn2").value = T.pn2[slot] || ""; $("ed-pw2").value = T.pw2[slot] || ""; } $("ed-ready").checked = fresh ? true : !!p.ready;
   if ((await pr) === "next") editPlayer(slot + 1);
 }
 
@@ -979,7 +1050,7 @@ let chatMsgs = {}, chatOpen = false, chatUnread = 0, lastSent = 0, chatStart = 0
 const isSmall = () => window.matchMedia("(max-width: 1279px)").matches;
 const canMod = () => !!(me.admin || me.helper || isOwner);
 const chatRole = () => (isOwner ? "owner" : me.admin ? "admin" : me.helper ? "helper" : me.slot ? "player" : "spec");
-const chatName = () => (me.slot && (T.players[me.slot] || {}).name) || (me.admin && T.meta && T.meta.adminName) || localStorage.axieVisitorName || "Visitante";
+const chatName = () => String((me.slot && (T.players[me.slot] || {}).name) || (me.admin && T.meta && T.meta.adminName) || localStorage.axieVisitorName || "Visitante").slice(0, 30);
 function renderChat() {
   const box = $("chat-list"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 90, mod = canMod();
   const tag = (m) => (m.r === "owner" ? "👑" : m.r === "admin" ? "ADMIN" : m.r === "helper" ? "AYUDANTE" : m.r === "player" ? "#" + (m.s || "") : "");
@@ -1041,8 +1112,12 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && chatOpen
   loadOrg();
   db.ref("tlist").on("value", renderList, showErr);
   const qs = new URLSearchParams(location.search), qc = qs.get("code"), saved = qs.get("t") || localStorage.axieTid;
-  if (qc) { history.replaceState(null, "", location.pathname); enterWithCode(qc); } // enlace de acceso: ?code=SALA-CODIGO
-  else if (saved) openTourney(saved.toUpperCase());
+  let pend = ""; try { pend = sessionStorage.axiePendingCode || ""; sessionStorage.removeItem("axiePendingCode"); } catch (e) { /* sigue */ }
+  Promise.resolve(window.Perfil && Perfil.ready).then(() => {
+    if (qc) { history.replaceState(null, "", location.pathname); enterWithCode(qc); } // enlace de acceso: ?code=SALA-CODIGO
+    else if (pend && window.Perfil && Perfil.has()) enterWithCode(pend); // acabas de crear tu perfil: seguimos con tu código
+    else if (saved) openTourney(saved.toUpperCase());
+  });
 }).catch((e) => {
   initMsg = window.authMsg ? authMsg(e) : "Faltan archivos en GitHub: sube site.js y las versiones nuevas de torneo.html y torneo.js (todos en la raíz) y recarga con Ctrl+Shift+R.";
   showErr(initMsg);

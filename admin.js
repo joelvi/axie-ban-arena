@@ -103,3 +103,71 @@ document.addEventListener("click", (e) => {
 if (typeof firebase !== "undefined" && firebase.apps.length) firebase.auth().onAuthStateChanged((u) => {
   if (u && !u.isAnonymous) firebase.database().ref("config").on("value", (s) => { const c = s.val() || {}; mCur = c.music || "war"; mMenu = c.musicMenu || null; renderMusic(); }, () => {});
 });
+
+// ---------- Perfiles de jugadores ----------
+let profs = {}, tlAll = {};
+const nrmW = (w) => String(w || "").trim().toLowerCase().replace(/^ronin:/, "0x"), RONX = /^0x[a-f0-9]{40}$/;
+const fdate = (t) => (t ? new Date(t).toLocaleDateString("es", { day: "2-digit", month: "short", year: "numeric" }) : "");
+function renderProfs() {
+  if (!$("p-list")) return;
+  const q = $("p-q").value.trim().toLowerCase(), all = Object.entries(profs);
+  const rows = all.filter(([, p]) => !q || `${p.u} ${p.pw}`.toLowerCase().includes(q)).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  $("p-count").textContent = `${all.length} perfil${all.length === 1 ? "" : "es"}`;
+  $("p-list").innerHTML = rows.length ? rows.map(([uid, p]) => `<div class="mrow2"><div class="who"><span class="num">👤</span><div><strong>${esc(p.u)}</strong><small>${fdate(p.at)} · ${esc(uid.slice(0, 8))}…</small></div></div><div class="codebox"><code>${esc(p.pw)}</code></div><div class="mng-btns"><button type="button" class="hud-btn danger" data-pfree="${esc(uid)}">🗑️ Liberar usuario y Ronin</button></div></div>`).join("") : '<p class="muted">No hay perfiles que coincidan.</p>';
+}
+$("p-q").addEventListener("input", renderProfs);
+$("p-list").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pfree]"); if (!b) return;
+  const uid = b.dataset.pfree, p = profs[uid]; if (!p) return;
+  if (!confirm(`¿Liberar el perfil «${p.u}»? Se borra su usuario y su Ronin queda libre para registrarse otra vez. Sus resultados en los torneos no se pierden.`)) return;
+  firebase.database().ref().update({ ["profiles/" + uid]: null, ["usernames/" + p.u.toLowerCase()]: null, ["walletOwners/" + p.pw]: null }).catch((er) => msg(er.message));
+});
+
+// ---------- Sala de la Fama: vincular torneos ----------
+function renderLinkList() {
+  if (!$("lk-list")) return;
+  const items = Object.entries(tlAll).sort((a, b) => (b[1].created || 0) - (a[1].created || 0));
+  $("lk-list").innerHTML = items.length ? items.map(([id, t]) => `<div><div class="mrow2"><div class="who"><span class="num">🏟️</span><div><strong>${esc(t.name)}</strong><small>${t.mode === "duo" ? "👥 Duos" : "🧍 Individual"} · ${t.size} · ${esc(t.status)}${t.hidden ? " · 🙈 oculto" : ""}</small></div></div><div></div><div class="mng-btns"><button type="button" class="hud-btn" data-lk="${esc(id)}">🔗 Vincular Ronin personales</button></div></div><div id="lk-${esc(id)}" class="lk-box hidden"></div></div>`).join("") : '<p class="muted">Aún no hay torneos.</p>';
+}
+async function openLink(id) {
+  const box = $("lk-" + id), t = tlAll[id]; if (!box || !t) return;
+  if (!box.classList.contains("hidden")) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden"); box.textContent = "Cargando…";
+  const db = firebase.database(), duo = t.mode === "duo";
+  const [pl, wa, pw, pw2, pn2] = await Promise.all(["players", "wallets", "pw", "pw2", "pn2"].map((n) => db.ref(`tourn/${id}/${n}`).once("value").then((s) => s.val() || {})));
+  let h = "";
+  for (let i = 1; i <= t.size; i++) {
+    const nm = (pl[i] || {}).name || "Puesto " + i;
+    h += `<div class="lk-row"><div><strong>#${i} ${esc(nm)}</strong><small>Juega con: ${esc((wa[i] || "—").slice(0, 14))}${wa[i] && wa[i].length > 14 ? "…" : ""}</small></div><div class="ins"><input class="text-input" data-s="${i}" data-f="pw" placeholder="Ronin personal ${duo ? "del primero" : ""}(0x…)" value="${esc(pw[i] || "")}"><button type="button" class="linkbtn" data-same="${i}">Usar la misma con la que jugó</button>${duo ? `<input class="text-input" data-s="${i}" data-f="pn2" maxlength="16" placeholder="Usuario del compañero" value="${esc(pn2[i] || "")}"><input class="text-input" data-s="${i}" data-f="pw2" placeholder="Ronin personal del compañero (0x…)" value="${esc(pw2[i] || "")}">` : ""}</div></div>`;
+  }
+  h += `<div class="paste-row"><button type="button" class="action-pill gold" data-lksave="${esc(id)}">Guardar vínculos</button><span class="muted" id="lkm-${esc(id)}"></span></div>`;
+  box.innerHTML = h; box._wa = wa; box._pw = pw; box._pw2 = pw2; box._pn2 = pn2;
+}
+$("lk-list").addEventListener("click", async (e) => {
+  const o = e.target.closest("[data-lk]"), sm = e.target.closest("[data-same]"), sv = e.target.closest("[data-lksave]");
+  if (o) return openLink(o.dataset.lk).catch((er) => msg(er.message));
+  if (sm) { const box = sm.closest(".lk-box"), i = sm.dataset.same, inp = box.querySelector(`[data-s="${i}"][data-f="pw"]`); if (inp) inp.value = nrmW((box._wa || {})[i]); return; }
+  if (sv) {
+    const id = sv.dataset.lksave, box = $("lk-" + id), t = tlAll[id], up = {}, note = $("lkm-" + id); let bad = "";
+    for (let i = 1; i <= t.size; i++) {
+      const g = (f) => { const el = box.querySelector(`[data-s="${i}"][data-f="${f}"]`); return el ? el.value.trim() : null; };
+      const w = nrmW(g("pw")), w2 = nrmW(g("pw2")), n2 = g("pn2");
+      if (w && !RONX.test(w)) bad = `Puesto ${i}: la Ronin personal no es válida.`;
+      if (w2 && !RONX.test(w2)) bad = `Puesto ${i}: la Ronin del compañero no es válida.`;
+      if (t.mode === "duo" && w && ((w2 && !n2) || (!w2 && n2))) bad = `Puesto ${i}: el compañero necesita usuario y Ronin.`;
+      up[`pw/${i}`] = w || null;
+      if (t.mode === "duo") { up[`pw2/${i}`] = w2 || null; up[`pn2/${i}`] = n2 || null; }
+    }
+    if (bad) { note.textContent = bad; return; }
+    sv.disabled = true; note.textContent = "Guardando…";
+    try { await firebase.database().ref("tourn/" + id).update(up); note.textContent = "✅ Guardado. La Sala de la Fama lo recalcula sola."; }
+    catch (er) { note.textContent = "No se pudo guardar: " + er.message; }
+    sv.disabled = false;
+  }
+});
+if (typeof firebase !== "undefined" && firebase.apps.length) firebase.auth().onAuthStateChanged((u) => {
+  if (u && !u.isAnonymous) {
+    firebase.database().ref("profiles").on("value", (s) => { profs = s.val() || {}; renderProfs(); }, () => {});
+    firebase.database().ref("tlist").on("value", (s) => { tlAll = s.val() || {}; renderLinkList(); }, () => {});
+  }
+});
