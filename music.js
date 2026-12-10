@@ -105,19 +105,41 @@
   }
   function preview(id) { local = id || null; if (id && !on) { on = true; set("on"); paint(); play(); } else change(); }
   function paint() { document.querySelectorAll("[data-music]").forEach((b) => { b.textContent = on ? "🔊" : "🔇"; b.title = on ? "Silenciar música" : "Activar música"; b.setAttribute("aria-pressed", on); }); }
-  let watched = false;
+  let watched = false, ownerSet = false;
   function watch() { // pista oficial elegida por el administrador supremo
     if (watched || !window.authReady || typeof firebase === "undefined") return;
     watched = true;
     window.authReady.then(() => firebase.database().ref("config/music").on("value", (s) => setRemote(s.val()), () => {})).catch(() => {});
+  }
+  // Solo el administrador supremo: botón 🎼 para elegir la música oficial desde cualquier página
+  const OWNER = "qzZ5O79UU5eiNfvikWCs6HW0JFm2";
+  function ownerPicker() {
+    const cur0 = remote || "war";
+    const rows = TRACKS.map((t) => '<label class="chk"><input type="radio" name="mtk" value="' + t.id + '"' + (cur0 === t.id ? " checked" : "") + '> ' + t.name + '</label>').join("");
+    window.modalBox({ icon: "🎼", title: "Música del sitio", html: true,
+      body: '<div class="mbox-form"><label>Elige la música oficial (la oirán todos al entrar a la sala de baneos)</label>' + rows + '<span class="hint">«Probar» solo la oyes tú.</span><div class="err" id="mtk-err"></div></div>',
+      buttons: [
+        { label: "Cerrar", kind: "dark", value: false },
+        { label: "▶ Probar", kind: "dark", keep: true, onClick: () => { const r = document.querySelector('input[name="mtk"]:checked'); if (r) preview(r.value); } },
+        { label: "Usar para todos", kind: "gold", keep: true, onClick: (el, done) => { const r = document.querySelector('input[name="mtk"]:checked'); if (!r) return; firebase.database().ref("config/music").set(r.value).then(() => { preview(null); done(true); }).catch((er) => { document.getElementById("mtk-err").textContent = er.message; }); } }
+      ] });
+  }
+  function ownerBtn() {
+    if (ownerSet || typeof firebase === "undefined" || !firebase.apps.length) return;
+    ownerSet = true;
+    firebase.auth().onAuthStateChanged((u) => {
+      document.querySelectorAll("[data-musicpick]").forEach((x) => x.remove());
+      if (!u || u.isAnonymous || u.uid !== OWNER) return;
+      document.querySelectorAll("[data-music]").forEach((mb) => { const pk = document.createElement("button"); pk.type = "button"; pk.className = mb.className; pk.setAttribute("data-musicpick", ""); pk.title = "Elegir la música oficial"; pk.textContent = "🎼"; mb.parentNode.insertBefore(pk, mb); });
+    });
   }
   function init() {
     document.querySelectorAll("[data-theme-toggle]").forEach((tb) => {
       const b = document.createElement("button"); b.type = "button"; b.className = tb.className; b.setAttribute("data-music", ""); b.setAttribute("aria-label", "Música");
       tb.parentNode.insertBefore(b, tb);
     });
-    paint(); watch(); setTimeout(watch, 1500);
-    document.addEventListener("click", (e) => { const b = e.target.closest("[data-music]"); if (b) { on ? stop() : start(); } });
+    paint(); watch(); setTimeout(watch, 1500); ownerBtn(); setTimeout(ownerBtn, 1500);
+    document.addEventListener("click", (e) => { if (e.target.closest("[data-musicpick]")) { ownerPicker(); return; } const b = e.target.closest("[data-music]"); if (b) { on ? stop() : start(); } });
     document.addEventListener("visibilitychange", () => { if (!on) return; if (cur.src) { document.hidden ? audio.pause() : audio.play().catch(() => {}); } else if (ctx) { document.hidden ? ctx.suspend() : ctx.resume(); } });
   }
   window.Music = { start, stop, room, preview, tracks: TRACKS, isOn: () => on, current: () => pick().id };
