@@ -73,7 +73,7 @@ button:focus-visible,input:focus-visible,label:focus-visible{outline:3px solid v
 .axie-slot.targetable:hover{transform:translateY(-3px)}
 .axie-slot.disabled-slot{opacity:.7}
 .axie-slot.selected-target{border-color:var(--red);box-shadow:0 0 0 3px rgba(220,38,38,.5)}
-.axie-slot.banned{opacity:.55;filter:grayscale(1)}
+.axie-slot.banned{border-color:#7f1d1d}.axie-slot.banned img{opacity:.5;filter:grayscale(1)}
 .axie-slot.survived-final{border-color:#4ade80}
 .slot-ban-mark{position:absolute;inset:0;pointer-events:none}
 .slot-ban-mark svg{width:100%;height:100%}
@@ -276,3 +276,23 @@ body{overflow-x:hidden}.arena-wrapper{overflow-x:hidden}
 :root[data-theme="light"] .mbox.danger .mbox-card{border-color:#dc2626}
 [data-music]{cursor:pointer}
 .hud-controls [data-music],.t-top [data-music],.top-act [data-music]{padding:6px 10px}
+
+/* Candado de bloqueo + animaciones */
+.slot-ban-mark svg{filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+.slot-ban-mark .shackle{transition:transform .2s}
+.slot-ban-mark.lock-new svg{animation:lockDrop .55s cubic-bezier(.2,1.4,.4,1) both}
+.slot-ban-mark.lock-new .shackle{animation:shackleClose .55s ease-out both}
+@keyframes lockDrop{0%{transform:scale(2.6) rotate(-18deg);opacity:0}55%{transform:scale(.88) rotate(4deg);opacity:1}75%{transform:scale(1.08) rotate(-2deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes shackleClose{0%,45%{transform:translateY(-9px)}70%{transform:translateY(1px)}100%{transform:translateY(0)}}
+.axie-slot.lock-anim{animation:slotThud .4s .3s}
+@keyframes slotThud{0%,100%{transform:none}30%{transform:translateY(3px) scale(.97)}60%{transform:translateY(-1px)}}
+/* Tu Axie bloqueado: sacudida, destello rojo y candado con brillo */
+.axie-slot.lock-mine{animation:slotShake .7s .25s,slotRed 1.2s .25s;border-color:#ef4444}
+.axie-slot.lock-mine .slot-ban-mark.lock-new svg{animation:lockDropBig .8s cubic-bezier(.2,1.5,.4,1) both,lockGlow 1.2s .5s}
+@keyframes lockDropBig{0%{transform:scale(4) rotate(-25deg);opacity:0}50%{transform:scale(.8) rotate(6deg);opacity:1}70%{transform:scale(1.18) rotate(-4deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes slotShake{0%,100%{transform:none}15%{transform:translateX(-7px) rotate(-2deg)}30%{transform:translateX(7px) rotate(2deg)}45%{transform:translateX(-5px)}60%{transform:translateX(5px)}80%{transform:translateX(-2px)}}
+@keyframes slotRed{0%,100%{box-shadow:none}25%{box-shadow:0 0 0 4px rgba(239,68,68,.9),0 0 36px rgba(239,68,68,.9)}}
+@keyframes lockGlow{0%,100%{filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}40%{filter:drop-shadow(0 0 14px #ef4444)}}
+body.lock-hit::after{content:"";position:fixed;inset:0;z-index:900;pointer-events:none;box-shadow:inset 0 0 120px 30px rgba(220,38,38,.55);animation:hitFade .9s ease-out forwards}
+@keyframes hitFade{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.slot-ban-mark.lock-new svg,.slot-ban-mark.lock-new .shackle,.axie-slot.lock-mine,.axie-slot.lock-anim{animation:none}}

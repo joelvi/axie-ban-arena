@@ -91,7 +91,21 @@ function clearSelection() {
   $("btn-confirm-ban").disabled = true;
 }
 
+const LOCK_SVG = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="rgba(220,38,38,.2)"/><path class="shackle" d="M34 46V34a16 16 0 0 1 32 0v12" fill="none" stroke="#e5e7eb" stroke-width="8" stroke-linecap="round"/><rect x="24" y="44" width="52" height="38" rx="8" fill="#dc2626" stroke="#7f1d1d" stroke-width="4"/><circle cx="50" cy="60" r="5.5" fill="#450a0a"/><rect x="47.5" y="62" width="5" height="12" rx="2" fill="#450a0a"/></svg>`;
+let seenBans = new Set(), bansPrimed = false, freshUntil = {};
 function renderGrids() {
+  // Bloqueos nuevos desde el último dibujo: animación + sonido (el tuyo suena y se ve distinto)
+  const cur = new Set(); [1, 2].forEach((sd) => teamOf(sd).forEach((a) => { if (a.banned) cur.add(sd + ":" + a.id); }));
+  const fresh = new Set(), nowT = Date.now();
+  if (bansPrimed) cur.forEach((k) => { if (!seenBans.has(k)) { fresh.add(k); freshUntil[k] = nowT + 1000; } });
+  const animating = new Set([...cur].filter((k) => (freshUntil[k] || 0) > nowT)); // un redibujado dentro de ese segundo no corta la animación
+  if (state.phase !== "LOBBY") bansPrimed = true;
+  seenBans = cur;
+  if (fresh.size && window.SFX) {
+    const mineHit = myRole && [...fresh].some((k) => +k[0] === myRole);
+    mineHit ? SFX.lockMine() : SFX.lock();
+    if (mineHit) { document.body.classList.add("lock-hit"); setTimeout(() => document.body.classList.remove("lock-hit"), 900); }
+  }
   const act = activeActor(), enemy = act ? other(act) : null;
   [1, 2].forEach((side) => {
     const grid = $(`grid-p${side}`);
@@ -108,7 +122,9 @@ function renderGrids() {
       if (axie.banned) {
         const m = document.createElement("div");
         m.className = "slot-ban-mark";
-        m.innerHTML = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="rgba(220,38,38,.18)" stroke="#dc2626" stroke-width="10"/><line x1="22" y1="78" x2="78" y2="22" stroke="#dc2626" stroke-width="10" stroke-linecap="round"/></svg>`;
+        m.innerHTML = LOCK_SVG;
+        const fk = animating.has(side + ":" + axie.id);
+        if (fk) { m.classList.add("lock-new"); slot.classList.add(myRole && side === myRole ? "lock-mine" : "lock-anim"); }
         slot.appendChild(m);
       }
       slot.addEventListener("mouseenter", () => { if (state.selSide === null) setHero(side, axie); });
