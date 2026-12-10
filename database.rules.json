@@ -106,6 +106,10 @@
       "music": {
         ".write": "auth != null && auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2'",
         ".validate": "newData.isString() && newData.val().length <= 12"
+      },
+      "musicMenu": {
+        ".write": "auth != null && auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2'",
+        ".validate": "newData.isString() && newData.val().length <= 12"
       }
     },
     "orgcodes": {

@@ -86,17 +86,20 @@ if (typeof firebase !== "undefined" && firebase.apps.length) firebase.auth().onA
 });
 
 // ---------- Música oficial del sitio ----------
-let mCur = null;
+let mCur = null, mMenu = null;
 function renderMusic() {
   if (!window.Music || !$("m-list")) return;
-  $("m-list").innerHTML = window.Music.tracks.map((t) => `<div class="mrow2"><div class="who"><span class="num">🎵</span><div><strong>${t.name}</strong>${mCur === t.id ? "<small>✅ Música oficial ahora</small>" : ""}</div></div><div class="mng-btns"><button type="button" class="hud-btn" data-mprev="${t.id}">▶ Probar</button><button type="button" class="hud-btn" data-muse="${t.id}"${mCur === t.id ? " disabled" : ""}>Usar para todos</button></div></div>`).join("") + '<button type="button" class="hud-btn" data-mstop>⏹ Detener prueba</button>';
+  $("m-list").innerHTML = window.Music.tracks.map((t) => `<div class="mrow2"><div class="who"><span class="num">🎵</span><div><strong>${t.name}</strong><small>${mCur === t.id ? "🎮 Sala de baneos " : ""}${mMenu === t.id ? "🏠 Música general" : ""}</small></div></div><div class="mng-btns"><button type="button" class="hud-btn" data-mprev="${t.id}">▶ Probar</button><button type="button" class="hud-btn" data-muse="${t.id}"${mCur === t.id ? " disabled" : ""}>🎮 Para baneos</button><button type="button" class="hud-btn" data-mmenu="${t.id}"${mMenu === t.id ? " disabled" : ""}>🏠 Para el menú</button></div></div>`).join("") + '<button type="button" class="hud-btn" data-mstop>⏹ Detener prueba</button> <button type="button" class="hud-btn" data-mnone>🏠 Quitar música general</button>';
 }
 document.addEventListener("click", (e) => {
-  const p = e.target.closest("[data-mprev]"), u = e.target.closest("[data-muse]");
+  const p = e.target.closest("[data-mprev]"), u = e.target.closest("[data-muse]"), m = e.target.closest("[data-mmenu]");
+  const w = (k, v) => firebase.database().ref("config/" + k).set(v).then(() => window.Music.preview(null)).catch((er) => msg(er.message));
   if (p) window.Music.preview(p.dataset.mprev);
-  if (e.target.closest("[data-mstop]")) window.Music.stop();
-  if (u) firebase.database().ref("config/music").set(u.dataset.muse).then(() => { window.Music.preview(null); }).catch((er) => msg(er.message));
+  if (e.target.closest("[data-mstop]")) window.Music.preview(null);
+  if (u) w("music", u.dataset.muse);
+  if (m) w("musicMenu", m.dataset.mmenu);
+  if (e.target.closest("[data-mnone]")) w("musicMenu", null);
 });
 if (typeof firebase !== "undefined" && firebase.apps.length) firebase.auth().onAuthStateChanged((u) => {
-  if (u && !u.isAnonymous) firebase.database().ref("config/music").on("value", (s) => { mCur = s.val() || "war"; renderMusic(); }, () => {});
+  if (u && !u.isAnonymous) firebase.database().ref("config").on("value", (s) => { const c = s.val() || {}; mCur = c.music || "war"; mMenu = c.musicMenu || null; renderMusic(); }, () => {});
 });

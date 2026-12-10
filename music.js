@@ -11,10 +11,10 @@
     { id: "bright", name: "Versión original, más aguda (sintetizada)", bpm: 72, lpf: 2400 }
   ];
   let cur = TRACKS[0], remote = null, audio, fade;
-  var local = null;
   const find = (id) => TRACKS.find((x) => x.id === id);
   try { localStorage.removeItem("axieTrack"); } catch (e) {}
-  const pick = () => find(local) || find(remote) || TRACKS[0];
+  let menuR = null, inRoom = false, local = null; // remote = pista de la sala de baneos; menuR = pista general (menú y torneos)
+  const pick = () => (local ? find(local) : inRoom ? find(remote) || TRACKS[0] : find(menuR)) || null;
   let B = 60 / 54;
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   // Am - F - C - G (2 compases cada uno = 8 tiempos)
@@ -69,7 +69,7 @@
   }
   let lp, dl;
   function play() { // arranca la pista elegida
-    cur = pick();
+    cur = pick() || TRACKS[0];
     if (cur.src) {
       if (!audio) { audio = new Audio(); audio.loop = true; }
       if (audio.dataset.s !== cur.src) { audio.src = cur.src; audio.dataset.s = cur.src; }
@@ -87,41 +87,43 @@
     if (audio && !audio.paused) { const a = audio; fade = setInterval(() => { a.volume = Math.max(0, a.volume - 0.1); if (a.volume <= 0) { clearInterval(fade); a.pause(); } }, 60); }
     if (ctx && master) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(master.gain.value, ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + (quick ? 0.3 : 0.6)); setTimeout(() => { if (!on) ctx.suspend(); }, 800); }
   }
-  function start() { if (on) return; on = true; set("on"); play(); paint(); }
-  function stop() { if (!on) return; on = false; set("off"); halt(); paint(); }
-  // Cambia de pista sin cortar de golpe (si está sonando)
-  function change() { if (!on) return; halt(true); setTimeout(() => { if (on) play(); }, 700); }
-  function setRemote(id) { if (find(id) && id !== remote) { const before = pick().id; remote = id; if (!local && pick().id !== before) change(); } }
-  // La música solo suena dentro de la sala de baneos (la llama la arena); en el resto de la página queda en silencio
-  let inRoom = false, armed = false;
-  function room(flag) {
-    if (flag === inRoom) return; inRoom = flag;
-    if (flag) {
-      if (get() === "off" || on) return;
-      on = true; paint(); play();
-      // si el navegador bloquea el audio hasta que haya un toque, lo reintenta con el primero
-      if (!armed) { armed = true; document.addEventListener("pointerdown", function f() { document.removeEventListener("pointerdown", f, true); armed = false; if (on && ctx && ctx.state === "suspended") ctx.resume(); if (on && audio && audio.paused && cur.src) audio.play().catch(() => {}); }, true); }
-    } else if (on) { on = false; halt(); paint(); }
+  // Decide qué debe sonar según dónde esté el visitante (sala de baneos o resto del sitio)
+  function sync(force) {
+    const t = pick(), should = !!t && (force || get() !== "off");
+    if (should && !on) { on = true; play(); }
+    else if (!should && on) { on = false; halt(); }
+    else if (should && on && t.id !== cur.id) { halt(true); setTimeout(() => { if (on) play(); }, 700); }
+    paint();
   }
-  function preview(id) { local = id || null; if (id && !on) { on = true; set("on"); paint(); play(); } else change(); }
+  function start() { set("on"); sync(); }
+  function stop() { set("off"); sync(); }
+  function room(flag) { if (flag !== inRoom) { inRoom = flag; sync(); } }
+  function preview(id) { local = id || null; sync(true); }
   function paint() { document.querySelectorAll("[data-music]").forEach((b) => { b.textContent = on ? "🔊" : "🔇"; b.title = on ? "Silenciar música" : "Activar música"; b.setAttribute("aria-pressed", on); }); }
   let watched = false, ownerSet = false;
-  function watch() { // pista oficial elegida por el administrador supremo
+  function watch() { // pistas elegidas por el administrador supremo
     if (watched || !window.authReady || typeof firebase === "undefined") return;
     watched = true;
-    window.authReady.then(() => firebase.database().ref("config/music").on("value", (s) => setRemote(s.val()), () => {})).catch(() => {});
+    window.authReady.then(() => {
+      const r = firebase.database().ref("config");
+      r.child("music").on("value", (s) => { remote = find(s.val()) ? s.val() : null; sync(); }, () => {});
+      r.child("musicMenu").on("value", (s) => { menuR = find(s.val()) ? s.val() : null; sync(); }, () => {});
+    }).catch(() => {});
   }
-  // Solo el administrador supremo: botón 🎼 para elegir la música oficial desde cualquier página
+  // Solo el administrador supremo: botón 🎼 para elegir las pistas oficiales desde cualquier página
   const OWNER = "qzZ5O79UU5eiNfvikWCs6HW0JFm2";
   function ownerPicker() {
-    const cur0 = remote || "war";
-    const rows = TRACKS.map((t) => '<label class="chk"><input type="radio" name="mtk" value="' + t.id + '"' + (cur0 === t.id ? " checked" : "") + '> ' + t.name + '</label>').join("");
+    const radios = (name, cur0, none) => (none ? '<label class="chk"><input type="radio" name="' + name + '" value="none"' + (!cur0 ? " checked" : "") + '> Ninguna (silencio)</label>' : "") + TRACKS.map((t) => '<label class="chk"><input type="radio" name="' + name + '" value="' + t.id + '"' + (cur0 === t.id ? " checked" : "") + '> ' + t.name + '</label>').join("");
+    const val = (n) => { const r = document.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : null; };
     window.modalBox({ icon: "🎼", title: "Música del sitio", html: true,
-      body: '<div class="mbox-form"><label>Elige la música oficial (la oirán todos al entrar a la sala de baneos)</label>' + rows + '<span class="hint">«Probar» solo la oyes tú.</span><div class="err" id="mtk-err"></div></div>',
+      body: '<div class="mbox-form"><label>🎮 Sala de baneos (suena al entrar a baneos)</label>' + radios("mtb", remote || "war", false) + '<label>🏠 Música general (menú y torneos, desde el primer toque)</label>' + radios("mtm", menuR, true) + '<span class="hint">«Probar sala» y «Probar general» solo las oyes tú.</span><div class="err" id="mtk-err"></div></div>',
       buttons: [
         { label: "Cerrar", kind: "dark", value: false },
-        { label: "▶ Probar", kind: "dark", keep: true, onClick: () => { const r = document.querySelector('input[name="mtk"]:checked'); if (r) preview(r.value); } },
-        { label: "Usar para todos", kind: "gold", keep: true, onClick: (el, done) => { const r = document.querySelector('input[name="mtk"]:checked'); if (!r) return; firebase.database().ref("config/music").set(r.value).then(() => { preview(null); done(true); }).catch((er) => { document.getElementById("mtk-err").textContent = er.message; }); } }
+        { label: "▶ Probar sala", kind: "dark", keep: true, onClick: () => preview(val("mtb")) },
+        { label: "▶ Probar general", kind: "dark", keep: true, onClick: () => { const v = val("mtm"); preview(v === "none" ? null : v); } },
+        { label: "Guardar para todos", kind: "gold", keep: true, onClick: (el, done) => {
+          const m = val("mtm"); preview(null);
+          firebase.database().ref("config").update({ music: val("mtb"), musicMenu: m === "none" ? null : m }).then(() => done(true)).catch((er) => { document.getElementById("mtk-err").textContent = er.message; }); } }
       ] });
   }
   function ownerBtn() {
@@ -140,8 +142,10 @@
     });
     paint(); watch(); setTimeout(watch, 1500); ownerBtn(); setTimeout(ownerBtn, 1500);
     document.addEventListener("click", (e) => { if (e.target.closest("[data-musicpick]")) { ownerPicker(); return; } const b = e.target.closest("[data-music]"); if (b) { on ? stop() : start(); } });
+    // Los navegadores exigen un toque antes de dejar sonar: con el primero se reintenta
+    document.addEventListener("pointerdown", () => { if (!on) return; if (ctx && ctx.state === "suspended") ctx.resume(); if (audio && audio.paused && cur.src) audio.play().catch(() => {}); }, true);
     document.addEventListener("visibilitychange", () => { if (!on) return; if (cur.src) { document.hidden ? audio.pause() : audio.play().catch(() => {}); } else if (ctx) { document.hidden ? ctx.suspend() : ctx.resume(); } });
   }
-  window.Music = { start, stop, room, preview, tracks: TRACKS, isOn: () => on, current: () => pick().id };
+  window.Music = { start, stop, room, preview, tracks: TRACKS, isOn: () => on, current: () => (pick() || {}).id };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", init) : init();
 })();
