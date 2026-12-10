@@ -227,12 +227,14 @@
     el.addEventListener("click", close); setTimeout(close, a.r === "mythic" || a.r === "legendary" ? 9000 : 6500);
   }
   // Compara con lo que el jugador ya había visto y avisa de lo nuevo (hasta 3 a la vez; el resto se resume)
-  async function check(db, wallet, tours) {
+  // partner: en torneos de duos, la Ronin personal del compañero (los logros son de la pareja)
+  async function check(db, wallet, tours, partner) {
     try {
-      const w = norm(wallet); if (!w) return;
+      const w = norm(wallet), w2 = norm(partner); if (!w) return;
       tours = tours || (await loadAll(db));
-      const P = build(tours).get(w); if (!P) return;
-      const key = "axieLogros_" + w; let seen = {}; try { seen = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch (e) {}
+      const pk = w2 ? [w, w2].sort().join("+") : w;
+      const P = build(tours, w2 ? "team" : "solo").get(pk); if (!P) return;
+      const key = (w2 ? "axieLogrosD_" : "axieLogros_") + pk; let seen = {}; try { seen = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch (e) {}
       const first = !Object.keys(seen).length, now = {}, news = [];
       evaluate(P).forEach((r) => { if (!r.done) return; const val = r.a.cnt ? r.v : 1; now[r.a.id] = val; if (!(r.a.id in seen)) news.push([r.a, val, false]); else if (r.a.cnt && val > seen[r.a.id]) news.push([r.a, val, true]); });
       try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) {}
@@ -245,9 +247,9 @@
   }
   // Para torneo.js: comprueba como mucho una vez por minuto, o cuando cambió el número de series terminadas
   let lastRun = 0, lastSig = "";
-  function maybe(db, wallet, sig) {
+  function maybe(db, wallet, sig, partner) {
     const t = Date.now(); if (!wallet || (sig === lastSig && t - lastRun < 60000) || t - lastRun < 8000) return;
-    lastRun = t; lastSig = sig; check(db, wallet);
+    lastRun = t; lastSig = sig; check(db, wallet, undefined, partner);
   }
 
   // ---------- Campana: historial de logros ----------
