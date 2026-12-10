@@ -138,7 +138,8 @@ function testData(i, duo) {
 }
 // Llena los puestos libres con nombre, wallet y 10 Axies, ya confirmados. codes: { slot: código } (solo al crear)
 async function fillTest(id, size, duo, codes) {
-  const taken = (await db.ref(`tourn/${id}/owners`).once("value")).val() || {}, up = {};
+  const taken = {}, up = {};
+  await Promise.all(Array.from({ length: size }, (_, k) => db.ref(`tourn/${id}/owners/${k + 1}/uid`).once("value").then((s) => { taken[k + 1] = s.val(); })));
   for (let i = 1; i <= size; i++) {
     if (taken[i]) continue;
     const d = testData(i, duo);
