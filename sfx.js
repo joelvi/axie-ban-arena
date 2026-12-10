@@ -1,26 +1,59 @@
-// Efectos de sonido (sintetizados, sin archivos): candado al bloquear un Axie y golpe pesado cuando bloquean uno tuyo
+// Efectos de sonido (sintetizados, sin archivos): selección, confirmación del baneo y candados.
 (() => {
-  let ctx, nb;
-  const ok = () => { if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); return true; };
-  const noise = () => { if (!nb) { nb = ctx.createBuffer(1, ctx.sampleRate * 0.6, ctx.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return nb; };
-  function ping(t, f, dur, vol, type = "triangle") { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02); }
-  function burst(t, f, q, dur, vol, type = "bandpass") { const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noise(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); n.connect(fl); fl.connect(g); g.connect(ctx.destination); n.start(t); n.stop(t + dur + 0.02); }
-  // Candado que se cierra: "clic-clac" metálico corto
+  let ctx, nb, bus, send;
+  const ok = () => {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; ctx = new AC();
+      // Bus común: compresor (da cuerpo y evita saturar) + eco corto que da sensación de sala grande
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.2;
+      bus = ctx.createGain(); bus.gain.value = 1; bus.connect(comp); comp.connect(ctx.destination);
+      send = ctx.createGain(); send.gain.value = 0.35; const d = ctx.createDelay(1), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
+      d.delayTime.value = 0.13; fb.gain.value = 0.38; lp.type = "lowpass"; lp.frequency.value = 2200;
+      send.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(comp);
+    }
+    if (ctx.state === "suspended") ctx.resume(); return true;
+  };
+  const noise = () => { if (!nb) { nb = ctx.createBuffer(1, ctx.sampleRate * 0.8, ctx.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return nb; };
+  const out = (g, wet) => { g.connect(bus); if (wet) { const s = ctx.createGain(); s.gain.value = wet; g.connect(s); s.connect(send); } };
+  function tone(t, f0, f1, dur, vol, type = "sine", wet = 0) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); out(g, wet); o.start(t); o.stop(t + dur + 0.03);
+  }
+  function hit(t, f, q, dur, vol, type = "bandpass", wet = 0, swell = 0) { // golpe de ruido filtrado
+    const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noise(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    if (swell) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + swell); g.gain.exponentialRampToValueAtTime(0.0001, t + swell + dur); } else { g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+    n.connect(fl); fl.connect(g); out(g, wet); n.start(t); n.stop(t + dur + swell + 0.03);
+  }
+  const boom = (t, vol = 1, f0 = 120, f1 = 30, dur = 1.0) => { tone(t, f0, f1, dur, vol, "sine", 0.25); tone(t, f0 * 2, f1 * 2, dur * 0.5, vol * 0.35, "triangle"); hit(t, 140, 0.7, 0.18, vol * 0.8, "lowpass"); };
+  const clack = (t, vol = 1) => { hit(t, 4200, 1.2, 0.05, 0.5 * vol, "highpass", 0.3); tone(t, 2300, 2300, 0.14, 0.28 * vol, "triangle", 0.3); tone(t, 3450, 3450, 0.09, 0.14 * vol, "triangle"); hit(t + 0.09, 2600, 2, 0.08, 0.7 * vol, "bandpass", 0.3); tone(t + 0.09, 1500, 1500, 0.28, 0.35 * vol, "triangle", 0.4); tone(t + 0.09, 2250, 2250, 0.2, 0.18 * vol, "triangle", 0.3); };
+
+  // Marcar un objetivo: golpe seco y corto con un pequeño barrido ascendente
+  function select() {
+    if (!ok()) return; const t = ctx.currentTime + 0.01;
+    tone(t, 150, 70, 0.28, 0.7, "sine", 0.15); hit(t, 700, 1, 0.12, 0.35, "bandpass", 0.1, 0.05); tone(t + 0.05, 520, 900, 0.14, 0.12, "triangle", 0.3);
+  }
+  // Confirmar el baneo: empujón imponente (impacto grave, gruñido que cae, crujido metálico y cola larga)
+  function confirm() {
+    if (!ok()) return; const t = ctx.currentTime + 0.01;
+    hit(t - 0.005, 300, 0.5, 0.35, 0.5, "bandpass", 0.2, 0.14); // inhalación que sube justo antes del golpe
+    boom(t + 0.14, 1.1, 110, 28, 1.3);
+    tone(t + 0.14, 190, 55, 0.7, 0.16, "sawtooth", 0.3);
+    hit(t + 0.14, 1800, 0.8, 0.22, 0.5, "bandpass", 0.35); tone(t + 0.14, 880, 660, 0.4, 0.18, "square", 0.4);
+  }
+  // Candado que se cierra (cualquier baneo): clac metálico con peso grave
   function lock() {
     if (!ok()) return; const t = ctx.currentTime + 0.01;
-    burst(t, 4200, 1.2, 0.05, 0.5, "highpass"); ping(t, 2300, 0.12, 0.25); ping(t, 3450, 0.08, 0.12);
-    burst(t + 0.09, 2600, 2, 0.07, 0.6); ping(t + 0.09, 1500, 0.2, 0.3); ping(t + 0.09, 2250, 0.14, 0.15);
+    boom(t, 0.6, 100, 36, 0.7); clack(t + 0.02, 1.15);
   }
-  // Tu Axie bloqueado: golpe grave, cadena y tono descendente, más el clic del candado al final
+  // Tu Axie bloqueado: golpe enorme, cadenas pesadas, tono descendente amenazante y candado final
   function lockMine() {
     if (!ok()) return; const t = ctx.currentTime + 0.01;
-    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.5); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.85);
-    burst(t, 900, 0.8, 0.18, 0.7);
-    for (let i = 0; i < 5; i++) burst(t + 0.12 + i * 0.055, 3000 + (i % 2) * 1200, 3, 0.05, 0.35); // cadena
-    const s = ctx.createOscillator(), sg = ctx.createGain(); s.type = "sawtooth"; s.frequency.setValueAtTime(330, t + 0.05); s.frequency.exponentialRampToValueAtTime(110, t + 0.6); sg.gain.setValueAtTime(0.0001, t); sg.gain.linearRampToValueAtTime(0.12, t + 0.08); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
-    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; s.connect(lp); lp.connect(sg); sg.connect(ctx.destination); s.start(t); s.stop(t + 0.7);
-    burst(t + 0.5, 2600, 2, 0.08, 0.7); ping(t + 0.5, 1200, 0.35, 0.4); ping(t + 0.5, 1800, 0.25, 0.2);
+    boom(t, 1.25, 130, 26, 1.6);
+    hit(t, 900, 0.8, 0.25, 0.8, "bandpass", 0.3);
+    for (let i = 0; i < 8; i++) hit(t + 0.14 + i * 0.05, 2600 + (i % 3) * 900, 3, 0.06, 0.42, "bandpass", 0.3);
+    tone(t + 0.05, 330, 90, 0.9, 0.18, "sawtooth", 0.35); tone(t + 0.05, 349, 96, 0.9, 0.14, "sawtooth", 0.35); // intervalo tenso
+    boom(t + 0.55, 0.9, 90, 30, 1.0); clack(t + 0.58, 1.35);
   }
   document.addEventListener("pointerdown", ok, { once: true, capture: true });
-  window.SFX = { lock, lockMine };
+  window.SFX = { select, confirm, lock, lockMine };
 })();

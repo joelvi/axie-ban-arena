@@ -133,6 +133,7 @@ function renderGrids() {
         setHero(side, axie, false);
         if (!targetable) return;
         state.selSide = side; state.selIndex = idx;
+        if (window.SFX) SFX.select();
         $("target-preview-text").textContent = `Objetivo marcado: #${axie.id} (${nameOf(side)})`;
         $("btn-confirm-ban").disabled = false;
         renderGrids();
@@ -236,6 +237,7 @@ $("btn-give-advantage").addEventListener("click", () => chooseAdvantage(false));
 // ---------- Baneos ----------
 $("btn-confirm-ban").addEventListener("click", async () => {
   if (state.selSide === null || !activeActor()) return;
+  if (window.SFX) SFX.confirm();
   if (state.phase === "BLIND") {
     const index = state.selIndex, salt = randHex();
     sessionStorage[pickKey()] = JSON.stringify({ index, salt });
