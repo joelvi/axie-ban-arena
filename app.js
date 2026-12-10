@@ -198,7 +198,7 @@ function updateHUD() {
   $("btn-main-play").classList.toggle("ready-to-play", done);
   $("btn-main-play").disabled = !done;
   if (!done) $("summary-modal").classList.add("hidden");
-  if (TMODE && done && !matchShown) { matchShown = true; setTimeout(() => $("match-modal").classList.remove("hidden"), 600); renderMatch(); }
+  if (TMODE && done && !matchShown) { matchShown = true; setTimeout(() => { $("match-modal").classList.remove("hidden"); if (window.SFX) SFX.open(); }, 600); renderMatch(); }
   updateLock();
 }
 const refresh = () => { updateHUD(); renderGrids(); };
@@ -208,6 +208,7 @@ function animateCoin() {
   const base = Math.ceil(rot / 360) * 360;
   rot = base + 1440 + (state.coinResult === "CARA" ? 0 : 180);
   $("coin-3d").style.transform = `rotateY(${rot}deg)`;
+  if (window.SFX) { SFX.coinSpin(1.6); setTimeout(SFX.coinLand, 1550); }
   setTimeout(() => {
     if (can(state.coinCaller) && state.phase === "COIN_FLIP") { state.phase = "COIN_DECIDE"; pushGame(); }
   }, 1650);
@@ -333,7 +334,7 @@ $("btn-main-play").addEventListener("click", () => {
     box.className = "acards"; box.innerHTML = "";
     team.forEach((axie) => box.appendChild(makeCard(axie.id, axie.banned ? "banned" : "ok")));
   });
-  $("summary-modal").classList.remove("hidden");
+  $("summary-modal").classList.remove("hidden"); if (window.SFX) SFX.open();
 });
 $("btn-close-summary").addEventListener("click", () => $("summary-modal").classList.add("hidden"));
 

@@ -54,6 +54,42 @@
     tone(t + 0.05, 330, 90, 0.9, 0.18, "sawtooth", 0.35); tone(t + 0.05, 349, 96, 0.9, 0.14, "sawtooth", 0.35); // intervalo tenso
     boom(t + 0.55, 0.9, 90, 30, 1.0); clack(t + 0.58, 1.35);
   }
+
+  // ---- Interfaz general ----
+  function click() { if (!ok()) return; const t = ctx.currentTime + 0.005; tone(t, 1500, 900, 0.07, 0.22, "triangle", 0.1); hit(t, 5000, 1, 0.025, 0.18, "highpass"); }
+  function whoosh(t, dur, f0, f1, vol) { // barrido de aire
+    const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noise(); fl.type = "bandpass"; fl.Q.value = 1.2; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); n.connect(fl); fl.connect(g); out(g, 0.2); n.start(t); n.stop(t + dur + 0.03);
+  }
+  function open() { if (!ok()) return; const t = ctx.currentTime + 0.01; whoosh(t, 0.3, 500, 2600, 0.35); tone(t + 0.22, 880, 880, 0.3, 0.12, "triangle", 0.4); }
+  // Elegir cara o cruz: clic + chasquido de moneda lanzada con el pulgar
+  function coinCall() { if (!ok()) return; const t = ctx.currentTime + 0.005; click(); tone(t + 0.03, 3300, 3900, 0.35, 0.2, "sine", 0.5); tone(t + 0.03, 5100, 5100, 0.2, 0.08, "sine", 0.4); }
+  // Moneda girando: tintineos metálicos que van de rápidos a lentos, con un zumbido de aire
+  function coinSpin(dur = 1.65) {
+    if (!ok()) return; const t = ctx.currentTime + 0.02; whoosh(t, dur, 1800, 700, 0.18);
+    let at = 0, gap = 0.045, k = 0;
+    while (at < dur - 0.1) { const v = 0.3 * (1 - at / dur * 0.5), f = k % 2 ? 2750 : 3050; tone(t + at, f, f, 0.1, v, "sine", 0.35); tone(t + at, f * 1.51, f * 1.51, 0.06, v * 0.4, "sine"); at += gap; gap *= 1.085; k++; }
+  }
+  // Moneda que se asienta: rebotes cada vez más cortos y un golpecito final
+  function coinLand() {
+    if (!ok()) return; const t = ctx.currentTime + 0.01; let at = 0, gap = 0.16, v = 0.5;
+    for (let i = 0; i < 6; i++) { tone(t + at, 2500 - i * 150, 2500 - i * 150, 0.12, v, "sine", 0.4); tone(t + at, 3800 - i * 200, 3800 - i * 200, 0.07, v * 0.4, "sine"); hit(t + at, 4000, 1.5, 0.03, v * 0.5, "highpass"); at += gap; gap *= 0.62; v *= 0.7; }
+    tone(t + at + 0.02, 110, 70, 0.2, 0.35, "sine");
+  }
+  // Quedarme con el último ban: acorde ascendente con fuerza
+  function take() { if (!ok()) return; const t = ctx.currentTime + 0.01; boom(t, 0.5, 100, 40, 0.6); [392, 494, 587, 784].forEach((f, i) => { tone(t + 0.07 * i, f, f, 0.5, 0.18, "triangle", 0.4); tone(t + 0.07 * i, f * 2, f * 2, 0.3, 0.06, "sine"); }); }
+  // Ceder la ventaja: gesto de pasar, barrido descendente
+  function give() { if (!ok()) return; const t = ctx.currentTime + 0.01; click(); whoosh(t, 0.35, 2400, 500, 0.3); tone(t + 0.05, 520, 330, 0.35, 0.18, "triangle", 0.4); }
+  // Votar al ganador de la partida: sello firme
+  function vote() { if (!ok()) return; const t = ctx.currentTime + 0.01; boom(t, 0.55, 140, 45, 0.5); hit(t, 1800, 1, 0.08, 0.5, "bandpass", 0.3); tone(t + 0.04, 660, 990, 0.3, 0.2, "triangle", 0.4); tone(t + 0.12, 990, 1320, 0.4, 0.16, "triangle", 0.5); }
+
+  // Sonido en todos los toques: cada botón tiene el suyo o, si no, el clic general
+  const MAP = [["[data-call]", coinCall], ["#btn-take-advantage", take], ["#btn-give-advantage", give], ["[data-vote]", vote], ["#btn-confirm-ban", null], [".axie-slot", null], ["#btn-start-games, #btn-summary-play, #btn-close-summary, #btn-close-match", open], ["input,textarea,select", null]];
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("button, a[href], .menu-card, summary, label.chk, [role=button], .axie-slot"); if (!el || el.disabled || el.dataset.nosfx != null) return;
+    for (const [sel, fn] of MAP) if (el.matches(sel)) { if (fn) fn(); return; }
+    click();
+  }, true);
   document.addEventListener("pointerdown", ok, { once: true, capture: true });
-  window.SFX = { select, confirm, lock, lockMine };
+  window.SFX = { select, confirm, lock, lockMine, click, open, coinCall, coinSpin, coinLand, take, give, vote };
 })();
