@@ -1163,13 +1163,31 @@ $("chat-scrim").addEventListener("click", () => setChatOpen(false));
 setInterval(() => chatOn && renderHistory(), 60000); // refresca el «hace X min»
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && chatOpen) setChatOpen(false); });
 
+// Al volver a la página, los jugadores y espectadores regresan solos a su torneo mientras siga activo.
+// La administración (y el administrador supremo) llega al menú, desde donde puede crear torneos o entrar al que quiera.
+async function autoOpen(id, explicit, ownerP) {
+  if (explicit) return openTourney(id); // enlace con ?t=… : se abre siempre
+  try {
+    const st = (await db.ref(`tlist/${id}/status`).once("value")).val();
+    if (!st || st === "final" || st === "cancelado") { localStorage.removeItem("axieTid"); return; } // ya terminó: al menú
+    if (await ownerP) return;
+    const [org] = await Promise.all([Org.current().catch(() => null)]);
+    if (org) return;
+    for (const sec of JSON.parse(localStorage["axieAcc_" + id] || "[]")) {
+      const c = (await db.ref(`tourn/${id}/codes/${await sha(`${id}:${sec}`)}`).once("value")).val();
+      if (c && (c.role === "admin" || c.role === "helper")) return;
+    }
+  } catch (e) { /* ante la duda, abre el torneo como antes */ }
+  openTourney(id);
+}
+
 // ---------- Inicio ----------
 (window.authReady || Promise.reject(new Error("config"))).then((user) => {
   uid = user.uid;
   db = firebase.database();
   $("t-error").classList.add("hidden");
   // Administrador supremo: solo el dueño autorizado en las reglas puede leer la lista de visitantes
-  db.ref("visitors").limitToFirst(1).once("value").then(() => { isOwner = true; drawList(); renderCreate(); if (tid) { syncPrivate(); } render(); }).catch(() => {});
+  const ownerP = db.ref("visitors").limitToFirst(1).once("value").then(() => { isOwner = true; drawList(); renderCreate(); if (tid) { syncPrivate(); } render(); return true; }).catch(() => false);
   db.ref(".info/serverTimeOffset").on("value", (s) => (offset = s.val() || 0));
   loadOrg();
   db.ref("tlist").on("value", renderList, showErr);
@@ -1178,7 +1196,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && chatOpen
   Promise.resolve(window.Perfil && Perfil.ready).then(() => {
     if (qc) { history.replaceState(null, "", location.pathname); enterWithCode(qc); } // enlace de acceso: ?code=SALA-CODIGO
     else if (pend && window.Perfil && Perfil.has()) enterWithCode(pend); // acabas de crear tu perfil: seguimos con tu código
-    else if (saved) openTourney(saved.toUpperCase());
+    else if (saved) autoOpen(saved.toUpperCase(), !!qs.get("t"), ownerP);
   });
 }).catch((e) => {
   initMsg = window.authMsg ? authMsg(e) : "Faltan archivos en GitHub: sube site.js y las versiones nuevas de torneo.html y torneo.js (todos en la raíz) y recarga con Ctrl+Shift+R.";
