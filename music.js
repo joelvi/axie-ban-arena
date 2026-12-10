@@ -61,13 +61,14 @@
   function ensureCtx() {
     if (ctx) return true;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
+    ctx = new AC();
     lp = ctx.createBiquadFilter(); lp.type = "lowpass";
     dl = ctx.createDelay(1); const fb = ctx.createGain(); fb.gain.value = 0.35;
-    master.connect(lp); lp.connect(ctx.destination); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(ctx.destination);
+    lp.connect(ctx.destination); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(ctx.destination);
     return true;
   }
-  let lp, dl;
+  let lp, dl, swapT;
+  function newMaster() { master = ctx.createGain(); master.gain.value = 0; master.connect(lp); } // cada reproducción usa su propio volumen: lo viejo se apaga sin mezclarse con lo nuevo
   // Recuerda en qué punto iba la canción para retomarla al volver a entrar o cambiar de página
   const SK = "axiePos";
   function save() { try { if (on && cur) localStorage.setItem(SK, JSON.stringify({ id: cur.id, pos: cur.src ? (audio ? audio.currentTime : 0) : step, ts: Date.now() })); } catch (e) {} }
@@ -84,6 +85,7 @@
       return;
     }
     if (!ensureCtx()) return;
+    clearInterval(timer); newMaster();
     B = 60 / cur.bpm; lp.frequency.value = cur.lpf; dl.delayTime.value = B * 0.75;
     ctx.resume(); master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(0.7, ctx.currentTime + 2.5);
     step = Math.floor(resume) || 0; nextT = ctx.currentTime + 0.1; sched(); timer = setInterval(sched, 500);
@@ -92,14 +94,15 @@
     save();
     clearInterval(timer); clearInterval(fade);
     if (audio && !audio.paused) { const a = audio; fade = setInterval(() => { a.volume = Math.max(0, a.volume - 0.1); if (a.volume <= 0) { clearInterval(fade); a.pause(); } }, 60); }
-    if (ctx && master) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(master.gain.value, ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + (quick ? 0.3 : 0.6)); setTimeout(() => { if (!on) ctx.suspend(); }, 800); }
+    if (ctx && master) { const mm = master; mm.gain.cancelScheduledValues(ctx.currentTime); mm.gain.setValueAtTime(mm.gain.value, ctx.currentTime); mm.gain.linearRampToValueAtTime(0, ctx.currentTime + (quick ? 0.3 : 0.6)); setTimeout(() => { try { mm.disconnect(); } catch (e) {} if (!on && ctx) ctx.suspend(); }, 2500); }
   }
   // Decide qué debe sonar según dónde esté el visitante (sala de baneos o resto del sitio)
   function sync(force) {
+    clearTimeout(swapT);
     const t = pick(), should = !!t && (force || get() !== "off");
     if (should && !on) { on = true; play(); }
     else if (!should && on) { on = false; halt(); }
-    else if (should && on && t.id !== cur.id) { halt(true); setTimeout(() => { if (on) play(); }, 700); }
+    else if (should && on && t.id !== cur.id) { halt(true); swapT = setTimeout(() => { if (on) play(); }, 700); }
     paint();
   }
   function start() { set("on"); sync(); }
