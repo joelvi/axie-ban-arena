@@ -328,6 +328,7 @@ async function openTourney(id) {
   if (meta.v !== 2) { localStorage.removeItem("axieTid"); return showErr("Ese torneo es de la versión anterior (sin Axies privados) y ya no se puede abrir. Crea uno nuevo; el administrador supremo puede cancelar el viejo desde la lista."); }
   tid = id; localStorage.axieTid = id;
   $("v-home").classList.add("hidden"); $("v-t").classList.remove("hidden"); $("t-home").classList.remove("hidden");
+  if (window.Fiesta) Fiesta.watch(db, id, () => me.slot);
   db.ref("tlist/" + id).on("value", (s) => { T.meta = s.val(); if (!T.meta) { showErr("Ese torneo no existe."); return; } if (T.meta.hidden && !isOwner) { showErr("Este torneo no está disponible."); return; } if (T.meta.hidden) $("t-error").classList.add("hidden"); syncPrivate(); render(); }, showErr);
   ["players", "draw", "bracket", "presence", "edits", "released"].forEach((k) => db.ref(`${base()}/${k}`).on("value", (s) => {
     T[k] = s.val() || (k === "players" || k === "presence" || k === "edits" ? {} : null);
@@ -783,7 +784,6 @@ async function addGame(id, side, delta) {
       : { icon: "🏆", title: `¿${rawName(m[side])} gana la serie?`, body: "Avanzará de ronda y el perdedor pasará a su destino. Revisa el marcador antes de confirmar.", okLabel: "Sí, confirmar resultado" });
     if (!ok) return;
     await resolve(m, side, false);
-    if (final) await window.modalBox({ icon: "🏆", title: `¡${rawName(m[side])} es el campeón!`, body: "El torneo quedó cerrado y guardado en el historial.", buttons: [{ label: "Ver brackets", kind: "gold", value: true }] });
     return;
   }
   db.ref(`${base()}/bracket/${id}`).update({ [key]: w, va: null, vb: null, vt: 0, dispute: null });

@@ -576,6 +576,7 @@ function startTournamentMode() {
   }, dbErr);
   db.ref(`${base}/players`).on("value", (s) => { tnames = {}; Object.entries(s.val() || {}).forEach(([k, p]) => (tnames[k] = p.name || "")); renderMatch(); });
   db.ref(`${base}/wallets`).on("value", (s) => { twallet = s.val() || {}; renderMatch(); });
+  if (window.Fiesta) Fiesta.watch(db, TM.t, TM.ps);
   db.ref(`tlist/${TM.t}/status`).on("value", (s) => { tstatus = s.val() || "progreso"; updateLock(); });
 }
 
