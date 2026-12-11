@@ -106,20 +106,36 @@ window.Fiesta = (() => {
     (r === "champ" ? fanfare : r === "second" ? ovation : crowd)();
   }
 
-  // Escucha el torneo: celebra solo si el cierre ocurre MIENTRAS estás dentro (no al abrir un torneo ya terminado)
-  function watch(db, tid, mySlot, opts) {
+  // Escucha el torneo. Celebra cuando el cierre ocurre en vivo y, si llegas tarde (por ejemplo, al volver de la sala de
+  // baneos), también al campeón y al subcampeón durante los 20 minutos siguientes, una sola vez.
+  const seenKey = (tid, me) => "axieFiesta_" + tid + "_" + me;
+  const getSeen = (k) => { try { return localStorage.getItem(k) === "1"; } catch (e) { return false; } };
+  const setSeen = (k) => { try { localStorage.setItem(k, "1"); } catch (e) { /* sigue */ } };
+  async function celebrate(db, tid, m, mySlot, late) {
+    const [gf, pl] = await Promise.all([db.ref(`tourn/${tid}/bracket/GF`).once("value"), db.ref(`tourn/${tid}/players`).once("value")]);
+    const g = gf.val() || {}, ps = pl.val() || {}, champ = m.champion, sec = g.a === champ ? g.b : g.a, nm = (k) => (ps[k] || {}).name || (k ? "Jugador " + k : "");
+    const me = +(typeof mySlot === "function" ? mySlot() : mySlot) || 0, role = me && me === champ ? "champ" : me && me === sec ? "second" : "crowd";
+    if (late && (role === "crowd" || !me || (g.at && Date.now() - g.at > 20 * 60 * 1000) || !g.at)) return false;
+    const key = seenKey(tid, me || 0); if (late && getSeen(key)) return false;
+    if (me) setSeen(key);
+    show({ role, champ: m.championName || nm(champ), second: nm(sec), duo: m.mode === "duo" || / & /.test(nm(champ)) });
+    return true;
+  }
+  function watch(db, tid, mySlot) {
     if (!db || !tid || shown["w" + tid]) return; shown["w" + tid] = 1; let prev, ready = false;
     db.ref("tlist/" + tid).on("value", async (s) => {
       const m = s.val() || {}, st = m.status;
-      if (!ready) { prev = st; ready = true; if (st === "final") shown[tid] = 1; return; }
+      if (!ready) {
+        prev = st; ready = true;
+        if (st === "final" && m.champion) { // abierto ya terminado: ¿acabas de jugar la final? (el puesto tarda un instante en conocerse)
+          const tryLate = async () => { if (shown[tid]) return; try { if (await celebrate(db, tid, m, mySlot, true)) shown[tid] = 1; } catch (e) { /* sin permiso */ } };
+          [800, 2500, 6000].forEach((ms) => setTimeout(tryLate, ms));
+        }
+        return;
+      }
       const was = prev; prev = st;
       if (st !== "final" || was === "final" || shown[tid] || !m.champion) return; shown[tid] = 1;
-      try {
-        const [gf, pl] = await Promise.all([db.ref(`tourn/${tid}/bracket/GF`).once("value"), db.ref(`tourn/${tid}/players`).once("value")]);
-        const g = gf.val() || {}, ps = pl.val() || {}, champ = m.champion, sec = g.a === champ ? g.b : g.a, nm = (k) => (ps[k] || {}).name || (k ? "Jugador " + k : "");
-        const me = +(typeof mySlot === "function" ? mySlot() : mySlot) || 0, role = me && me === champ ? "champ" : me && me === sec ? "second" : "crowd";
-        show({ role, champ: m.championName || nm(champ), second: nm(sec), duo: m.mode === "duo" || / & /.test(nm(champ)) });
-      } catch (e) { /* sin permiso o sin red: sin fiesta */ }
+      try { await celebrate(db, tid, m, mySlot, false); } catch (e) { /* sin permiso o sin red: sin fiesta */ }
     });
   }
   return { watch, show, close };
