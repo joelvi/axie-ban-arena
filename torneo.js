@@ -92,7 +92,7 @@ const staffRole = () => me.admin || me.helper || isOwner;
 const drawDone = () => T.draw && (T.draw.manual || now() > T.draw.at + T.draw.duration * 1000 + 1000);
 const base = () => `tourn/${tid}`;
 
-function showErr(msg) { const e = $("t-error"); e.textContent = typeof msg === "string" ? msg : "Error de Firebase: " + msg.message; e.classList.remove("hidden"); }
+function showErr(msg) { const e = $("t-error"); e.textContent = typeof msg === "string" ? msg : "Error de Firebase: " + msg.message; e.classList.remove("hidden"); try { e.scrollIntoView({ block: "nearest" }); } catch (x) { /* sigue */ } }
 function copyText(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(() => window.prompt("Copia manualmente:", t)); }
 
 // ---------- Inicio ----------
@@ -508,12 +508,28 @@ $("btn-ready").addEventListener("click", async () => {
   const tst = !!(T.meta && T.meta.test);
   if (!myPW() && !tst) return window.Perfil && Perfil.open({ why: GATE_WHY });
   const d = readForm(), s = me.slot;
-  const fail = (t) => { $("f-note").textContent = t; };
-  if (!d.name || !/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet) || d.ids.length !== 10 || new Set(d.ids).size !== 10) return fail("Completa tu nombre, una dirección Ronin válida y 10 IDs distintos.");
-  if (d.loan && nrm(d.wallet) === nrm(d.pw)) return fail("Marcaste «cuenta prestada» pero escribiste tu propia Ronin. Desmarca la casilla, o escribe la Ronin de la cuenta que te prestaron.");
-  if (isDuo() && !tst && !(T.pw2[s] && T.pn2[s])) return fail("Elige a tu compañero: escribe su usuario y pulsa «Buscar».");
+  // Los avisos salen en una ventana (antes salían en una nota pequeña arriba que se borraba sola y parecía que el botón no hacía nada)
+  const fail = (t, title, focusId) => {
+    $("f-note").textContent = t;
+    const go = () => { const el = focusId && $(focusId); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); try { el.focus({ preventScroll: true }); } catch (e) { /* sigue */ } } };
+    return window.modalBox ? window.modalBox({ icon: "⚠️", title: title || "Falta algo para confirmar", body: t, buttons: [{ label: "Entendido", kind: "gold", value: true }] }).then(go) : (window.alert(t), go());
+  };
+  const ids10 = d.ids.length === 10 && new Set(d.ids).size === 10;
+  if (isDuo() && !tst && !(T.pw2[s] && T.pn2[s])) {
+    const q = $("f-partner").value.trim(); // escribió el usuario pero no pulsó «Elegir»: lo elegimos por él
+    if (q && !partnerLocked()) {
+      let r = null; try { r = await Perfil.lookup(q); } catch (e) { /* cae al aviso de abajo */ }
+      if (r && nrm(r.pw) !== nrm(myPW())) { await pickPartner(r); return fail(`Elegimos a «${r.u}» como tu compañero. Revisa que sea la persona correcta y pulsa «Listo» otra vez para confirmar.`, "Compañero elegido", "btn-ready"); }
+      if (!r) return fail(`No encontramos ningún perfil con el usuario «${q}». Pídele a tu compañero que cree su perfil primero, o elígelo de la lista.`, "No encontramos a tu compañero", "f-partner");
+    }
+    return fail("Antes de confirmar, elige a tu compañero: escribe su usuario en «Usuario de tu compañero» y pulsa «Elegir», o tócalo en la lista. Él o ella debe tener su perfil creado.", "Falta tu compañero", "f-partner");
+  }
+  if (!d.name) return fail("Falta el nombre en este torneo.", "Falta el nombre", "f-name");
+  if (!/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet)) return fail(d.loan ? "Escribe una dirección Ronin válida para la cuenta prestada (empieza por ronin:0x… o 0x…, con 40 caracteres)." : "Tu Ronin personal no es válida. Revisa tu perfil.", "Ronin no válida", d.loan ? "f-wallet" : "");
+  if (!ids10) return fail(d.ids.length !== 10 ? `Tienes ${d.ids.length} de 10 Axies. Escribe 10 IDs distintos, separados por espacios.` : "Hay IDs repetidos. Escribe 10 IDs distintos.", "Faltan Axies", "f-ids");
+  if (d.loan && nrm(d.wallet) === nrm(d.pw)) return fail("Marcaste «cuenta prestada» pero escribiste tu propia Ronin. Desmarca la casilla, o escribe la Ronin de la cuenta que te prestaron.", "Cuenta prestada", "f-wallet");
   if (!(await ask({ icon: "🔒", title: "¿Confirmar tus 10 Axies?", body: "Después de confirmar no podrás modificarlos. Si te equivocas, la administración puede darte un permiso para cambiar un Axie y se anunciará públicamente.", okLabel: "Sí, confirmar mis Axies" }))) return;
-  db.ref(base()).update({ [`players/${s}/name`]: d.name.slice(0, NMAX()), [`players/${s}/joined`]: true, [`players/${s}/n`]: 10, [`players/${s}/byAdmin`]: null, [`players/${s}/alert`]: null, [`wallets/${s}`]: d.wallet.slice(0, 60), ...(tst ? {} : { [`pw/${s}`]: d.pw }), [`ids/${s}/l`]: d.ids, [`players/${s}/ready`]: true }).catch(showErr);
+  db.ref(base()).update({ [`players/${s}/name`]: d.name.slice(0, NMAX()), [`players/${s}/joined`]: true, [`players/${s}/n`]: 10, [`players/${s}/byAdmin`]: null, [`players/${s}/alert`]: null, [`wallets/${s}`]: d.wallet.slice(0, 60), ...(tst ? {} : { [`pw/${s}`]: d.pw }), [`ids/${s}/l`]: d.ids, [`players/${s}/ready`]: true }).catch((e) => { showErr(e); fail("No se pudo guardar la confirmación: " + ((e && e.message) || e) + ". Revisa tu conexión y vuelve a intentarlo. Si sigue igual, avisa a la administración.", "No se confirmó"); });
 });
 // Cambio de UN Axie con permiso: se anuncia a todos, con el motivo que escribió la administración
 $("btn-change").addEventListener("click", async () => {
