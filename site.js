@@ -106,11 +106,25 @@
   window.authReady.then(track).catch(() => { /* sin Firebase la página sigue funcionando */ });
 })();
 
-// ---------- Tema claro / oscuro ----------
+// ---------- Tema claro / oscuro / otoño ----------
+// Cada persona elige claro u oscuro. El administrador supremo (🎨) puede fijar un tema para todos:
+// «autumn» (Bosque de otoño, se apoya en el modo claro), «light» o «dark». Se guarda en config/siteTheme.
 (function () {
   const root = document.documentElement;
-  const apply = (t) => {
+  const OWNER = "qzZ5O79UU5eiNfvikWCs6HW0JFm2";
+  const SITE = ["autumn", "light", "dark"];
+  const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
+  const clean = (v) => (SITE.indexOf(v) >= 0 ? v : null);
+  let forced = clean(get("axieSite")); // tema oficial del sitio (lo que ve todo el mundo)
+  let trial = null;                    // prueba solo para el dueño, sin guardar ("free" = sin tema fijo)
+  const own = () => get("axieTheme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  const apply = () => {
+    const f = trial !== null ? (trial === "free" ? null : trial) : forced;
+    const t = f ? (f === "autumn" ? "light" : f) : own();
     root.dataset.theme = t;
+    if (f === "autumn") root.dataset.skin = "autumn"; else delete root.dataset.skin;
+    if (f) root.dataset.forced = "1"; else delete root.dataset.forced;
     document.querySelectorAll("[data-theme-toggle]").forEach((b) => {
       b.textContent = t === "light" ? "🌙" : "☀️";
       b.title = t === "light" ? "Cambiar a modo oscuro" : "Cambiar a modo claro";
@@ -119,11 +133,52 @@
   };
   document.addEventListener("click", (e) => {
     if (!e.target.closest("[data-theme-toggle]")) return;
-    const t = (root.dataset.theme || "dark") === "light" ? "dark" : "light";
-    try { localStorage.axieTheme = t; } catch (err) { /* sin almacenamiento */ }
-    apply(t);
+    if (root.dataset.forced) return; // el administrador fijó el tema
+    put("axieTheme", (root.dataset.theme || "dark") === "light" ? "dark" : "light");
+    apply();
   });
-  apply(root.dataset.theme || "dark");
+  apply();
+
+  // Tema oficial: se lee de Firebase en cuanto hay sesión (también en admin.html tras entrar con Google)
+  let listening = false, watching = false;
+  function watch() {
+    if (watching || typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) return;
+    watching = true;
+    firebase.auth().onAuthStateChanged((u) => {
+      if (u && !listening) {
+        listening = true;
+        firebase.database().ref("config/siteTheme").on("value", (s) => { forced = clean(s.val()); put("axieSite", forced); apply(); }, () => {});
+      }
+      document.querySelectorAll("[data-themepick]").forEach((x) => x.remove());
+      if (!u || u.isAnonymous || u.uid !== OWNER) return;
+      document.querySelectorAll("[data-theme-toggle]").forEach((tb) => {
+        const pk = document.createElement("button"); pk.type = "button"; pk.className = tb.className; pk.setAttribute("data-themepick", "");
+        pk.title = "Elegir el tema del sitio para todos"; pk.setAttribute("aria-label", pk.title); pk.textContent = "🎨";
+        tb.parentNode.insertBefore(pk, tb);
+      });
+    });
+  }
+  function picker() {
+    const cur = forced || "free";
+    const opt = (v, t) => '<label class="chk"><input type="radio" name="sth" value="' + v + '"' + (cur === v ? " checked" : "") + '> ' + t + '</label>';
+    const val = () => { const r = document.querySelector('input[name="sth"]:checked'); return r ? r.value : "free"; };
+    const pr = window.modalBox({ icon: "🎨", title: "Tema del sitio", html: true,
+      body: '<div class="mbox-form"><label>Lo que verán todos los visitantes</label>' +
+        opt("autumn", "🍂 Bosque de otoño (cálido, con hojas que caen)") + opt("light", "☀️ Claro para todos") + opt("dark", "🌙 Oscuro para todos") +
+        opt("free", "🎛 Libre: cada persona elige claro u oscuro") +
+        '<span class="hint">«Probar» lo ves solo tú, sin guardar. «Guardar para todos» lo cambia para todo el mundo.</span><div class="err" id="sth-err"></div></div>',
+      buttons: [
+        { label: "Cerrar", kind: "dark", value: false },
+        { label: "👁 Probar", kind: "dark", keep: true, onClick: () => { trial = val(); apply(); } },
+        { label: "Guardar para todos", kind: "gold", keep: true, onClick: (el, done) => {
+          const v = val();
+          firebase.database().ref("config/siteTheme").set(v === "free" ? null : v).then(() => done(true)).catch((er) => { document.getElementById("sth-err").textContent = er.message; }); } }
+      ] });
+    pr.then(() => { trial = null; apply(); }); // al cerrar vuelve a lo que está guardado
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-themepick]")) picker(); });
+  const init = () => { apply(); watch(); setTimeout(watch, 1500); };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", init) : init();
 })();
 
 // ---------- Código de administrador (permite crear torneos) ----------

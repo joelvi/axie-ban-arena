@@ -1,0 +1,78 @@
+/* Tema «Bosque de otoño»: colores cálidos y suaves, paisaje dibujado aparte (otono-fondo.svg / otono-copa.svg).
+   Se apoya en el modo claro (data-theme="light") y solo se activa con data-skin="autumn",
+   que el administrador supremo elige para todos con el botón 🎨. Claro y oscuro quedan intactos. */
+
+/* El botón ☀️/🌙 no hace falta cuando el administrador fijó un tema para todos */
+:root[data-forced] [data-theme-toggle]{display:none!important}
+
+/* ---------- Colores ---------- */
+:root[data-skin="autumn"]{background:#f6c9a6}
+:root[data-skin="autumn"][data-theme="light"]{
+  --sh:74,32,43;--k:.16;--wh:74,32,43;--on-gold:#fff;--topbar:rgba(255,243,228,.88);--glow:#f6c9a6;--glow2:#f3b99a;
+  --bg:#f7d3b0;--surface:rgba(255,248,238,.95);--surface-2:rgba(251,230,207,.96);--text:#3b1f2b;--muted:#5a3744;--gold:#9a3712;--ink:#fff;
+  --panel:rgba(255,248,238,.95);--line:rgba(154,55,18,.38);--line-soft:rgba(74,32,43,.17);--red:#c62828;--ok:#2e7d32;--info:#3b6fb6;color-scheme:light}
+
+/* Los fondos de página dejan ver el paisaje */
+:root[data-skin="autumn"] body,
+:root[data-skin="autumn"] .arena-wrapper,
+:root[data-skin="autumn"] .t-body{background:none}
+/* Menú y pantallas completas: el mismo paisaje, fijo */
+:root[data-skin="autumn"] #lobby{background:url(otono-copa.svg) 0 0/100% 100% no-repeat,url(otono-fondo.svg) 0 0/100% 100% no-repeat}
+:root[data-skin="autumn"] #summary-modal,:root[data-skin="autumn"] #match-modal{background:#f7d3b0}
+:root[data-skin="autumn"] .overlay-modal{background:rgba(255,236,214,.8)}
+:root[data-skin="autumn"] #h-modal{background:rgba(120,60,60,.38)}
+
+/* Cajas y botones */
+:root[data-skin="autumn"] .t-top{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+:root[data-skin="autumn"] .t-tabs{background:linear-gradient(rgba(247,211,176,.92) 70%,transparent)}
+:root[data-skin="autumn"] .home .menu-card{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:22px}
+:root[data-skin="autumn"] .home .menu-ico{background:rgba(154,55,18,.13)}
+:root[data-skin="autumn"] .mbox-card{background:#fffaf2;color:#3b1f2b;border-radius:24px}
+:root[data-skin="autumn"] .mbox-card h3,:root[data-skin="autumn"] .mbox-body,:root[data-skin="autumn"] .mbox-form .chk{color:#3b1f2b}
+:root[data-skin="autumn"] .mbox-form label{color:#9a3712}
+:root[data-skin="autumn"] .mbox-body code{background:#f5e3cf;color:#3b1f2b}
+:root[data-skin="autumn"] .text-input{background:#fffdf8;color:var(--text)}
+:root[data-skin="autumn"] .action-pill.dark{background:#f2dcc4;color:var(--text)}
+:root[data-skin="autumn"] .action-pill{transition:transform .18s,filter .18s,box-shadow .18s}
+:root[data-skin="autumn"] .action-pill:hover{transform:translateY(-1px)}
+:root[data-skin="autumn"] .t-body .hud-btn{background:rgba(255,248,238,.72)}
+:root[data-skin="autumn"] .hcard{background:#fff8ee}
+:root[data-skin="autumn"] .hhead{background:#fbe3c4}
+:root[data-skin="autumn"] .hscore{background:#f3e0c8;color:#3b1f2b}
+:root[data-skin="autumn"] .gate{background:rgba(154,55,18,.1)}
+:root[data-skin="autumn"] .pwbox code{color:#9a3712}
+:root[data-skin="autumn"] .track{background:linear-gradient(90deg,#8a4254,#c7683a)}
+:root[data-skin="autumn"] .chat-fab{background:linear-gradient(180deg,#fff3e0,#f7d3b0)}
+:root[data-skin="autumn"] .hero{background:radial-gradient(120% 90% at 50% 0%,#cf6b57 0%,#8b3d55 52%,#4a2238 100%);border-color:rgba(255,224,170,.6)}
+
+/* ---------- Paisaje y animaciones suaves ---------- */
+#otono-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#otono-bg .sc{position:absolute;inset:0;background:url(otono-fondo.svg) 0 0/100% 100% no-repeat}
+#otono-bg .rays{position:absolute;inset:0;background:repeating-linear-gradient(104deg,rgba(255,244,214,0) 0 110px,rgba(255,244,214,.2) 110px 190px);-webkit-mask-image:linear-gradient(180deg,#000 0,transparent 70%);mask-image:linear-gradient(180deg,#000 0,transparent 70%);animation:otRays 9s ease-in-out infinite alternate}
+#otono-bg .cn{position:absolute;inset:-14px;background:url(otono-copa.svg) 0 0/100% 100% no-repeat;transform-origin:50% 0;animation:otSway 9s ease-in-out infinite alternate}
+#otono-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,243,226,.5) 0,rgba(255,243,226,.24) 30%,rgba(255,243,226,0) 58%)}
+@keyframes otSway{from{transform:translateX(-5px) rotate(-.22deg)}to{transform:translateX(5px) rotate(.22deg)}}
+@keyframes otRays{from{opacity:.25}to{opacity:.85}}
+
+/* Hojas y pétalos que caen (encima de todo, sin tocar nada) */
+#otono-fx{position:fixed;inset:0;z-index:250;pointer-events:none;overflow:hidden}
+#otono-fx i{position:absolute;top:0;left:var(--x);width:var(--s);height:var(--s);opacity:var(--o,.8);will-change:transform;animation:otFall var(--t) linear var(--d) infinite}
+#otono-fx i svg{display:block;width:100%;height:100%;animation:otSpin var(--sp) ease-in-out var(--d) infinite alternate}
+@keyframes otFall{
+  0%{transform:translate3d(0,-10vh,0)}
+  25%{transform:translate3d(var(--dx),24vh,0)}
+  50%{transform:translate3d(calc(var(--dx)*-.5),52vh,0)}
+  75%{transform:translate3d(calc(var(--dx)*.7),80vh,0)}
+  100%{transform:translate3d(0,112vh,0)}}
+@keyframes otSpin{from{transform:rotate(-35deg) scaleX(1)}to{transform:rotate(65deg) scaleX(.4)}}
+
+/* Pantallas angostas: solo el follaje del centro (los troncos taparían el texto) */
+@media (max-width:700px){
+  #otono-bg .cn{background-size:320% 100%;background-position:50% 0}
+  :root[data-skin="autumn"] #lobby{background-size:320% 100%,100% 100%;background-position:50% 0,0 0}
+}
+
+@media (prefers-reduced-motion:reduce){
+  #otono-bg .cn,#otono-bg .rays{animation:none}
+  #otono-fx{display:none}
+}
