@@ -135,6 +135,19 @@
         ".validate": "newData.isString() && (newData.val() === 'autumn' || newData.val() === 'winter' || newData.val() === 'light' || newData.val() === 'dark')"
       }
     },
+    "mascots": {
+      ".read": "auth != null",
+      "$u": {
+        ".write": "auth != null && ((auth.uid === $u && root.child('profiles').child(auth.uid).exists()) || auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2')",
+        ".validate": "newData.hasChildren(['id']) && newData.child('id').isString() && newData.child('id').val().matches(/^[0-9]{1,9}$/) && (!newData.child('flip').exists() || newData.child('flip').isBoolean()) && (!newData.child('genes').exists() || (newData.child('genes').isString() && newData.child('genes').val().matches(/^0x[0-9a-fA-F]{60,130}$/)))",
+        "id": {},
+        "flip": {},
+        "genes": {},
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    },
     "profiles": {
       ".read": "auth != null",
       "$u": {
