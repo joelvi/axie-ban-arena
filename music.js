@@ -8,13 +8,15 @@
     { id: "mp3", name: "Tema de campeones (musica.mp3)", src: "musica.mp3" },
     { id: "slow", name: "Grave y lenta, tambor simple (sintetizada)", bpm: 54, lpf: 600, low: true },
     { id: "deep", name: "Grave, tambor simple (sintetizada)", bpm: 72, lpf: 900, low: true },
-    { id: "bright", name: "Versión original, más aguda (sintetizada)", bpm: 72, lpf: 2400 }
+    { id: "bright", name: "Versión original, más aguda (sintetizada)", bpm: 72, lpf: 2400 },
+    { id: "navidad", name: "Navidad suave: caja de música original (sintetizada)", bpm: 66, lpf: 5200, xmas: true }
   ];
   let cur = TRACKS[0], remote = null, audio, fade;
   const find = (id) => TRACKS.find((x) => x.id === id);
   try { localStorage.removeItem("axieTrack"); } catch (e) {}
   let menuR = null, inRoom = false, local = null; // remote = pista de la sala de baneos; menuR = pista general (menú y torneos)
-  const pick = () => (local ? find(local) : inRoom ? find(remote) || TRACKS[0] : find(menuR)) || null;
+  const winter = () => document.documentElement.dataset.skin === "winter"; // el tema «Invierno navideño» trae su propia música
+  const pick = () => (local ? find(local) : inRoom ? find(remote) || TRACKS[0] : winter() ? find("navidad") : find(menuR)) || null;
   let B = 60 / 54;
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   // Am - F - C - G (2 compases cada uno = 8 tiempos)
@@ -40,7 +42,45 @@
     n.connect(nf); nf.connect(ng); ng.connect(master); n.start(t); n.stop(t + 0.2);
   }
   const tom = (t, v) => drum(t, v, 150, 70, 0.5); // tom medio para los redobles
+  // ---------- Navidad suave (original): caja de música + campanitas + colchón de acordes ----------
+  // 16 compases en Do mayor: C Am F G | C Em F G | Am F C G | F Em Dm G. Cada compás: [tiempo, nota MIDI, duración en tiempos]
+  const XCH = [[55, 60, 64], [57, 60, 64], [53, 57, 60], [55, 59, 62], [55, 60, 64], [52, 55, 59], [53, 57, 60], [55, 59, 62], [57, 60, 64], [53, 57, 60], [55, 60, 64], [55, 59, 62], [53, 57, 60], [52, 55, 59], [53, 57, 62], [55, 59, 62]];
+  const XBS = [36, 33, 29, 31, 36, 28, 29, 31, 33, 29, 36, 31, 29, 28, 26, 31];
+  const XMEL = [
+    [[0, 76, 1.5], [1.5, 79, .5], [2, 84, 2]], [[0, 81, 1], [1, 79, 1], [2, 76, 2]], [[0, 77, 1.5], [1.5, 81, .5], [2, 84, 2]], [[0, 83, 1], [1, 79, 1], [2, 74, 2]],
+    [[0, 76, 1.5], [1.5, 79, .5], [2, 88, 2]], [[0, 83, 1], [1, 79, 1], [2, 76, 2]], [[0, 81, 1], [1, 84, 1], [2, 81, 1], [3, 77, 1]], [[0, 79, 2], [2, 83, 2]],
+    [[0, 81, 1.5], [1.5, 84, .5], [2, 88, 2]], [[0, 86, 1], [1, 84, 1], [2, 81, 2]], [[0, 84, 1.5], [1.5, 79, .5], [2, 76, 2]], [[0, 79, 1], [1, 83, 1], [2, 86, 2]],
+    [[0, 84, 1.5], [1.5, 81, .5], [2, 77, 2]], [[0, 79, 1], [1, 83, 1], [2, 76, 2]], [[0, 77, 1], [1, 81, 1], [2, 74, 2]], [[0, 79, 1], [1, 77, 1], [2, 74, 1], [3, 71, 1]]
+  ];
+  // Campanita de caja de música: fundamental + parciales inarmónicos que se apagan rápido
+  function bell(t, m, vol, len) {
+    const f = hz(m);
+    tone(t, f, len, "sine", vol, 0.004);
+    tone(t, f * 2.76, len * 0.45, "sine", vol * 0.32, 0.003);
+    tone(t, f * 5.4, len * 0.2, "sine", vol * 0.12, 0.002);
+  }
+  // Cascabeles de trineo: ráfagas cortas de ruido agudo, muy suaves
+  function jingle(t, vol) {
+    for (let k = 0; k < 4; k++) {
+      const n = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter(), at = t + k * 0.075;
+      n.buffer = noise(); f.type = "bandpass"; f.frequency.value = 6800 + k * 450; f.Q.value = 6;
+      g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol * (1 - k * 0.15), at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
+      n.connect(f); f.connect(g); g.connect(master); n.start(at); n.stop(at + 0.2);
+    }
+  }
+  const XV = 1.8; // volumen de la pista navideña (igualada a la más suave de las otras)
+  function xmasBar(i, t) {
+    const c = i % 16, ch = XCH[c];
+    ch.forEach((n) => tone(t, hz(n), B * 4.4, "triangle", 0.011 * XV, B * 1.4)); // colchón de acordes
+    tone(t, hz(XBS[c] + 12), B * 4.2, "sine", 0.06 * XV, 0.25);                  // bajo suave
+    XMEL[c].forEach(([b, m, d]) => bell(t + b * B, m, 0.075 * XV, Math.max(1.6, d * B * 1.5)));
+    if (c % 2 === 0) bell(t + 0.02, ch[2] + 12, 0.03 * XV, 2.4);                  // eco de la nota alta del acorde
+    if (c % 4 === 0) jingle(t + B * 3.5, 0.03 * XV); else if (c % 4 === 2) jingle(t, 0.022 * XV);
+    // destellos al azar (escala pentatónica aguda), muy bajitos
+    for (let s = 0; s < 8; s++) if (Math.random() < 0.22) bell(t + s * B / 2 + 0.01, [88, 91, 93, 96][Math.floor(Math.random() * 4)], 0.014 * XV, 1.6);
+  }
   function bar(i, t) { // un compás = 4 tiempos
+    if (cur.xmas) return xmasBar(i, t);
     const P = cur, lo = P.low ? 0 : 12, c = Math.floor(i / 2) % 4, ch = CH[c];
     if (i % 2 === 0) { // pad largo (acorde) + bajo
       ch.forEach((n) => { tone(t, hz(n - 12 + lo), B * 8.5, "sawtooth", 0.02, B * 2.2); tone(t, hz(n - 24 + lo), B * 8.5, "triangle", P.low ? 0.05 : 0.03, B * 2.0); });
@@ -131,7 +171,7 @@
     const radios = (name, cur0, none) => (none ? '<label class="chk"><input type="radio" name="' + name + '" value="none"' + (!cur0 ? " checked" : "") + '> Ninguna (silencio)</label>' : "") + TRACKS.map((t) => '<label class="chk"><input type="radio" name="' + name + '" value="' + t.id + '"' + (cur0 === t.id ? " checked" : "") + '> ' + t.name + '</label>').join("");
     const val = (n) => { const r = document.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : null; };
     const pr = window.modalBox({ icon: "🎼", title: "Música del sitio", html: true,
-      body: '<div class="mbox-form"><label>🎮 Sala de baneos (suena al entrar a baneos)</label>' + radios("mtb", remote || "war", false) + '<label>🏠 Música general (menú y torneos, desde el primer toque)</label>' + radios("mtm", menuR, true) + '<span class="hint">«Probar sala» y «Probar general» solo las oyes tú.</span><div class="err" id="mtk-err"></div></div>',
+      body: '<div class="mbox-form"><label>🎮 Sala de baneos (suena al entrar a baneos)</label>' + radios("mtb", remote || "war", false) + '<label>🏠 Música general (menú y torneos, desde el primer toque)</label>' + radios("mtm", menuR, true) + '<span class="hint">«Probar sala» y «Probar general» solo las oyes tú. Con el tema de invierno activo, la música general es siempre la navideña.</span><div class="err" id="mtk-err"></div></div>',
       buttons: [
         { label: "Cerrar", kind: "dark", value: false },
         { label: "▶ Probar sala", kind: "dark", keep: true, onClick: () => preview(val("mtb")) },
@@ -152,6 +192,8 @@
     });
   }
   function init() {
+    new MutationObserver(() => sync()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] }); // al cambiar de tema cambia la música general
+    sync();
     document.querySelectorAll("[data-theme-toggle]").forEach((tb) => {
       const b = document.createElement("button"); b.type = "button"; b.className = tb.className; b.setAttribute("data-music", ""); b.setAttribute("aria-label", "Música");
       tb.parentNode.insertBefore(b, tb);
