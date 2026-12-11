@@ -131,7 +131,7 @@
         const a = norm((t.pw || {})[s]); if (!a) return [];
         const nm = ((t.players || {})[s] || {}).name || (kind === "solo" ? "Jugador " : "Pareja ") + s;
         if (kind === "solo") return [get(a, nm)];
-        const b = norm((t.pw2 || {})[s]); if (!b || b === a) return [];
+        const b = norm((t.pw2 || {})[s]); if (kind === "dp" && (!b || b === a)) return [get(a, nm)]; /* juega solo en un duo: suma como persona */ if (!b || b === a) return [];
         if (kind === "team") { const q = get([a, b].sort().join("+"), nm); q.members = [a, b]; return [q]; }
         const parts = nm.split(" & "), n1 = parts.length === 2 ? parts[0] : nm, n2 = (t.pn2 || {})[s] || (parts.length === 2 ? parts[1] : nm);
         return [get(a, n1), get(b, n2)];

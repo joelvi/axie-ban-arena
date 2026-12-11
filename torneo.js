@@ -378,7 +378,7 @@ document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e
 const readForm = () => { const loan = $("f-loan").checked, pw = myPW(); return { name: $("f-name").value.trim(), loan, pw, wallet: loan ? $("f-wallet").value.trim() : pw, ids: parseIds($("f-ids").value) }; };
 const FIELD = { "f-name": "name", "f-wallet": "wallet", "f-ids": "ids" };
 const myGrant = () => (me.slot && T.grants[me.slot]) || null;
-let loanTouched = false, pwSent = "", walSent = "";
+let loanTouched = false, pwSent = "", walSent = "", soloTouched = false;
 const GATE_WHY = "Para inscribirte necesitas tu perfil: así tu progreso se guarda en la Sala de la Fama con tu Ronin personal, aunque juegues con una cuenta prestada.";
 function renderForm() {
   const mine = me.slot ? T.players[me.slot] || {} : null;
@@ -389,7 +389,7 @@ function renderForm() {
   $("f-pwbox").classList.toggle("hidden", !myPW()); $("f-pw").textContent = myPW();
   $("f-duo").classList.toggle("hidden", !duo);
   $("f-name").maxLength = NMAX();
-  $("f-name-l").textContent = duo ? "Nombre de la pareja (se arma solo con los dos usuarios)" : "Tu nombre en este torneo (máx. 20). Viene con tu usuario; puedes poner otro apodo";
+  $("f-name-l").textContent = duo ? ($("f-solo").checked ? "Tu nombre en este torneo (tu usuario, porque juegas solo)" : "Nombre de la pareja (se arma solo con los dos usuarios)") : "Tu nombre en este torneo (máx. 20). Viene con tu usuario; puedes poner otro apodo";
   // Mi Ronin personal queda registrada en mi puesto: de ahí sale mi progreso en la Sala de la Fama
   if (!tst && prof && !closed() && nrm(T.pw[s]) !== nrm(myPW()) && pwSent !== s + ":" + myPW()) { pwSent = s + ":" + myPW(); db.ref(`${base()}/pw/${s}`).set(myPW()).catch(showErr); }
   const rw = T.wallets[s] || "", remoteLoan = !!rw && prof && nrm(rw) !== nrm(myPW());
@@ -416,8 +416,11 @@ function renderForm() {
   if (duo) {
     const pn2 = T.pn2[s], pw2 = T.pw2[s];
     const lockP = closed() || partnerLocked() || !prof;
+    if (!soloTouched) $("f-solo").checked = !!mine.ready && !(pn2 && pw2); // confirmó sin compañero: juega solo
+    const solo = $("f-solo").checked;
+    $("f-solo").disabled = lockP; $("f-pbox").classList.toggle("hidden", solo);
     $("f-partner").disabled = $("btn-partner").disabled = lockP; $("btn-unpartner").disabled = lockP; $("btn-unpartner").classList.toggle("hidden", !(pn2 && pw2));
-    $("f-pinfo").innerHTML = pn2 && pw2 ? `✅ Compañero: <b>${esc(pn2)}</b> · <code>${esc(pw2.slice(0, 8))}…${esc(pw2.slice(-6))}</code>${lockP ? "" : " · ¿te equivocaste? Elige a otro en la lista o pulsa «Quitar»."}` : "Busca a tu compañero en la lista o escribe su usuario. Juegan con la misma cuenta y los mismos 10 Axies, y cada uno suma en su propio perfil.";
+    $("f-pinfo").innerHTML = solo ? "🙋 Jugarás solo, con tu usuario y tu Ronin. Si luego encuentras compañero, quita la marca de «jugar solo» y elígelo." : pn2 && pw2 ? `✅ Compañero: <b>${esc(pn2)}</b> · <code>${esc(pw2.slice(0, 8))}…${esc(pw2.slice(-6))}</code>${lockP ? "" : " · ¿te equivocaste? Elige a otro en la lista o pulsa «Quitar»."}` : "Busca a tu compañero en la lista o escribe su usuario. Juegan con la misma cuenta y los mismos 10 Axies, y cada uno suma en su propio perfil.";
     paintPlist();
   }
   $("btn-ready").disabled = !prof;
@@ -451,7 +454,7 @@ let plistCache = null, plistLoading = false;
 function paintPlist() {
   const box = $("f-plist"), s = me.slot, mine = T.players[s] || {};
   if (!box) return;
-  const can = s && isDuo() && !closed() && !partnerLocked(mine) && myPW();
+  const can = s && isDuo() && !closed() && !partnerLocked(mine) && myPW() && !$("f-solo").checked;
   box.classList.toggle("hidden", !can); if (!can) return;
   if (!plistCache) { if (!plistLoading) { plistLoading = true; box.textContent = "Cargando jugadores…"; Perfil.list().then((l) => { plistCache = l; plistLoading = false; paintPlist(); }).catch((e) => { plistLoading = false; box.textContent = "No se pudo cargar la lista: " + e.message; }); } return; }
   const q = $("f-partner").value.trim().toLowerCase().replace(/^@/, ""), cur = T.pn2[s] || "";
@@ -464,10 +467,21 @@ const partnerLocked = () => !!T.bracket && drawDone(); // se puede cambiar de co
 async function pickPartner(r) {
   const s = me.slot, out = $("f-pinfo"); if (!s || closed() || partnerLocked()) return;
   if (nrm(r.pw) === nrm(myPW())) { out.textContent = "Ese eres tú: tu compañero debe ser otra persona."; return; }
+  soloTouched = true; $("f-solo").checked = false;
   const team = `${Perfil.name()} & ${r.u}`.slice(0, 40);
   $("f-name").value = team; seen["f-name"] = team; $("f-partner").value = "";
   db.ref(base()).update({ [`pw2/${s}`]: r.pw, [`pn2/${s}`]: r.u, [`players/${s}/name`]: team, [`players/${s}/joined`]: true }).catch(showErr);
 }
+// Jugar solo en un torneo de duos: sin compañero, con tu usuario y tu Ronin
+$("f-solo").addEventListener("change", () => {
+  soloTouched = true; const s = me.slot; if (!s || closed() || partnerLocked()) return;
+  if ($("f-solo").checked) {
+    const nm = (Perfil.name() || "").slice(0, 40);
+    if (nm) { $("f-name").value = nm; seen["f-name"] = nm; }
+    db.ref(base()).update({ [`pw2/${s}`]: null, [`pn2/${s}`]: null, ...(nm ? { [`players/${s}/name`]: nm } : {}) }).catch(showErr);
+  }
+  renderForm();
+});
 $("btn-partner").addEventListener("click", async () => {
   const s = me.slot, out = $("f-pinfo"); if (!s || closed() || partnerLocked()) return;
   if (!myPW()) return window.Perfil && Perfil.open({ why: GATE_WHY });
@@ -515,14 +529,14 @@ $("btn-ready").addEventListener("click", async () => {
     return window.modalBox ? window.modalBox({ icon: "⚠️", title: title || "Falta algo para confirmar", body: t, buttons: [{ label: "Entendido", kind: "gold", value: true }] }).then(go) : (window.alert(t), go());
   };
   const ids10 = d.ids.length === 10 && new Set(d.ids).size === 10;
-  if (isDuo() && !tst && !(T.pw2[s] && T.pn2[s])) {
+  if (isDuo() && !tst && !$("f-solo").checked && !(T.pw2[s] && T.pn2[s])) {
     const q = $("f-partner").value.trim(); // escribió el usuario pero no pulsó «Elegir»: lo elegimos por él
     if (q && !partnerLocked()) {
       let r = null; try { r = await Perfil.lookup(q); } catch (e) { /* cae al aviso de abajo */ }
       if (r && nrm(r.pw) !== nrm(myPW())) { await pickPartner(r); return fail(`Elegimos a «${r.u}» como tu compañero. Revisa que sea la persona correcta y pulsa «Listo» otra vez para confirmar.`, "Compañero elegido", "btn-ready"); }
       if (!r) return fail(`No encontramos ningún perfil con el usuario «${q}». Pídele a tu compañero que cree su perfil primero, o elígelo de la lista.`, "No encontramos a tu compañero", "f-partner");
     }
-    return fail("Antes de confirmar, elige a tu compañero: escribe su usuario en «Usuario de tu compañero» y pulsa «Elegir», o tócalo en la lista. Él o ella debe tener su perfil creado.", "Falta tu compañero", "f-partner");
+    return fail("Antes de confirmar, elige a tu compañero: escribe su usuario en «Usuario de tu compañero» y pulsa «Elegir», o tócalo en la lista. Si no tienes compañero, marca «Voy a jugar solo».", "Falta tu compañero", "f-partner");
   }
   if (!d.name) return fail("Falta el nombre en este torneo.", "Falta el nombre", "f-name");
   if (!/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet)) return fail(d.loan ? "Escribe una dirección Ronin válida para la cuenta prestada (empieza por ronin:0x… o 0x…, con 40 caracteres)." : "Tu Ronin personal no es válida. Revisa tu perfil.", "Ronin no válida", d.loan ? "f-wallet" : "");
@@ -600,6 +614,7 @@ function renderPlayers() {
     h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}${cls}"><header><span class="num">${i}</span><h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>${own ? "Tú" : claimed(i) ? "🔐" : ""}</small></header>`;
     h += extra;
     if (isDuo() && T.pn2[i]) h += `<p class="duo-with">👥 Pareja de <b>${esc(T.pn2[i])}</b></p>`;
+    else if (isDuo() && p && p.ready) h += `<p class="duo-with">🙋 Juega solo</p>`;
     if (st !== "vac") {
       const ids = idsOf(i);
       if (ids.length) h += `<div class="acards">${thumbs(ids)}</div>`;

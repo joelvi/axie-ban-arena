@@ -4,21 +4,21 @@
   <script>try{var f=localStorage.axieSite,d=document.documentElement,sk=f==="autumn"||f==="winter",t=sk?"light":(f==="light"||f==="dark"?f:(localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")));d.dataset.theme=t;if(sk)d.dataset.skin=f;if(sk||f==="light"||f==="dark")d.dataset.forced="1"}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="favicon.ico?v=79" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=79" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=79" />
+    <link rel="icon" href="favicon.ico?v=80" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=80" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=80" />
   <title>Torneos – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=79" />
-  <link rel="stylesheet" href="torneo.css?v=79" />
-  <link rel="stylesheet" href="otono.css?v=79" />
-  <link rel="stylesheet" href="invierno.css?v=79" />
-  <link rel="stylesheet" href="mascota.css?v=79" />
+  <link rel="stylesheet" href="styles.css?v=80" />
+  <link rel="stylesheet" href="torneo.css?v=80" />
+  <link rel="stylesheet" href="otono.css?v=80" />
+  <link rel="stylesheet" href="invierno.css?v=80" />
+  <link rel="stylesheet" href="mascota.css?v=80" />
 </head>
 <body class="t-body">
   <header class="t-top">
     <a href="index.html" class="hud-btn" data-i18n="pArena">🏠 Menú principal</a>
-    <h1><img class="top-logo" src="favicon.png?v=79" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
+    <h1><img class="top-logo" src="favicon.png?v=80" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
     <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button><button type="button" id="t-home" class="hud-btn hidden" data-i18n="pAll">← Todos los torneos</button></span>
   </header>
   <p id="t-error" class="t-error hidden"></p>
@@ -88,9 +88,12 @@
           <div class="paste-row"><input id="f-wallet" class="text-input" placeholder="ronin:0x…" /><button type="button" class="mini-btn" data-copyinput="f-wallet">Copiar</button></div>
         </div>
         <div id="f-duo" class="hidden">
+          <label class="chk loan"><input type="checkbox" id="f-solo"> <span>🙋 Voy a jugar <b>solo</b>, sin compañero</span></label>
+          <div id="f-pbox">
           <label class="field-label" for="f-partner">Usuario de tu compañero <small class="muted">(debe tener su perfil creado)</small></label>
           <div class="paste-row"><input id="f-partner" class="text-input" maxlength="16" placeholder="🔎 Buscar jugador registrado…" autocomplete="off" /><button type="button" id="btn-partner" class="mini-btn">Elegir</button><button type="button" id="btn-unpartner" class="mini-btn hidden">Quitar</button></div>
           <div id="f-plist" class="plist" role="listbox" aria-label="Jugadores registrados"></div>
+          </div>
           <p id="f-pinfo" class="muted"></p>
         </div>
         <label class="field-label" for="f-ids">Tus 10 Axies (IDs separados por espacios, comas o líneas)</label>
@@ -136,19 +139,19 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="i18n.js?v=79"></script>
-  <script src="music.js?v=79"></script>
-  <script src="firebase-config.js?v=79"></script>
-  <script src="site.js?v=79"></script>
-  <script src="otono.js?v=79"></script>
-  <script src="invierno.js?v=79"></script>
-  <script src="mascota.js?v=79"></script>
+  <script src="i18n.js?v=80"></script>
+  <script src="music.js?v=80"></script>
+  <script src="firebase-config.js?v=80"></script>
+  <script src="site.js?v=80"></script>
+  <script src="otono.js?v=80"></script>
+  <script src="invierno.js?v=80"></script>
+  <script src="mascota.js?v=80"></script>
   <script>window.SFX_NOCLICK = true;</script>
-  <script src="sfx.js?v=79"></script>
-  <script src="logros.js?v=79"></script>
-  <script src="perfil.js?v=79"></script>
-  <script src="series.js?v=79"></script>
-  <script src="fiesta.js?v=79"></script>
-  <script src="torneo.js?v=79"></script>
+  <script src="sfx.js?v=80"></script>
+  <script src="logros.js?v=80"></script>
+  <script src="perfil.js?v=80"></script>
+  <script src="series.js?v=80"></script>
+  <script src="fiesta.js?v=80"></script>
+  <script src="torneo.js?v=80"></script>
 </body>
 </html>
