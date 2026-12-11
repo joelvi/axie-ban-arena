@@ -116,7 +116,7 @@
       const old = document.getElementById("pf-ov"); if (old) old.remove();
       const ov = document.createElement("div"); ov.id = "pf-ov"; ov.className = "overlay-modal mbox"; ov.style.zIndex = 1100;
       ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
-      let mode = S.user && !S.user.isAnonymous ? (has() ? "me" : "done") : "up", busy = false;
+      let mode = S.user && !S.user.isAnonymous ? (has() ? "me" : "done") : (opts.mode === "in" ? "in" : "up"), busy = false;
       const why = opts.why || "";
       const close = (v) => { document.removeEventListener("keydown", onKey); ov.remove(); resolve(!!v); };
       const onKey = (e) => { if (e.key === "Escape") close(false); };
@@ -175,6 +175,11 @@
 
   // ---------- Botón en la cabecera + aviso amable ----------
   function paint() {
+    // Saludo del menú: tu usuario es tu nombre en el sitio
+    document.querySelectorAll("[data-hello]").forEach((el) => {
+      el.classList.toggle("hidden", !has());
+      if (has()) el.innerHTML = esc(window.t ? window.t("helloLbl") : "Hola,") + " <b>" + esc(S.prof.u) + "</b> 👋";
+    });
     document.querySelectorAll("[data-perfil]").forEach((b) => { b.classList.toggle("ok", has()); b.title = has() ? "Mi perfil · " + S.prof.u : "Crear perfil / Entrar"; b.setAttribute("aria-label", b.title); });
   }
   function initBtn() {
@@ -188,6 +193,7 @@
     document.addEventListener("click", (e) => { if (e.target.closest("[data-perfil]")) open(); });
   }
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", initBtn) : initBtn();
+  document.addEventListener("langchange", paint);
 
   // Una sola vez cada tanto, y no en la Sala de la Fama (ahí no se pide nada)
   ready.then(() => {

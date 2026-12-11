@@ -119,7 +119,7 @@ function renderCreate() {
   const ok = canCreate();
   $("create-form").classList.toggle("hidden", !ok);
   $("create-lock").classList.toggle("hidden", ok);
-  if (ok && !$("c-admin").dataset.set) { $("c-admin").dataset.set = "1"; if (orgInfo && !$("c-admin").value) $("c-admin").value = orgInfo.name.slice(0, 20); }
+  if (ok && !$("c-admin").dataset.set) { $("c-admin").dataset.set = "1"; if (!$("c-admin").value) $("c-admin").value = ((window.Perfil && Perfil.name()) || (orgInfo && orgInfo.name) || "").slice(0, 20); }
   $("btn-create-test").classList.toggle("hidden", !isOwner);
   $("create-who").textContent = isOwner ? "Administrador supremo" : orgInfo ? `Administrador: ${orgInfo.name}` : "";
 }
@@ -389,7 +389,7 @@ function renderForm() {
   $("f-pwbox").classList.toggle("hidden", !myPW()); $("f-pw").textContent = myPW();
   $("f-duo").classList.toggle("hidden", !duo);
   $("f-name").maxLength = NMAX();
-  $("f-name-l").textContent = duo ? "Nombre de la pareja (se arma solo con los dos usuarios)" : "Nombre (máx. 20 caracteres)";
+  $("f-name-l").textContent = duo ? "Nombre de la pareja (se arma solo con los dos usuarios)" : "Tu nombre en este torneo (máx. 20). Viene con tu usuario; puedes poner otro apodo";
   // Mi Ronin personal queda registrada en mi puesto: de ahí sale mi progreso en la Sala de la Fama
   if (!tst && prof && !closed() && nrm(T.pw[s]) !== nrm(myPW()) && pwSent !== s + ":" + myPW()) { pwSent = s + ":" + myPW(); db.ref(`${base()}/pw/${s}`).set(myPW()).catch(showErr); }
   const rw = T.wallets[s] || "", remoteLoan = !!rw && prof && nrm(rw) !== nrm(myPW());
@@ -1140,7 +1140,7 @@ let chatMsgs = {}, chatOpen = false, chatUnread = 0, lastSent = 0, chatStart = 0
 const isSmall = () => window.matchMedia("(max-width: 1279px)").matches;
 const canMod = () => !!(me.admin || me.helper || isOwner);
 const chatRole = () => (isOwner ? "owner" : me.admin ? "admin" : me.helper ? "helper" : me.slot ? "player" : "spec");
-const chatName = () => String((me.slot && (T.players[me.slot] || {}).name) || (me.admin && T.meta && T.meta.adminName) || localStorage.axieVisitorName || "Visitante").slice(0, 30);
+const chatName = () => String((me.slot && (T.players[me.slot] || {}).name) || (me.admin && T.meta && T.meta.adminName) || (window.Perfil && Perfil.name()) || localStorage.axieVisitorName || "Visitante").slice(0, 30);
 function renderChat() {
   const box = $("chat-list"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 90, mod = canMod();
   const tag = (m) => (m.r === "owner" ? "👑" : m.r === "admin" ? "ADMIN" : m.r === "helper" ? "AYUDANTE" : m.r === "player" ? "#" + (m.s || "") : "");

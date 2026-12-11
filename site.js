@@ -59,10 +59,16 @@
     } catch (e) { return { c: "", cn: "" }; }
   }
 
-  function askName() {
+  // La bienvenida es el registro: el usuario del perfil es el nombre del sitio (menú, chat, salas).
+  // En cada torneo se puede usar otro apodo. Quien solo quiere mirar puede omitirlo (no se le insiste).
+  async function askName() {
+    const fallback = () => { try { return localStorage.axieVisitorName || "Visitante"; } catch (e) { return "Visitante"; } };
+    if (!window.Perfil) return fallback();
+    try { await Perfil.ready; } catch (e) { /* sigue */ }
+    if (Perfil.has()) return Perfil.name();
+    let seen = false; try { seen = !!(localStorage.axieVisitorName || localStorage.axieWelcomed); } catch (e) { /* sigue */ }
+    if (seen) return fallback();
     return new Promise((resolve) => {
-      const saved = localStorage.axieVisitorName;
-      if (saved) return resolve(saved);
       const ov = document.createElement("div");
       ov.className = "overlay-modal"; ov.style.zIndex = 999;
       ov.innerHTML = `<div class="modal-card" style="max-width:480px;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px">
@@ -71,25 +77,27 @@
         <p style="line-height:1.55" data-i18n="wP1">¡Bienvenido! 🎮 Aquí nos reunimos para revivir la emoción de las batallas clásicas con la mejor vibra.</p>
         <p style="line-height:1.55" data-i18n="wP2">Prepara tu equipo, disfruta cada jugada y recuerda que lo más importante es pasarla bien y compartir el juego en buena compañía.</p>
         <p style="line-height:1.55;font-weight:700" data-i18n="wP3">¡Nos vemos en la arena! ⚔️😄</p>
-        <label for="site-name" style="font-weight:700;margin-top:4px" data-i18n="wNick">Para empezar, ¿cuál es tu nick?</label>
-        <input id="site-name" class="text-input" maxlength="20" autocomplete="nickname" placeholder="Tu nick (máx. 20 caracteres)" data-i18n-ph="wNickPh" />
-        <button type="button" id="site-ok" class="action-pill gold" data-i18n="wGo">Entrar a la arena</button></div>`;
+        <p style="line-height:1.5;font-size:.92rem;color:var(--muted)" data-i18n="wHint">Tu usuario es tu nombre en el sitio. En cada torneo podrás usar otro apodo si quieres.</p>
+        <button type="button" id="site-up" class="action-pill gold" data-i18n="wReg">Crear mi perfil</button>
+        <button type="button" id="site-in" class="action-pill dark" data-i18n="wIn">Ya tengo perfil · Entrar</button>
+        <button type="button" id="site-skip" class="linkbtn" style="align-self:center" data-i18n="wSkip">Solo quiero mirar por ahora</button></div>`;
       document.body.appendChild(ov);
       if (window.I18N) { ov.querySelector("#site-lang").appendChild(I18N.makeSelect()); I18N.apply(); }
-      const inp = ov.querySelector("#site-name"), go = () => {
-        const n = inp.value.trim().slice(0, 20);
-        if (n.length < 2) { inp.focus(); return; }
-        localStorage.axieVisitorName = n; ov.remove(); resolve(n);
+      const why = "Tu usuario será tu nombre en el menú y en el sitio. En cada torneo podrás poner otro apodo si quieres.";
+      // Al crear el perfil o entrar la página se recarga sola; si cierran la ventana, vuelven a esta bienvenida
+      ov.querySelector("#site-up").onclick = () => Perfil.open({ why, mode: "up" });
+      ov.querySelector("#site-in").onclick = () => Perfil.open({ why, mode: "in" });
+      ov.querySelector("#site-skip").onclick = () => {
+        try { localStorage.axieWelcomed = "1"; localStorage.axiePfNo = String(Date.now()); } catch (e) { /* sigue */ }
+        ov.remove(); resolve(fallback());
       };
-      ov.querySelector("#site-ok").onclick = go;
-      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-      inp.focus();
+      ov.querySelector("#site-up").focus();
     });
   }
 
   async function track(user) {
     const name = await askName();
-    ["lobby-name", "c-admin"].forEach((id) => { const el = document.getElementById(id); if (el && !el.value) el.value = name; });
+    const adm = document.getElementById("c-admin"); if (adm && !adm.value && name !== "Visitante") adm.value = name.slice(0, 20); // el administrador viene con tu usuario (editable)
     const ref = firebase.database().ref("visitors/" + user.uid), TS = firebase.database.ServerValue.TIMESTAMP;
     const g = await geo();
     const base = { name, c: g.c, cn: g.cn, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "", p: PAGE, last: TS };

@@ -50,7 +50,7 @@ let tm = null, tnames = {}, twallet = {}, tstatus = "progreso", lastVt = 0, matc
 const tmLocked = () => TMODE && !(tm && tm.winner) && tstatus !== "cancelado" && tstatus !== "final";
 const NOSEAT = new URLSearchParams(location.search).get("e") === "1"; // espectador/staff: sin botones para ocupar puesto
 function claimSeat(n) {
-  room.child("seats/" + n).transaction((c) => (c ? undefined : { uid, name: ($("lobby-name").value.trim() || localStorage.axieName || `Jugador ${n}`).slice(0, 20), ready: false }));
+  room.child("seats/" + n).transaction((c) => (c ? undefined : { uid, name: ((new URLSearchParams(location.search).get("t") && localStorage.axieName) || (window.Perfil && Perfil.name()) || localStorage.axieVisitorName || `Jugador ${n}`).slice(0, 20), ready: false }));
 }
 const can = (n) => mode === "local" || myRole === n; // en local, una sola persona opera ambos lados
 
@@ -596,7 +596,6 @@ $("btn-org-enter").addEventListener("click", async () => {
 $("btn-org-leave").addEventListener("click", async () => { await Org.leave(); refreshOrg(); });
 
 // ---------- Inicio ----------
-if (localStorage.axieName) $("lobby-name").value = localStorage.axieName;
 (window.authReady || Promise.reject(new Error("config"))).then((user) => {
   uid = user.uid;
   db = firebase.database();
