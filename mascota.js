@@ -89,11 +89,10 @@
     el.className = "mascot" + (v.flip ? " flip" : ""); el.setAttribute("aria-hidden", "true");
     el.innerHTML = '<div class="m-stage"><div class="m-shadow"></div>' + (src ? '<div class="m-hop"><div class="m-body"><img alt="" decoding="async"></div></div>' : "") + '<div class="m-real"></div><span class="m-fx">✨</span></div>';
     if (src) el.querySelector("img").src = src;
-    // Al tocarla, se emociona
-    el.addEventListener("click", () => {
-      if (viewer) viewer.cheer();
-      el.classList.remove("cheer"); void el.offsetWidth; el.classList.add("cheer");
-    });
+    // Tocarla la emociona; arrastrarla la mueve de lado a lado por la parte de abajo (corre mientras la llevas)
+    el.title = "Arrástrame de lado a lado (doble toque: volver a la esquina)";
+    el.addEventListener("pointerdown", dragStart);
+    el.addEventListener("dblclick", () => { xf = 1; wrX(1); place(); });
     el.addEventListener("animationend", (e) => { if (e.animationName === "mCheer" || e.animationName === "mFx") el.classList.remove("cheer"); });
     document.body.appendChild(el);
     place();
@@ -104,9 +103,55 @@
     return src ? "png" : "none";
   }
 
+  // ---------- Posición horizontal (se guarda en este dispositivo): 0 = izquierda, 1 = derecha ----------
+  const K_X = "axieMascotX";
+  let xf = (() => { try { const v = parseFloat(localStorage.getItem(K_X)); return isFinite(v) ? Math.min(1, Math.max(0, v)) : 1; } catch (e) { return 1; } })();
+  const wrX = (v) => { try { localStorage.setItem(K_X, String(v)); } catch (e) { /* sin almacenamiento */ } };
+  const MARGIN = () => Math.min(22, Math.max(6, innerWidth * 0.02));
+  function applyX() {
+    if (!el) return;
+    if (xf >= 0.999) { el.style.left = ""; el.style.right = ""; return; }
+    const w = el.getBoundingClientRect().width, m = MARGIN();
+    el.style.right = "auto"; el.style.left = Math.round(m + xf * Math.max(0, innerWidth - w - 2 * m)) + "px";
+  }
+  let drag = null;
+  function dragStart(e) {
+    if (e.button > 0 || !e.target.closest(".m-hop,.m-real")) return;
+    const r = el.getBoundingClientRect();
+    drag = { id: e.pointerId, dx: e.clientX - r.left, x0: e.clientX, w: r.width, moved: false, last: e.clientX, dir: 0 };
+    try { e.target.setPointerCapture(e.pointerId); } catch (er) { /* sin captura */ }
+    addEventListener("pointermove", dragMove); addEventListener("pointerup", dragEnd); addEventListener("pointercancel", dragEnd);
+  }
+  function dragMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved) {
+      if (Math.abs(e.clientX - drag.x0) < 6) return;      // hasta que se mueve de verdad, cuenta como toque
+      drag.moved = true; el.classList.add("drag"); if (viewer) viewer.drag(true, 0);
+    }
+    const m = MARGIN(), span = Math.max(1, innerWidth - drag.w - 2 * m);
+    const left = Math.min(innerWidth - drag.w - m, Math.max(m, e.clientX - drag.dx));
+    if (Math.abs(e.clientX - drag.last) > 1) drag.dir = e.clientX > drag.last ? 1 : -1;
+    drag.last = e.clientX;
+    xf = (left - m) / span;
+    el.style.right = "auto"; el.style.left = Math.round(left) + "px";
+    el.classList.toggle("face-r", drag.dir > 0);        // imagen: mira hacia donde va
+    if (viewer && drag.dir) viewer.drag(true, drag.dir);
+    e.preventDefault();
+  }
+  function dragEnd(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    removeEventListener("pointermove", dragMove); removeEventListener("pointerup", dragEnd); removeEventListener("pointercancel", dragEnd);
+    const was = drag; drag = null;
+    if (!el) return;
+    if (was.moved) { el.classList.remove("drag", "face-r"); if (viewer) viewer.drag(false); xf = Math.min(1, Math.max(0, xf)); if (xf > 0.985) xf = 1; wrX(xf); applyX(); }
+    else if (e.type === "pointerup") { if (viewer) viewer.cheer(); el.classList.remove("cheer"); void el.offsetWidth; el.classList.add("cheer"); }
+  }
+  addEventListener("resize", applyX);
+
   // En el menú no se muestra dentro de una sala; y si hay un botón de chat flotante, se sube para no taparlo.
   function place() {
     if (!el) return;
+    if (!drag) applyX();
     const home = document.querySelector(".home");
     el.style.display = home && !home.getClientRects().length ? "none" : "";
     el.style.zIndex = home ? "205" : ""; // el menú principal es una capa a pantalla completa (#lobby, 200): la mascota va encima, pero debajo de las ventanas (1000)

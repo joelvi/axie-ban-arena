@@ -3,7 +3,7 @@
 .mascot{position:fixed;right:calc(clamp(6px,2vw,22px) + env(safe-area-inset-right));bottom:calc(clamp(6px,2vw,16px) + env(safe-area-inset-bottom));z-index:28;width:min(calc(clamp(100px,12vw,150px) * var(--ms,1)),60vw,60vh);height:min(calc(clamp(100px,12vw,150px) * var(--ms,1)),60vw,60vh);pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:bottom .25s ease}
 .m-stage{position:absolute;inset:0}
 .m-shadow{position:absolute;left:18%;right:18%;bottom:3%;height:9%;border-radius:50%;background:rgba(var(--sh),calc(.5*var(--k)));filter:blur(3px);animation:mShadow 3.4s ease-in-out infinite}
-.m-hop{position:absolute;inset:4% 0 5% 0;transform-origin:50% 100%;animation:mHop 6s linear infinite;cursor:pointer;pointer-events:auto}
+.m-hop{position:absolute;inset:4% 0 5% 0;transform-origin:50% 100%;animation:mHop 6s linear infinite;cursor:grab;pointer-events:auto;touch-action:none}
 .m-body{position:absolute;inset:0;transform-origin:50% 100%;animation:mBreathe 3.4s ease-in-out infinite,mSway 7s ease-in-out infinite}
 .m-body img{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;pointer-events:none;-webkit-user-drag:none}
 .mascot.flip .m-body img{transform:scaleX(-1)}
@@ -33,17 +33,24 @@
 /* Modo real: el Axie animado de verdad (axie-viewer.js) reemplaza a la imagen */
 .m-real{position:absolute;inset:0;pointer-events:none}
 .m-real canvas{display:block}
-.mascot.real .m-real{pointer-events:auto;cursor:pointer}
+.mascot.real .m-real{pointer-events:auto;cursor:grab;touch-action:none}
+.mascot.drag .m-hop,.mascot.drag .m-real{cursor:grabbing}
+.mascot.drag{transition:none}
 .mascot.real .m-hop{display:none}
 .mascot.real .m-shadow{left:24%;right:24%;bottom:2%;animation:none}
 
-/* En el celular es solo decoración: no estorba al tocar botones */
+/* En el celular es más pequeña (se puede arrastrar a otro lado si estorba) */
 @media (max-width:700px){
   .mascot{width:min(calc(92px * var(--ms,1)),60vw,60vh);height:min(calc(92px * var(--ms,1)),60vw,60vh)}
-  .m-hop,.mascot.real .m-real{pointer-events:none;cursor:default}
 }
+/* Mientras la llevas: saltitos seguidos y mira hacia donde va (la imagen oficial mira a la izquierda) */
+.mascot.drag .m-hop{animation:mRun .36s ease-in-out infinite}
+.mascot.drag .m-body img{transform:scaleX(1)}
+.mascot.drag.face-r .m-body img{transform:scaleX(-1)}
+@keyframes mRun{0%,100%{transform:translateY(0) scale(1.05,.94)}45%{transform:translateY(-16%) scale(.97,1.05) rotate(-2deg)}70%{transform:translateY(-6%) scale(1,1) rotate(2deg)}}
 @media print{.mascot{display:none}}
 @media (prefers-reduced-motion:reduce){
   .m-hop,.m-body,.m-shadow{animation:none}
   .mascot.cheer .m-hop,.mascot.cheer .m-fx{animation:none}
+  .mascot.drag .m-hop{animation:none}
 }
