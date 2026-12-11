@@ -48,6 +48,12 @@
     return p ? { uid, u: p.u, pw: p.pw } : null;
   }
 
+  // Lista de jugadores con perfil (para elegir compañero en los duos)
+  async function list() {
+    const v = (await D().ref("profiles").once("value")).val() || {};
+    return Object.entries(v).filter(([, p]) => p && p.u && p.pw).map(([uid, p]) => ({ uid, u: p.u, pw: p.pw })).sort((x, y) => x.u.toLowerCase().localeCompare(y.u.toLowerCase()));
+  }
+
   async function saveProfile(user, name, ron) {
     const lu = name.toLowerCase(), d = D();
     const [un, wo] = await Promise.all([d.ref("usernames/" + lu).once("value"), d.ref("walletOwners/" + ron).once("value")]);
@@ -199,5 +205,5 @@
     }, 3500);
   });
 
-  window.Perfil = { ready, has, open, lookup, norm, pw: () => (has() ? S.prof.pw : ""), name: () => (has() ? S.prof.u : ""), uid: () => (S.user ? S.user.uid : "") };
+  window.Perfil = { ready, has, open, lookup, list, norm, pw: () => (has() ? S.prof.pw : ""), name: () => (has() ? S.prof.u : ""), uid: () => (S.user ? S.user.uid : "") };
 })();

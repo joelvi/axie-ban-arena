@@ -322,3 +322,9 @@ details.hist.hid summary{color:var(--muted)}
 :root[data-theme="light"] .gate{background:rgba(217,119,6,.1)}
 :root[data-theme="light"] .pwbox{background:rgba(15,23,42,.05)}
 :root[data-theme="light"] .pwbox code{color:#92600a}
+.plist{max-height:200px;overflow-y:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:rgba(var(--wh),.04);padding:4px;-webkit-overflow-scrolling:touch}
+.pl-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;border-radius:8px;border:0;background:transparent;color:var(--text);cursor:pointer;font:inherit}
+.pl-row:hover,.pl-row:focus-visible{background:rgba(var(--wh),.1)}
+.pl-row.on{background:rgba(242,193,78,.18);outline:1px solid var(--gold)}
+.pl-row small{color:var(--muted);font-family:monospace;font-size:.75rem}
+.pl-empty{margin:8px;color:var(--muted);font-size:.9rem}

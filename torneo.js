@@ -415,9 +415,10 @@ function renderForm() {
   $("f-ids").disabled = lockIds;
   if (duo) {
     const pn2 = T.pn2[s], pw2 = T.pw2[s];
-    $("f-partner").disabled = $("btn-partner").disabled = closed() || !!mine.ready || !prof;
-    if (document.activeElement !== $("f-partner") && !$("f-partner").value && pn2) $("f-partner").value = pn2;
-    $("f-pinfo").innerHTML = pn2 && pw2 ? `✅ Compañero: <b>${esc(pn2)}</b> · <code>${esc(pw2.slice(0, 8))}…${esc(pw2.slice(-6))}</code>` : "Escribe el usuario de tu compañero y pulsa «Buscar». Juegan con la misma cuenta y los mismos 10 Axies, y cada uno suma en su propio perfil.";
+    const lockP = closed() || partnerLocked() || !prof;
+    $("f-partner").disabled = $("btn-partner").disabled = lockP; $("btn-unpartner").disabled = lockP; $("btn-unpartner").classList.toggle("hidden", !(pn2 && pw2));
+    $("f-pinfo").innerHTML = pn2 && pw2 ? `✅ Compañero: <b>${esc(pn2)}</b> · <code>${esc(pw2.slice(0, 8))}…${esc(pw2.slice(-6))}</code>${lockP ? "" : " · ¿te equivocaste? Elige a otro en la lista o pulsa «Quitar»."}` : "Busca a tu compañero en la lista o escribe su usuario. Juegan con la misma cuenta y los mismos 10 Axies, y cada uno suma en su propio perfil.";
+    paintPlist();
   }
   $("btn-ready").disabled = !prof;
   $("btn-ready").classList.toggle("hidden", !!mine.ready || closed());
@@ -445,19 +446,45 @@ $("f-loan").addEventListener("change", () => {
   if (on) { const w = $("f-wallet"); if (nrm(w.value) === nrm(pw)) { w.value = ""; seen["f-wallet"] = ""; } w.focus(); }
   else if (pw) { $("f-wallet").value = pw; seen["f-wallet"] = pw; delete pendingSave.wallet; db.ref(`${base()}/wallets/${s}`).set(pw).catch(showErr); }
 });
-// Duos: el compañero se elige por su usuario (así su Ronin personal sale de su propio perfil, no de lo que se escriba)
+// Duos: el compañero se elige de la lista de jugadores registrados (su Ronin personal sale de su propio perfil)
+let plistCache = null, plistLoading = false;
+function paintPlist() {
+  const box = $("f-plist"), s = me.slot, mine = T.players[s] || {};
+  if (!box) return;
+  const can = s && isDuo() && !closed() && !partnerLocked(mine) && myPW();
+  box.classList.toggle("hidden", !can); if (!can) return;
+  if (!plistCache) { if (!plistLoading) { plistLoading = true; box.textContent = "Cargando jugadores…"; Perfil.list().then((l) => { plistCache = l; plistLoading = false; paintPlist(); }).catch((e) => { plistLoading = false; box.textContent = "No se pudo cargar la lista: " + e.message; }); } return; }
+  const q = $("f-partner").value.trim().toLowerCase().replace(/^@/, ""), cur = T.pn2[s] || "";
+  const usedBy = {}; Object.keys(T.pn2).forEach((k) => { if (+k !== s && T.pn2[k]) usedBy[String(T.pn2[k]).toLowerCase()] = k; });
+  const rows = plistCache.filter((r) => nrm(r.pw) !== nrm(myPW()) && (!q || r.u.toLowerCase().includes(q)));
+  const html = rows.length ? rows.map((r) => `<button type="button" class="pl-row${r.u === cur ? " on" : ""}" data-pl="${esc(r.u)}" role="option"><b>${esc(r.u)}</b><small>${r.u === cur ? "✔ elegido" : usedBy[r.u.toLowerCase()] ? "ya está en el puesto #" + usedBy[r.u.toLowerCase()] : esc(r.pw.slice(0, 6) + "…" + r.pw.slice(-4))}</small></button>`).join("") : `<p class="pl-empty">${q ? "Nadie coincide con «" + esc(q) + "». Si tu compañero aún no tiene perfil, pídele que lo cree." : "Todavía no hay otros jugadores registrados."}</p>`;
+  if (box._h !== html) { const top = box.scrollTop; box.innerHTML = html; box._h = html; box.scrollTop = top; }
+}
+const partnerLocked = () => !!T.bracket && drawDone(); // se puede cambiar de compañero hasta que empiecen las series
+async function pickPartner(r) {
+  const s = me.slot, out = $("f-pinfo"); if (!s || closed() || partnerLocked()) return;
+  if (nrm(r.pw) === nrm(myPW())) { out.textContent = "Ese eres tú: tu compañero debe ser otra persona."; return; }
+  const team = `${Perfil.name()} & ${r.u}`.slice(0, 40);
+  $("f-name").value = team; seen["f-name"] = team; $("f-partner").value = "";
+  db.ref(base()).update({ [`pw2/${s}`]: r.pw, [`pn2/${s}`]: r.u, [`players/${s}/name`]: team, [`players/${s}/joined`]: true }).catch(showErr);
+}
 $("btn-partner").addEventListener("click", async () => {
-  const s = me.slot, mine = T.players[s] || {}, out = $("f-pinfo"); if (!s || closed() || mine.ready) return;
+  const s = me.slot, out = $("f-pinfo"); if (!s || closed() || partnerLocked()) return;
   if (!myPW()) return window.Perfil && Perfil.open({ why: GATE_WHY });
-  const q = $("f-partner").value.trim(); if (!q) { out.textContent = "Escribe el usuario de tu compañero."; return; }
+  const q = $("f-partner").value.trim(); if (!q) { out.textContent = "Escribe para buscar o toca un jugador de la lista."; return; }
   out.textContent = "Buscando…";
   let r = null; try { r = await Perfil.lookup(q); } catch (e) { out.textContent = "No se pudo buscar: " + e.message; return; }
   if (!r) { out.textContent = "No hay ningún perfil con ese usuario. Pídele a tu compañero que cree el suyo primero."; return; }
-  if (nrm(r.pw) === nrm(myPW())) { out.textContent = "Ese eres tú: tu compañero debe ser otra persona."; return; }
-  const team = `${Perfil.name()} & ${r.u}`.slice(0, 40);
-  $("f-name").value = team; seen["f-name"] = team;
-  db.ref(base()).update({ [`pw2/${s}`]: r.pw, [`pn2/${s}`]: r.u, [`players/${s}/name`]: team, [`players/${s}/joined`]: true }).catch(showErr);
+  pickPartner(r);
 });
+$("btn-unpartner").addEventListener("click", () => {
+  const s = me.slot; if (!s || closed() || partnerLocked()) return;
+  const nm = (Perfil.name() || "").slice(0, 40);
+  $("f-name").value = nm; seen["f-name"] = nm;
+  db.ref(base()).update({ [`pw2/${s}`]: null, [`pn2/${s}`]: null, [`players/${s}/name`]: nm }).catch(showErr);
+});
+$("f-plist").addEventListener("click", (e) => { const b = e.target.closest("[data-pl]"); if (!b || !plistCache) return; const r = plistCache.find((x) => x.u === b.dataset.pl); if (r) pickPartner(r); });
+$("f-partner").addEventListener("input", paintPlist);
 $("f-partner").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btn-partner").click(); });
 // Se guarda solo el campo que cambió, para no borrar lo que otra persona haya cargado en los demás
 Object.keys(FIELD).forEach((id) => $(id).addEventListener("input", () => {
