@@ -79,15 +79,16 @@
   // Con wait=false vuelve en cuanto se ve la imagen (el Axie animado entra después); con wait=true espera al Axie animado.
   async function render(v, wait) {
     if (!v) { remove(); return "none"; }
-    const my = ++token;
+    // Si es exactamente lo mismo que ya se muestra (o se está cargando), no se toca: así un aviso repetido no cancela la carga del Axie animado
     if (cur && el && cur.id === v.id && (cur.genes || "") === (v.genes || "") && !!cur.flip === !!v.flip) return el.classList.contains("real") ? "real" : "png";
+    const my = ++token;
     let src = null; try { src = await load(v.id); } catch (e) { if (!v.genes) { if (my === token) remove(); return "none"; } }
     if (my !== token) return "none";
     destroyViewer(); if (el) { el.remove(); el = null; }
     cur = v;
     el = document.createElement("div");
     el.className = "mascot" + (v.flip ? " flip" : ""); el.setAttribute("aria-hidden", "true");
-    el.innerHTML = '<div class="m-stage"><div class="m-shadow"></div>' + (src ? '<div class="m-hop"><div class="m-body"><img alt="" decoding="async"></div></div>' : "") + '<div class="m-real"></div><span class="m-fx">✨</span></div>';
+    el.innerHTML = '<div class="m-stage"><div class="m-shadow"></div>' + (src ? '<div class="m-hop"><div class="m-body"><img alt="" decoding="async"></div></div>' : "") + '<div class="m-real"></div><div class="m-hit"></div><span class="m-fx">✨</span></div>';
     if (src) el.querySelector("img").src = src;
     // Tocarla la emociona; arrastrarla la mueve de lado a lado por la parte de abajo (corre mientras la llevas)
     el.title = "Arrástrame de lado a lado (doble toque: volver a la esquina)";
@@ -116,7 +117,7 @@
   }
   let drag = null;
   function dragStart(e) {
-    if (e.button > 0 || !e.target.closest(".m-hop,.m-real")) return;
+    if (e.button > 0 || !e.target.closest(".m-hop,.m-hit")) return;
     const r = el.getBoundingClientRect();
     drag = { id: e.pointerId, dx: e.clientX - r.left, x0: e.clientX, w: r.width, l0: r.left, moved: false, last: e.clientX, dir: 0, anchor: e.clientX, face: 0, raf: 0, left: r.left };
     try { e.target.setPointerCapture(e.pointerId); } catch (er) { /* sin captura */ }
@@ -150,6 +151,12 @@
     if (!drag.raf) drag.raf = requestAnimationFrame(dragFrame);
     e.preventDefault();
   }
+  // El giro del salto de victoria va hacia atrás (de fábrica, hacia la derecha): se elige el lado donde hay espacio para que no se salga de la pantalla
+  function cheerSide() {
+    const r = el.getBoundingClientRect(), need = r.width * 1.15, right = innerWidth - r.right, left = r.left;
+    const natural = cur && cur.flip ? -1 : 1, nat = natural > 0 ? right : left, other = natural > 0 ? left : right;
+    return nat >= need || nat >= other ? natural : -natural;
+  }
   function dragEnd(e) {
     if (!drag || e.pointerId !== drag.id) return;
     removeEventListener("pointermove", dragMove); removeEventListener("pointerup", dragEnd); removeEventListener("pointercancel", dragEnd);
@@ -159,7 +166,7 @@
       el.classList.remove("drag", "face-r"); el.style.transform = ""; if (viewer) viewer.drag(false);
       xf = Math.min(1, Math.max(0, xf)); if (xf > 0.985) xf = 1; wrX(xf); applyX();
     }
-    else if (e.type === "pointerup") { if (viewer) viewer.cheer(); el.classList.remove("cheer"); void el.offsetWidth; el.classList.add("cheer"); }
+    else if (e.type === "pointerup") { if (viewer) viewer.cheer(cheerSide()); el.classList.remove("cheer"); void el.offsetWidth; el.classList.add("cheer"); }
   }
   addEventListener("resize", applyX);
 

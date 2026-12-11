@@ -31,10 +31,12 @@
 @keyframes mFx{0%{opacity:0;transform:translateY(10px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translateY(-34px) scale(1.2)}}
 
 /* Modo real: el Axie animado de verdad (axie-viewer.js) reemplaza a la imagen */
-.m-real{position:absolute;inset:0;pointer-events:none}
-.m-real canvas{display:block}
-.mascot.real .m-real{pointer-events:auto;cursor:grab;touch-action:none}
-.mascot.drag .m-hop,.mascot.drag .m-real{cursor:grabbing}
+.m-real{position:absolute;left:-80%;bottom:0;width:260%;height:160%;pointer-events:none}
+.m-real canvas{display:block;pointer-events:none}
+/* Zona para tocar y arrastrar: del tamaño visible de la mascota (el lienzo es más grande para que los saltos no se corten) */
+.m-hit{display:none;position:absolute;inset:0;cursor:grab;touch-action:none;pointer-events:auto}
+.mascot.real .m-hit{display:block}
+.mascot.drag .m-hop,.mascot.drag .m-hit{cursor:grabbing}
 .mascot.drag{transition:none;will-change:transform}
 .mascot.real .m-hop{display:none}
 .mascot.real .m-shadow{left:24%;right:24%;bottom:2%;animation:none}
