@@ -35,7 +35,7 @@
 .m-real canvas{display:block}
 .mascot.real .m-real{pointer-events:auto;cursor:grab;touch-action:none}
 .mascot.drag .m-hop,.mascot.drag .m-real{cursor:grabbing}
-.mascot.drag{transition:none}
+.mascot.drag{transition:none;will-change:transform}
 .mascot.real .m-hop{display:none}
 .mascot.real .m-shadow{left:24%;right:24%;bottom:2%;animation:none}
 

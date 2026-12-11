@@ -118,32 +118,47 @@
   function dragStart(e) {
     if (e.button > 0 || !e.target.closest(".m-hop,.m-real")) return;
     const r = el.getBoundingClientRect();
-    drag = { id: e.pointerId, dx: e.clientX - r.left, x0: e.clientX, w: r.width, moved: false, last: e.clientX, dir: 0 };
+    drag = { id: e.pointerId, dx: e.clientX - r.left, x0: e.clientX, w: r.width, l0: r.left, moved: false, last: e.clientX, dir: 0, anchor: e.clientX, face: 0, raf: 0, left: r.left };
     try { e.target.setPointerCapture(e.pointerId); } catch (er) { /* sin captura */ }
-    addEventListener("pointermove", dragMove); addEventListener("pointerup", dragEnd); addEventListener("pointercancel", dragEnd);
+    addEventListener("pointermove", dragMove, { passive: false }); addEventListener("pointerup", dragEnd); addEventListener("pointercancel", dragEnd);
+  }
+  // Se mueve con transform (la tarjeta gráfica lo hace sola, sin recalcular la página) y se dibuja una vez por cuadro
+  function dragFrame() {
+    if (!drag) return; drag.raf = 0;
+    el.style.transform = "translate3d(" + (drag.left - drag.l0).toFixed(1) + "px,0,0)";
   }
   function dragMove(e) {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.moved) {
       if (Math.abs(e.clientX - drag.x0) < 6) return;      // hasta que se mueve de verdad, cuenta como toque
-      drag.moved = true; el.classList.add("drag"); if (viewer) viewer.drag(true, 0);
+      drag.moved = true; el.classList.add("drag");
+      el.style.right = "auto"; el.style.left = Math.round(drag.l0) + "px";
+      if (viewer) viewer.drag(true, 0);
     }
     const m = MARGIN(), span = Math.max(1, innerWidth - drag.w - 2 * m);
-    const left = Math.min(innerWidth - drag.w - m, Math.max(m, e.clientX - drag.dx));
-    if (Math.abs(e.clientX - drag.last) > 1) drag.dir = e.clientX > drag.last ? 1 : -1;
-    drag.last = e.clientX;
-    xf = (left - m) / span;
-    el.style.right = "auto"; el.style.left = Math.round(left) + "px";
-    el.classList.toggle("face-r", drag.dir > 0);        // imagen: mira hacia donde va
-    if (viewer && drag.dir) viewer.drag(true, drag.dir);
+    drag.left = Math.min(innerWidth - drag.w - m, Math.max(m, e.clientX - drag.dx));
+    xf = (drag.left - m) / span;
+    // Dirección con tolerancia: el dedo tiembla unos píxeles y no debe voltear al Axie a cada rato (solo si retrocede más de 14 px)
+    if (drag.dir === 0) { drag.dir = e.clientX > drag.x0 ? 1 : -1; drag.anchor = e.clientX; }
+    else if (drag.dir > 0) { if (e.clientX > drag.anchor) drag.anchor = e.clientX; else if (e.clientX < drag.anchor - 14) { drag.dir = -1; drag.anchor = e.clientX; } }
+    else { if (e.clientX < drag.anchor) drag.anchor = e.clientX; else if (e.clientX > drag.anchor + 14) { drag.dir = 1; drag.anchor = e.clientX; } }
+    if (drag.dir && drag.dir !== drag.face) {
+      drag.face = drag.dir;
+      el.classList.toggle("face-r", drag.dir > 0);        // imagen: mira hacia donde va
+      if (viewer) viewer.drag(true, drag.dir);
+    }
+    if (!drag.raf) drag.raf = requestAnimationFrame(dragFrame);
     e.preventDefault();
   }
   function dragEnd(e) {
     if (!drag || e.pointerId !== drag.id) return;
     removeEventListener("pointermove", dragMove); removeEventListener("pointerup", dragEnd); removeEventListener("pointercancel", dragEnd);
-    const was = drag; drag = null;
+    const was = drag; drag = null; if (was.raf) cancelAnimationFrame(was.raf);
     if (!el) return;
-    if (was.moved) { el.classList.remove("drag", "face-r"); if (viewer) viewer.drag(false); xf = Math.min(1, Math.max(0, xf)); if (xf > 0.985) xf = 1; wrX(xf); applyX(); }
+    if (was.moved) {
+      el.classList.remove("drag", "face-r"); el.style.transform = ""; if (viewer) viewer.drag(false);
+      xf = Math.min(1, Math.max(0, xf)); if (xf > 0.985) xf = 1; wrX(xf); applyX();
+    }
     else if (e.type === "pointerup") { if (viewer) viewer.cheer(); el.classList.remove("cheer"); void el.offsetWidth; el.classList.add("cheer"); }
   }
   addEventListener("resize", applyX);
