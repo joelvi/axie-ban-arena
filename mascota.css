@@ -1,6 +1,6 @@
 /* Mascota: un Axie (por ID) fijo en la esquina inferior derecha que te acompaña al bajar por la página.
    Modo real: Axie animado de verdad (axie-viewer.js). Respaldo: la imagen oficial con respiración, vaivén y saltitos. */
-.mascot{position:fixed;right:calc(clamp(6px,2vw,22px) + env(safe-area-inset-right));bottom:calc(clamp(6px,2vw,16px) + env(safe-area-inset-bottom));z-index:28;width:clamp(100px,12vw,150px);height:clamp(100px,12vw,150px);pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:bottom .25s ease}
+.mascot{position:fixed;right:calc(clamp(6px,2vw,22px) + env(safe-area-inset-right));bottom:calc(clamp(6px,2vw,16px) + env(safe-area-inset-bottom));z-index:28;width:min(calc(clamp(100px,12vw,150px) * var(--ms,1)),60vw,60vh);height:min(calc(clamp(100px,12vw,150px) * var(--ms,1)),60vw,60vh);pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:bottom .25s ease}
 .m-stage{position:absolute;inset:0}
 .m-shadow{position:absolute;left:18%;right:18%;bottom:3%;height:9%;border-radius:50%;background:rgba(var(--sh),calc(.5*var(--k)));filter:blur(3px);animation:mShadow 3.4s ease-in-out infinite}
 .m-hop{position:absolute;inset:4% 0 5% 0;transform-origin:50% 100%;animation:mHop 6s linear infinite;cursor:pointer;pointer-events:auto}
@@ -39,7 +39,7 @@
 
 /* En el celular es solo decoración: no estorba al tocar botones */
 @media (max-width:700px){
-  .mascot{width:92px;height:92px}
+  .mascot{width:min(calc(92px * var(--ms,1)),60vw,60vh);height:min(calc(92px * var(--ms,1)),60vw,60vh)}
   .m-hop,.mascot.real .m-real{pointer-events:none;cursor:default}
 }
 @media print{.mascot{display:none}}

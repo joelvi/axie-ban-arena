@@ -20,6 +20,12 @@
   const rd = (k) => { try { return clean(JSON.parse(localStorage.getItem(k) || "null")); } catch (e) { return null; } };
   const wr = (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ } };
   let site = rd(K_SITE), mine = rd(K_MINE), uid = null;
+  // Tamaño que el administrador fija para todos (50–250 %, 100 = normal)
+  const K_SIZE = "axieMascotSize";
+  const cleanSize = (n) => { n = Number(n); return isFinite(n) && n >= 50 && n <= 250 ? Math.round(n) : 100; };
+  let size = (() => { try { return cleanSize(localStorage.getItem(K_SIZE) || 100); } catch (e) { return 100; } })();
+  const applySize = (n) => document.documentElement.style.setProperty("--ms", String(cleanSize(n) / 100));
+  applySize(size);
   const effective = () => mine || site;
   let el = null, cur = null, token = 0, viewer = null, lastErr = "";
 
@@ -59,7 +65,7 @@
       const V = await loadViewer();
       if (my !== token || !el) return "png";
       const box = document.createElement("div"); box.style.cssText = "position:absolute;inset:0"; el.querySelector(".m-real").appendChild(box);
-      const ctl = await V.mount(box, v.genes, { base: BASE, size: 320, flip: !!v.flip, reduced: REDUCED });
+      const ctl = await V.mount(box, v.genes, { base: BASE, size: 512, flip: !!v.flip, reduced: REDUCED });
       if (my !== token || !el) { ctl.destroy(); return "png"; }
       viewer = ctl; el.classList.add("real");
       return "real";
@@ -141,15 +147,25 @@
       body: '<div class="mbox-form"><label for="mc-id">ID de tu Axie</label><input id="mc-id" class="text-input" inputmode="numeric" maxlength="9" placeholder="Ej: 1234567" value="' + (start.id || "") + '">' +
         '<label class="chk"><input type="checkbox" id="mc-flip"' + (start.flip ? " checked" : "") + '> Que mire al otro lado</label>' +
         '<label for="mc-genes">Genes del Axie (opcional)</label><input id="mc-genes" class="text-input" placeholder="0x… (si la búsqueda automática falla)" value="">' +
-        (owner ? '<label class="chk"><input type="checkbox" id="mc-site"> Guardarla como mascota del sitio (la ven todos los que no pongan la suya)</label>' : "") +
+        (owner ? '<label class="chk"><input type="checkbox" id="mc-site"> Guardarla como mascota del sitio (la ven todos los que no pongan la suya)</label>' +
+          '<label for="mc-size">Tamaño para todos: <b id="mc-sz">' + size + '</b> %</label><input id="mc-size" type="range" min="50" max="250" step="5" value="' + size + '" style="width:100%">' : "") +
         '<div id="mc-st" class="hint" style="min-height:1.4em"></div>' +
         '<span class="hint">Pon el número (ID) de tu Axie y pulsa «Ver»: busco sus genes y lo dibujo animado en la esquina de la página. «Guardar» lo deja como tu mascota.</span><div class="err" id="mc-err"></div></div>',
       buttons: [
         { label: "Cerrar", kind: "dark", value: false },
+        ...(owner ? [{ label: "📏 Guardar tamaño", kind: "dark", keep: true, onClick: saveSize }] : []),
         { label: "Quitar", kind: "dark", keep: true, onClick: (b, done) => { ref().set(null).then(() => done(true)).catch((er) => { document.getElementById("mc-err").textContent = er.message; }); } },
         { label: "👁 Ver", kind: "dark", keep: true, onClick: () => check(false) },
         { label: "Guardar", kind: "gold", keep: true, onClick: (b, done) => check(true, done) }
       ] });
+    const sl = document.getElementById("mc-size");
+    if (sl) sl.addEventListener("input", () => { document.getElementById("mc-sz").textContent = sl.value; applySize(sl.value); });
+    async function saveSize() {
+      const err = document.getElementById("mc-err"), st = document.getElementById("mc-st"); err.textContent = "";
+      const n = cleanSize(sl.value);
+      try { await firebase.database().ref("config/mascotSize").set(n); size = n; try { localStorage.setItem(K_SIZE, String(n)); } catch (e) { /* sin almacenamiento */ } st.textContent = "Tamaño guardado: así lo verán todos."; }
+      catch (er) { err.textContent = /permission/i.test(er.message || "") ? "No se pudo guardar (permisos). Publica las reglas nuevas de Firebase." : er.message; }
+    }
     const toSite = () => { const c = document.getElementById("mc-site"); return !!(c && c.checked); };
     const ref = () => firebase.database().ref(toSite() ? "config/mascot" : "mascots/" + uid);
     async function check(save, done) {
@@ -180,12 +196,12 @@
         done(true);
       } catch (er) { err.textContent = /permission/i.test(er.message || "") ? "No se pudo guardar (permisos). Avisa al administrador: pueden faltar por publicar las reglas nuevas de Firebase." : er.message; }
     }
-    pr.then(show); // al cerrar vuelve a lo guardado
+    pr.then(() => { applySize(size); show(); }); // al cerrar vuelve a lo guardado
   }
   document.addEventListener("click", (e) => { if (e.target.closest("[data-mascotpick]")) picker(); });
 
   // ---------- Firebase: la del sitio, la mía y el botón 🐾 ----------
-  let watching = false, offMine = null, siteOn = false;
+  let watching = false, offMine = null, siteOn = false, sizeOn = false;
   function watch() {
     if (watching || typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) return false;
     watching = true;
@@ -194,6 +210,10 @@
       if (u && !siteOn) {
         siteOn = true;
         db.ref("config/mascot").on("value", (s) => { site = clean(s.val()); wr(K_SITE, site); show(); }, () => {});
+      }
+      if (u && !sizeOn) {
+        sizeOn = true;
+        db.ref("config/mascotSize").on("value", (s) => { size = cleanSize(s.val() == null ? 100 : s.val()); try { localStorage.setItem(K_SIZE, String(size)); } catch (e) { /* sin almacenamiento */ } applySize(size); }, () => {});
       }
       if (offMine) { offMine(); offMine = null; }
       document.querySelectorAll("[data-mascotpick]").forEach((x) => x.remove());
