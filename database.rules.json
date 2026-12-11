@@ -122,7 +122,7 @@
       },
       "siteTheme": {
         ".write": "auth != null && auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2'",
-        ".validate": "newData.isString() && (newData.val() === 'autumn' || newData.val() === 'light' || newData.val() === 'dark')"
+        ".validate": "newData.isString() && (newData.val() === 'autumn' || newData.val() === 'winter' || newData.val() === 'light' || newData.val() === 'dark')"
       }
     },
     "profiles": {

@@ -1,0 +1,70 @@
+/* Tema «Invierno navideño»: cielo lavanda y rosa, nubes suaves, pinos con nieve y lucecitas.
+   Paisaje dibujado aparte (invierno-fondo.svg / invierno-copa.svg). Se apoya en el modo claro y solo se activa con
+   data-skin="winter", que el administrador supremo elige para todos con el botón 🎨. */
+
+:root[data-skin="winter"]{background:#dfe6f7}
+:root[data-skin="winter"][data-theme="light"]{
+  --sh:36,48,79;--k:.16;--wh:36,48,79;--on-gold:#fff;--topbar:rgba(246,248,255,.88);--glow:#dfe6f7;--glow2:#e9e3f5;
+  --bg:#e3e9f8;--surface:rgba(255,255,255,.95);--surface-2:rgba(236,241,253,.96);--text:#24304f;--muted:#44527a;--gold:#17695b;--ink:#fff;
+  --panel:rgba(255,255,255,.95);--line:rgba(23,105,91,.4);--line-soft:rgba(36,48,79,.17);--red:#c62828;--ok:#1f7a4d;--info:#3b6fb6;color-scheme:light}
+
+:root[data-skin="winter"] body,
+:root[data-skin="winter"] .arena-wrapper,
+:root[data-skin="winter"] .t-body{background:none}
+:root[data-skin="winter"] #lobby{background:url(invierno-copa.svg) 0 0/100% 100% no-repeat,url(invierno-fondo.svg) 0 0/100% 100% no-repeat}
+:root[data-skin="winter"] #summary-modal,:root[data-skin="winter"] #match-modal{background:#e3e9f8}
+:root[data-skin="winter"] .overlay-modal{background:rgba(232,236,252,.8)}
+:root[data-skin="winter"] #h-modal{background:rgba(36,48,79,.4)}
+
+:root[data-skin="winter"] .t-top{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+:root[data-skin="winter"] .t-tabs{background:linear-gradient(rgba(227,233,248,.92) 70%,transparent)}
+:root[data-skin="winter"] .home .menu-card{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:22px}
+:root[data-skin="winter"] .home .menu-ico{background:rgba(23,105,91,.12)}
+:root[data-skin="winter"] .mbox-card{background:#fbfcff;color:#24304f;border-radius:24px}
+:root[data-skin="winter"] .mbox-card h3,:root[data-skin="winter"] .mbox-body,:root[data-skin="winter"] .mbox-form .chk{color:#24304f}
+:root[data-skin="winter"] .mbox-form label{color:#17695b}
+:root[data-skin="winter"] .mbox-body code{background:#e8eefb;color:#24304f}
+:root[data-skin="winter"] .text-input{background:#ffffff;color:var(--text)}
+:root[data-skin="winter"] .action-pill.dark{background:#e1e8f8;color:var(--text)}
+:root[data-skin="winter"] .action-pill{transition:transform .18s,filter .18s,box-shadow .18s}
+:root[data-skin="winter"] .action-pill:hover{transform:translateY(-1px)}
+:root[data-skin="winter"] .t-body .hud-btn{background:rgba(255,255,255,.75)}
+:root[data-skin="winter"] .hcard{background:#ffffff}
+:root[data-skin="winter"] .hhead{background:#e3f1ee}
+:root[data-skin="winter"] .hscore{background:#e8eefb;color:#24304f}
+:root[data-skin="winter"] .gate{background:rgba(23,105,91,.1)}
+:root[data-skin="winter"] .pwbox code{color:#17695b}
+:root[data-skin="winter"] .track{background:linear-gradient(90deg,#4a5fa0,#6fa8d8)}
+:root[data-skin="winter"] .chat-fab{background:linear-gradient(180deg,#ffffff,#dfe6f7)}
+:root[data-skin="winter"] .hero{background:radial-gradient(120% 90% at 50% 0%,#9a86d0 0%,#5a559c 52%,#262d63 100%);border-color:rgba(255,236,190,.6)}
+
+/* ---------- Paisaje y animaciones suaves ---------- */
+#inv-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#inv-bg .sc{position:absolute;inset:0;background:url(invierno-fondo.svg) 0 0/100% 100% no-repeat}
+#inv-bg .cn{position:absolute;inset:-12px;background:url(invierno-copa.svg) 0 0/100% 100% no-repeat;transform-origin:50% 0;animation:invSway 11s ease-in-out infinite alternate}
+#inv-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(246,248,255,.35) 0,rgba(246,248,255,.12) 30%,rgba(246,248,255,0) 55%)}
+@keyframes invSway{from{transform:translateX(-4px)}to{transform:translateX(4px)}}
+
+/* Nieve cayendo y destellos (encima de todo, sin tocar nada) */
+#inv-fx{position:fixed;inset:0;z-index:250;pointer-events:none;overflow:hidden}
+#inv-fx i{position:absolute;top:0;left:var(--x);width:var(--s);height:var(--s);opacity:var(--o,.85);will-change:transform;animation:invFall var(--t) linear var(--d) infinite;filter:drop-shadow(0 0 2px rgba(110,130,200,.55))}
+#inv-fx i svg{display:block;width:100%;height:100%;animation:invSpin var(--sp) linear var(--d) infinite}
+@keyframes invFall{
+  0%{transform:translate3d(0,-8vh,0)}
+  25%{transform:translate3d(var(--dx),24vh,0)}
+  50%{transform:translate3d(calc(var(--dx)*-.6),52vh,0)}
+  75%{transform:translate3d(calc(var(--dx)*.5),80vh,0)}
+  100%{transform:translate3d(0,110vh,0)}}
+@keyframes invSpin{to{transform:rotate(360deg)}}
+#inv-fx b{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);opacity:0;animation:invTwinkle var(--t) ease-in-out var(--d) infinite}
+@keyframes invTwinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:.95;transform:scale(1) rotate(45deg)}}
+
+/* Pantallas angostas: solo el centro (las ramas con lucecitas), sin pinos que tapen el texto */
+@media (max-width:700px){
+  #inv-bg .cn{background-size:320% 100%;background-position:50% 0}
+  :root[data-skin="winter"] #lobby{background-size:320% 100%,100% 100%;background-position:50% 0,0 0}
+}
+@media (prefers-reduced-motion:reduce){
+  #inv-bg .cn{animation:none}
+  #inv-fx{display:none}
+}

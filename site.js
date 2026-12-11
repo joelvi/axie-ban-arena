@@ -108,11 +108,12 @@
 
 // ---------- Tema claro / oscuro / otoño ----------
 // Cada persona elige claro u oscuro. El administrador supremo (🎨) puede fijar un tema para todos:
-// «autumn» (Bosque de otoño, se apoya en el modo claro), «light» o «dark». Se guarda en config/siteTheme.
+// «autumn» (Bosque de otoño), «winter» (Invierno navideño), «light» o «dark». Se guarda en config/siteTheme.
 (function () {
   const root = document.documentElement;
   const OWNER = "qzZ5O79UU5eiNfvikWCs6HW0JFm2";
-  const SITE = ["autumn", "light", "dark"];
+  const SITE = ["autumn", "winter", "light", "dark"];
+  const SKINS = ["autumn", "winter"]; // temas con paisaje: se apoyan en el modo claro
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
   const clean = (v) => (SITE.indexOf(v) >= 0 ? v : null);
@@ -121,9 +122,9 @@
   const own = () => get("axieTheme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
   const apply = () => {
     const f = trial !== null ? (trial === "free" ? null : trial) : forced;
-    const t = f ? (f === "autumn" ? "light" : f) : own();
+    const t = f ? (SKINS.indexOf(f) >= 0 ? "light" : f) : own();
     root.dataset.theme = t;
-    if (f === "autumn") root.dataset.skin = "autumn"; else delete root.dataset.skin;
+    if (SKINS.indexOf(f) >= 0) root.dataset.skin = f; else delete root.dataset.skin;
     if (f) root.dataset.forced = "1"; else delete root.dataset.forced;
     document.querySelectorAll("[data-theme-toggle]").forEach((b) => {
       b.textContent = t === "light" ? "🌙" : "☀️";
@@ -164,7 +165,7 @@
     const val = () => { const r = document.querySelector('input[name="sth"]:checked'); return r ? r.value : "free"; };
     const pr = window.modalBox({ icon: "🎨", title: "Tema del sitio", html: true,
       body: '<div class="mbox-form"><label>Lo que verán todos los visitantes</label>' +
-        opt("autumn", "🍂 Bosque de otoño (cálido, con hojas que caen)") + opt("light", "☀️ Claro para todos") + opt("dark", "🌙 Oscuro para todos") +
+        opt("autumn", "🍂 Bosque de otoño (cálido, con hojas que caen)") + opt("winter", "❄️ Invierno navideño (nieve, pinos y lucecitas)") + opt("light", "☀️ Claro para todos") + opt("dark", "🌙 Oscuro para todos") +
         opt("free", "🎛 Libre: cada persona elige claro u oscuro") +
         '<span class="hint">«Probar» lo ves solo tú, sin guardar. «Guardar para todos» lo cambia para todo el mundo.</span><div class="err" id="sth-err"></div></div>',
       buttons: [
