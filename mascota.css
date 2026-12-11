@@ -1,0 +1,77 @@
+/* Mascota del menú principal: un Axie (por ID) que respira, se mece y juega con una pelota. Todo con animaciones propias. */
+.home{position:relative}
+.mascot{position:relative;width:clamp(130px,30vw,170px);height:clamp(130px,30vw,170px);margin:0 auto;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;--b1:#ef5b5b;--b2:#ffd166}
+/* En pantallas anchas se para sobre la primera tarjeta (mascota.js calcula top y tamaño para no tapar nada) */
+.mascot.abs{position:absolute;margin:0;right:clamp(6px,2vw,30px)}
+.m-hop{cursor:pointer;pointer-events:auto}
+.mascot.hidden{display:none}
+.m-stage{position:absolute;inset:0}
+.m-shadow{position:absolute;left:16%;right:34%;bottom:4%;height:9%;border-radius:50%;background:rgba(var(--sh),calc(.5*var(--k)));filter:blur(3px);animation:mShadow 3.4s ease-in-out infinite}
+.m-hop{position:absolute;left:0;right:22%;bottom:5%;top:4%;transform-origin:50% 100%;animation:mHop 4.4s linear infinite}
+.m-body{position:absolute;inset:0;transform-origin:50% 100%;animation:mBreathe 3.4s ease-in-out infinite,mSway 7s ease-in-out infinite}
+.m-body img{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;pointer-events:none;-webkit-user-drag:none}
+.mascot.flip .m-body img{transform:scaleX(-1)}
+.mascot.flip .m-hop{left:22%;right:0}
+.mascot.flip .m-shadow{left:34%;right:16%}
+.m-ball{position:absolute;right:2%;bottom:5%;width:19%;aspect-ratio:1;transform-origin:50% 100%;animation:mBall 4.4s linear infinite}
+.mascot.flip .m-ball{right:auto;left:2%}
+.m-ball svg{display:block;width:100%;height:100%}
+.m-bshadow{position:absolute;right:1%;bottom:3.5%;width:21%;height:5%;border-radius:50%;background:rgba(var(--sh),calc(.45*var(--k)));filter:blur(2px);transform-origin:50% 50%;animation:mBShadow 4.4s linear infinite}
+.mascot.flip .m-bshadow{right:auto;left:1%}
+.m-fx{position:absolute;left:30%;top:6%;font-size:1.5rem;pointer-events:none;opacity:0}
+.mascot.cheer .m-hop{animation:mCheer .9s cubic-bezier(.3,.7,.4,1) 1}
+.mascot.cheer .m-fx{animation:mFx .9s ease-out 1}
+
+/* Respiración: sube un poco y se ensancha al inhalar */
+@keyframes mBreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(.988,1.032)}}
+@keyframes mSway{0%,100%{rotate:-1.2deg}50%{rotate:1.2deg}}
+@keyframes mShadow{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.95);opacity:.92}}
+/* Cada 4,4 s: 4 rebotes de la pelota; en el último, el Axie salta a golpearla */
+@keyframes mHop{
+  0%,70%{transform:translateY(0) scale(1,1)}
+  74%{transform:translateY(0) scale(1.05,.93)}
+  80%{transform:translateY(-14%) scale(.97,1.05) rotate(-3deg)}
+  86%{transform:translateY(-3%) scale(1,1) rotate(0)}
+  90%{transform:translateY(0) scale(1.05,.94)}
+  94%,100%{transform:translateY(0) scale(1,1)}}
+@keyframes mBall{
+  0%{transform:translateY(0) scale(1.14,.82);animation-timing-function:cubic-bezier(.25,.8,.4,1)}
+  5%{transform:translateY(0) scale(1,1)}
+  11%{transform:translateY(-120%) rotate(60deg);animation-timing-function:cubic-bezier(.6,0,.8,.45)}
+  22%{transform:translateY(0) scale(1.14,.82) rotate(120deg);animation-timing-function:cubic-bezier(.25,.8,.4,1)}
+  33%{transform:translateY(-120%) rotate(200deg);animation-timing-function:cubic-bezier(.6,0,.8,.45)}
+  44%{transform:translateY(0) scale(1.14,.82) rotate(260deg);animation-timing-function:cubic-bezier(.25,.8,.4,1)}
+  55%{transform:translateY(-120%) rotate(330deg);animation-timing-function:cubic-bezier(.6,0,.8,.45)}
+  66%{transform:translateY(0) scale(1.14,.82) rotate(380deg);animation-timing-function:cubic-bezier(.25,.8,.4,1)}
+  82%{transform:translateY(-260%) translateX(-120%) rotate(520deg);animation-timing-function:cubic-bezier(.6,0,.8,.45)}
+  94%{transform:translateY(0) translateX(0) scale(1.14,.82) rotate(640deg)}
+  100%{transform:translateY(0) scale(1.14,.82) rotate(720deg)}}
+@keyframes mBShadow{
+  0%,22%,44%,66%,94%,100%{transform:scale(1);opacity:.9}
+  11%,33%,55%{transform:scale(.6);opacity:.5}
+  82%{transform:scale(.35);opacity:.3}}
+@keyframes mCheer{
+  0%{transform:translateY(0) scale(1.06,.92)}
+  30%{transform:translateY(-22%) scale(.96,1.07) rotate(-6deg)}
+  60%{transform:translateY(0) scale(1.06,.92) rotate(0)}
+  78%{transform:translateY(-12%) scale(.98,1.04) rotate(5deg)}
+  100%{transform:translateY(0) scale(1,1) rotate(0)}}
+@keyframes mFx{0%{opacity:0;transform:translateY(10px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translateY(-34px) scale(1.2)}}
+
+/* La pelota cambia con el tema */
+:root[data-skin="autumn"] .mascot{--b1:#d9622b;--b2:#f0c25a}
+:root[data-skin="winter"] .mascot{--b1:#ffffff;--b2:#cfe0ff}
+:root[data-skin="winter"] .m-ball svg{filter:drop-shadow(0 0 2px rgba(110,130,200,.6))}
+
+/* Modo real: el Axie animado de verdad (axie-viewer.js) reemplaza a la imagen */
+.m-real{position:absolute;inset:0;pointer-events:none}
+.m-real canvas{display:block}
+.mascot.real .m-real{pointer-events:auto;cursor:pointer}
+.mascot.real .m-hop,.mascot.real .m-ball,.mascot.real .m-bshadow{display:none}
+.mascot.real .m-shadow,.mascot.real.flip .m-shadow{left:24%;right:24%;bottom:3%;animation:none}
+.mascot.real .m-fx{left:50%;margin-left:-.7rem}
+
+@media (prefers-reduced-motion:reduce){
+  .m-hop,.m-body,.m-ball,.m-bshadow,.m-shadow{animation:none}
+  .mascot.cheer .m-hop,.mascot.cheer .m-fx{animation:none}
+}
