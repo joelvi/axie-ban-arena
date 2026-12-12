@@ -632,7 +632,7 @@ function renderPlayers() {
   act.sort((x, y) => (lastNums[x.id] || 0) - (lastNums[y.id] || 0)).forEach((m) => {
     const g = T.rg[m.id], k = Math.ceil(Math.log2(n)), ba = bansOf(m, m.a), bb = bansOf(m, m.b);
     const f = duelFocus[m.id] || 0, big = (s) => (f ? (f === s ? " focused" : " shrunk") : "");
-    const fbtn = (s) => `<div class="focus-row"><button type="button" class="hud-btn" data-focus="${esc(m.id)}|${s}">${f === s ? "↩ Ver a los dos" : f ? "🔍 Ver a este jugador" : "🔍 Ver Axies en grande"}</button></div>`;
+    const fbtn = (s) => `<div class="focus-row"><button type="button" class="hud-btn" data-focus="${esc(m.id)}|${s}">${f === s ? "↩ Ver los dos" : "🔍 Ampliar vista"}</button><span class="who-badge">${s === me.slot ? "Tú" : claimed(s) ? "🔐" : ""}</span></div>`;
     const extra = (ids, s) => fbtn(s) + `<div class="pbans"><b>🔒 Axies baneados: ${ids.length}</b>${ids.length ? `<div class="acards">${thumbs(ids).replace(/class="acard"/g, 'class="acard banned"')}</div>` : ""}</div>`;
     h += `<section class="duel"><div class="duel-head"><span>⚔️ ${esc(roundName(m, k))}${lastNums[m.id] ? " · #" + lastNums[m.id] : ""} · mejor de ${m.bo}</span><span class="duel-state">${phaseTxt(g)}</span></div>`
       + `<div class="duel-score"><span>${pn(m.a)}</span><strong>${m.wa || 0} - ${m.wb || 0}</strong><span>${pn(m.b)}</span></div>`

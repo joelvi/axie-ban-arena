@@ -338,3 +338,9 @@ details.hist.hid summary{color:var(--muted)}
 .pcard.shrunk>:not(header):not(.focus-row){display:none}
 .pcard.shrunk h3{font-size:1rem}
 .pcard.focused{order:1}
+
+/* Enfrentamientos: el nombre siempre arriba, el estado debajo y el candado junto al botón (no depende del largo del nombre) */
+.duel .pcard header h3{flex:1 1 calc(100% - 56px)}
+.duel .pcard header small{display:none}
+.focus-row{justify-content:space-between;align-items:center;gap:10px}
+.who-badge{color:var(--muted);font-size:.9rem;white-space:nowrap}
