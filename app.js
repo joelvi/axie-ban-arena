@@ -546,7 +546,7 @@ function showCurtain(actor) {
 }
 $("btn-curtain-ready").addEventListener("click", () => $("privacy-curtain").classList.add("hidden"));
 
-const goHome = () => { sessionStorage.removeItem("axieRoom"); location.replace(TM.t ? "torneo.html?t=" + TM.t : location.pathname); }; // replace: la sala no queda en el historial del navegador
+const goHome = () => { sessionStorage.removeItem("axieRoom"); location.replace(TM.t ? "torneo.html?t=" + TM.t + "&back=1" : location.pathname); }; // replace: la sala no queda en el historial del navegador
 if (TM.t && $("btn-home")) { $("btn-home").setAttribute("data-i18n", "hBackT"); $("btn-home").textContent = t("hBackT"); $("btn-home").title = t("hBackT"); }
 ["btn-home", "btn-leave-room", "btn-leave-local"].forEach((id) => $(id).addEventListener("click", goHome));
 
@@ -621,7 +621,7 @@ $("match-body").addEventListener("click", (e) => {
   if (v && tm && !tm.winner && !tm.dispute) Series.vote(db, TM.t, TM.mid, tm.a === TM.ps ? "a" : "b", v.dataset.vote).catch(dbErr);
   const c = e.target.closest("[data-copyw]");
   if (c) (navigator.clipboard ? navigator.clipboard.writeText(c.dataset.copyw) : Promise.reject()).then(() => { c.textContent = t("copied"); setTimeout(() => (c.textContent = t("copy")), 1500); }).catch(() => window.prompt("Copia la dirección:", c.dataset.copyw));
-  if (e.target.id === "btn-back-t") location.replace("torneo.html?t=" + TM.t);
+  if (e.target.id === "btn-back-t") location.replace("torneo.html?t=" + TM.t + "&back=1");
 });
 function startTournamentMode() {
   updateLock();

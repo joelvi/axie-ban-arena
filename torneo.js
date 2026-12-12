@@ -330,6 +330,7 @@ async function openTourney(id) {
   try { // al volver de una sala: misma pestaña y misma posición en la que estabas
     const bk = JSON.parse(sessionStorage.axieBack || "null"); sessionStorage.removeItem("axieBack");
     if (bk && bk.t === id && ["players", "draw", "bracket"].includes(bk.tab)) { tab = bk.tab; [400, 1200, 2200].forEach((ms) => setTimeout(() => window.scrollTo(0, bk.y || 0), ms)); }
+    else if (new URLSearchParams(location.search).get("back")) { const st = localStorage["axieTab_" + id]; if (["players", "draw", "bracket"].includes(st)) tab = st; } // volviste de una sala en otra pestaña/ventana
   } catch (e) { /* sin almacenamiento */ }
   $("v-home").classList.add("hidden"); $("v-t").classList.remove("hidden"); $("t-home").classList.remove("hidden");
   if (window.Fiesta) Fiesta.watch(db, id, () => me.slot);
@@ -362,6 +363,7 @@ function render() {
   renderRoles();
   $("tab-admin").classList.toggle("hidden", !staff());
   if (tab === "admin" && !staff()) tab = "players";
+  try { localStorage["axieTab_" + tid] = tab; } catch (e) { /* sin almacenamiento */ }
   syncRooms(); renderAnnounce(); renderForm(); renderPlayers(); renderDraw(); renderBracket(); renderAdmin();
   ["players", "draw", "bracket", "admin"].forEach((t) => $("p-" + t).classList.toggle("hidden", t !== tab));
   document.body.classList.toggle("tab-bk", tab === "bracket"); if (tab === "bracket") requestAnimationFrame(drawBkLine);
