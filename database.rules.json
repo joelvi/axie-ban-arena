@@ -49,7 +49,8 @@
           }
         },
         "game": {
-          ".write": "auth != null && (root.child('rooms/' + $room + '/seats/1/uid').val() === auth.uid || root.child('rooms/' + $room + '/seats/2/uid').val() === auth.uid)"
+          ".write": "auth != null && (root.child('rooms/' + $room + '/seats/1/uid').val() === auth.uid || root.child('rooms/' + $room + '/seats/2/uid').val() === auth.uid)",
+          ".validate": "!newData.child('coinNonce').exists() || newData.child('coinNonce').val() === 0 || newData.child('coinNonce').val() === now || (newData.child('coinNonce').val() === data.child('coinNonce').val() && newData.child('coinCall').val() === data.child('coinCall').val() && newData.child('coinCaller').val() === data.child('coinCaller').val())"
         },
         "blind": {
           ".write": "auth != null && (root.child('rooms/' + $room + '/seats/1/uid').val() === auth.uid || root.child('rooms/' + $room + '/seats/2/uid').val() === auth.uid)"
@@ -474,6 +475,18 @@
             },
             "t": {
               ".validate": "newData.val() === now"
+            },
+            "rp": {
+              ".validate": "newData.hasChildren(['n','x']) && newData.child('n').isString() && newData.child('n').val().length <= 30 && newData.child('x').isString() && newData.child('x').val().length <= 80",
+              "i": {
+                ".validate": "newData.isString() && newData.val().length <= 40"
+              },
+              "n": {
+                ".validate": "newData.isString()"
+              },
+              "x": {
+                ".validate": "newData.isString()"
+              }
             }
           }
         },
@@ -483,7 +496,19 @@
             ".write": "auth != null && auth.uid === $u"
           }
         },
-        ".write": "auth != null && !newData.exists() && auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2'"
+        ".write": "auth != null && !newData.exists() && auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2'",
+        "chatrx": {
+          ".read": "auth != null",
+          "$mid": {
+            "$k": {
+              ".validate": "$k === 'like' || $k === 'love' || $k === 'laugh' || $k === 'wow' || $k === 'fire' || $k === 'clap'",
+              "$u": {
+                ".write": "auth != null && auth.uid === $u",
+                ".validate": "newData.val() === true"
+              }
+            }
+          }
+        }
       }
     }
   }

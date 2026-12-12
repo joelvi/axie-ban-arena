@@ -1187,52 +1187,74 @@ const isSmall = () => window.matchMedia("(max-width: 1279px)").matches;
 const canMod = () => !!(me.admin || me.helper || isOwner);
 const chatRole = () => (isOwner ? "owner" : me.admin ? "admin" : me.helper ? "helper" : me.slot ? "player" : "spec");
 const chatName = () => String((me.slot && (T.players[me.slot] || {}).name) || (me.admin && T.meta && T.meta.adminName) || (window.Perfil && Perfil.name()) || localStorage.axieVisitorName || "Visitante").slice(0, 30);
+const RX = { like: "👍", love: "❤️", laugh: "😂", wow: "😮", fire: "🔥", clap: "👏" };
+let chatRx = {}, replyTo = null, pickFor = "";
+const tt = (k, v) => (window.t ? window.t(k, v) : k);
 function renderChat() {
   const box = $("chat-list"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 90, mod = canMod();
   const tag = (m) => (m.r === "owner" ? "👑" : m.r === "admin" ? "ADMIN" : m.r === "helper" ? "AYUDANTE" : m.r === "player" ? "#" + (m.s || "") : "");
   const items = Object.entries(chatMsgs).sort((a, b) => (a[1].t || Infinity) - (b[1].t || Infinity) || (a[0] < b[0] ? -1 : 1));
   box.innerHTML = items.length ? items.map(([id, m]) => {
     const time = m.t ? new Date(m.t).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) : "";
-    return `<div class="cmsg${m.uid === uid ? " me" : ""}"><div class="chead"><span class="cname r-${esc(m.r)}">${esc(m.n)}</span>${tag(m) ? `<span class="ctag">${esc(tag(m))}</span>` : ""}<time>${time}</time>${mod ? `<button type="button" class="cdel" data-cdel="${esc(id)}" title="Borrar mensaje">✕</button>` : ""}</div><div class="ctext">${esc(m.x)}</div></div>`;
+    const rp = m.rp ? `<button type="button" class="cquote" data-cgo="${esc(m.rp.i || "")}"><b>${esc(m.rp.n || "")}</b><span>${esc(m.rp.x || "")}</span></button>` : "";
+    const rx = chatRx[id] || {}, chips = Object.keys(RX).filter((k) => rx[k] && Object.keys(rx[k]).length).map((k) => { const n = Object.keys(rx[k]).length; return `<button type="button" class="crx${rx[k][uid] ? " mine" : ""}" data-crx="${id}|${k}">${RX[k]} <b>${n}</b></button>`; }).join("");
+    const picker = pickFor === id ? `<div class="cpick">${Object.keys(RX).map((k) => `<button type="button" data-crx="${id}|${k}" aria-label="${k}">${RX[k]}</button>`).join("")}</div>` : "";
+    return `<div class="cmsg${m.uid === uid ? " me" : ""}" id="cm-${esc(id)}"><div class="chead"><span class="cname r-${esc(m.r)}">${esc(m.n)}</span>${tag(m) ? `<span class="ctag">${esc(tag(m))}</span>` : ""}<time>${time}</time>${mod ? `<button type="button" class="cdel" data-cdel="${esc(id)}" title="Borrar mensaje">✕</button>` : ""}</div>${rp}<div class="ctext">${esc(m.x)}</div><div class="cacts">${chips}<button type="button" class="cact" data-cpick="${esc(id)}" title="${esc(tt("cReact"))}">😊</button><button type="button" class="cact" data-creply="${esc(id)}">${esc(tt("cReply"))}</button></div>${picker}</div>`;
   }).join("") : '<p class="muted">Aún no hay mensajes. ¡Rompe el hielo! 👋</p>';
   if (near) box.scrollTop = box.scrollHeight;
 }
-let ctab = "chat";
-function setCTab(t) {
-  ctab = t; $("chat").dataset.ctab = t;
-  document.querySelectorAll(".ctab").forEach((b) => b.classList.toggle("on", b.dataset.ctab === t));
-  if (t === "chat") { $("chat-tab-badge").classList.add("hidden"); chatTabUnread = 0; const box = $("chat-list"); box.scrollTop = box.scrollHeight; }
+function setReply(id) {
+  const m = id && chatMsgs[id]; replyTo = m ? { i: id, n: String(m.n).slice(0, 30), x: String(m.x).slice(0, 80) } : null;
+  $("chat-reply").classList.toggle("hidden", !replyTo);
+  if (replyTo) { $("chat-reply-t").textContent = tt("cReplying", { n: replyTo.n }) + ": " + replyTo.x; $("chat-in").focus(); }
 }
-let chatTabUnread = 0;
-document.querySelectorAll(".ctab").forEach((b) => b.addEventListener("click", () => setCTab(b.dataset.ctab)));
+function toggleRx(mid, key) {
+  if (!db || !RX[key]) return;
+  const r = db.ref(`${base()}/chatrx/${mid}/${key}/${uid}`), has = !!(chatRx[mid] && chatRx[mid][key] && chatRx[mid][key][uid]);
+  (has ? r.remove() : r.set(true)).catch((e) => ($("chat-note").textContent = "No se pudo reaccionar: " + e.message));
+  pickFor = "";
+}
+document.addEventListener("click", (e) => {
+  const rx = e.target.closest("[data-crx]"); if (rx) { const [m, k] = rx.dataset.crx.split("|"); toggleRx(m, k); return; }
+  const pk = e.target.closest("[data-cpick]"); if (pk) { pickFor = pickFor === pk.dataset.cpick ? "" : pk.dataset.cpick; renderChat(); return; }
+  const rp = e.target.closest("[data-creply]"); if (rp) { setReply(rp.dataset.creply); return; }
+  const go = e.target.closest("[data-cgo]"); if (go && go.dataset.cgo) { const el = $("cm-" + go.dataset.cgo); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); } return; }
+  if (pickFor && !e.target.closest(".cpick")) { pickFor = ""; renderChat(); }
+});
+$("chat-reply-x").addEventListener("click", () => setReply(null));
 function setBadge() { const b = $("chat-badge"); b.textContent = chatUnread; b.classList.toggle("hidden", !chatUnread); $("chat-fab").classList.toggle("has-unread", !!chatUnread); }
+function closeDrawers(except) { if (except !== "chat") { chatOpen = false; $("chat").classList.remove("open"); } if (except !== "hist") $("histbox").classList.remove("open"); }
 function setChatOpen(open) {
-  chatOpen = open; $("chat").classList.toggle("open", open); $("chat-scrim").classList.toggle("show", open);
-  if (open) { chatUnread = 0; setBadge(); setCTab("chat"); const box = $("chat-list"); box.scrollTop = box.scrollHeight; if (!isSmall()) return; $("chat-in").focus(); }
+  closeDrawers(open ? "chat" : ""); chatOpen = open; $("chat").classList.toggle("open", open); $("chat-scrim").classList.toggle("show", open);
+  if (open) { chatUnread = 0; setBadge(); const box = $("chat-list"); box.scrollTop = box.scrollHeight; if (!isSmall()) return; $("chat-in").focus(); }
+}
+function setHistOpen(open) {
+  closeDrawers(open ? "hist" : ""); $("histbox").classList.toggle("open", open); $("chat-scrim").classList.toggle("show", open);
+  if (open) renderHistory();
 }
 function onChat(id, isNew) {
   renderChat();
   if (isNew && Date.now() - chatStart > 1500 && chatMsgs[id].uid !== uid && isSmall() && !chatOpen) { chatUnread++; setBadge(); }
-  if (isNew && Date.now() - chatStart > 1500 && chatMsgs[id].uid !== uid && ctab !== "chat" && (chatOpen || !isSmall())) { chatTabUnread++; const d = $("chat-tab-badge"); d.textContent = chatTabUnread; d.classList.remove("hidden"); } // mensaje nuevo mientras ves el historial
 }
 function sendChat() {
   const inp = $("chat-in"), text = inp.value.trim().slice(0, 280);
   if (!text || !db || !T.meta || T.meta.status === "cancelado") return;
   if (Date.now() - lastSent < 1500) { $("chat-note").textContent = "Vas muy rápido: espera un momento."; return; }
-  lastSent = Date.now(); inp.value = ""; $("chat-note").textContent = "";
-  db.ref(`${base()}/chat`).push({ uid, n: chatName(), r: chatRole(), s: String(me.slot || 0), x: text, t: firebase.database.ServerValue.TIMESTAMP }).catch((e) => ($("chat-note").textContent = "No se pudo enviar: " + e.message));
+  lastSent = Date.now(); inp.value = ""; $("chat-note").textContent = ""; setReply(null);
+  db.ref(`${base()}/chat`).push({ uid, n: chatName(), r: chatRole(), s: String(me.slot || 0), x: text, t: firebase.database.ServerValue.TIMESTAMP, ...(replyTo ? { rp: replyTo } : {}) }).catch((e) => ($("chat-note").textContent = "No se pudo enviar: " + e.message));
 }
 function updateChatUI() {
   if (!chatOn || !T.meta) return;
   const off = T.meta.status === "cancelado";
-  $("chat-in").disabled = off; $("chat-in").placeholder = off ? "El torneo está cancelado" : "Escribe un mensaje…";
+  $("chat-in").disabled = off; $("chat-in").placeholder = off ? "El torneo está cancelado" : tt("cPh");
   $("chat-online").textContent = `🟢 ${Object.keys(T.presence).length} conectados`;
   if (canMod() !== lastMod) { lastMod = canMod(); renderChat(); }
 }
 function startChat() {
   if (chatOn) return;
   chatOn = true; chatStart = Date.now();
-  $("chat").classList.remove("hidden"); $("chat-fab").classList.remove("hidden"); document.body.classList.add("has-chat");
+  $("chat").classList.remove("hidden"); $("histbox").classList.remove("hidden"); $("chat-fab").classList.remove("hidden"); $("hist-fab").classList.remove("hidden"); document.body.classList.add("has-chat", "has-hist");
+  db.ref(`${base()}/chatrx`).on("value", (s) => { chatRx = s.val() || {}; renderChat(); }, () => {});
   const q = db.ref(`${base()}/chat`).limitToLast(100);
   q.on("child_added", (s) => { chatMsgs[s.key] = s.val(); onChat(s.key, true); }, showErr);
   q.on("child_changed", (s) => { chatMsgs[s.key] = s.val(); onChat(s.key, false); });
@@ -1242,9 +1264,11 @@ function startChat() {
 $("chat-form").addEventListener("submit", (e) => { e.preventDefault(); sendChat(); });
 $("chat-fab").addEventListener("click", () => setChatOpen(!chatOpen));
 $("chat-close").addEventListener("click", () => setChatOpen(false));
-$("chat-scrim").addEventListener("click", () => setChatOpen(false));
+$("chat-scrim").addEventListener("click", () => { setChatOpen(false); setHistOpen(false); });
+$("hist-fab").addEventListener("click", () => setHistOpen(!$("histbox").classList.contains("open")));
+$("hist-close").addEventListener("click", () => setHistOpen(false));
 setInterval(() => chatOn && renderHistory(), 60000); // refresca el «hace X min»
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && chatOpen) setChatOpen(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (chatOpen) setChatOpen(false); setHistOpen(false); } });
 
 // Al volver a la página, los jugadores y espectadores regresan solos a su torneo mientras siga activo.
 // La administración (y el administrador supremo) llega al menú, desde donde puede crear torneos o entrar al que quiera.

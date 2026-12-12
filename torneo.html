@@ -4,21 +4,21 @@
   <script>try{var f=localStorage.axieSite,d=document.documentElement,sk=f==="autumn"||f==="winter",t=sk?"light":(f==="light"||f==="dark"?f:(localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")));d.dataset.theme=t;if(sk)d.dataset.skin=f;if(sk||f==="light"||f==="dark")d.dataset.forced="1"}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="favicon.ico?v=100" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=100" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=100" />
+    <link rel="icon" href="favicon.ico?v=101" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=101" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=101" />
   <title>Torneos – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=100" />
-  <link rel="stylesheet" href="torneo.css?v=100" />
-  <link rel="stylesheet" href="otono.css?v=100" />
-  <link rel="stylesheet" href="invierno.css?v=100" />
-  <link rel="stylesheet" href="mascota.css?v=100" />
+  <link rel="stylesheet" href="styles.css?v=101" />
+  <link rel="stylesheet" href="torneo.css?v=101" />
+  <link rel="stylesheet" href="otono.css?v=101" />
+  <link rel="stylesheet" href="invierno.css?v=101" />
+  <link rel="stylesheet" href="mascota.css?v=101" />
 </head>
 <body class="t-body">
   <header class="t-top">
     <a href="index.html" class="hud-btn" data-i18n="pArena">🏠 Menú principal</a>
-    <h1><img class="top-logo" src="favicon.png?v=100" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
+    <h1><img class="top-logo" src="favicon.png?v=101" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
     <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button><button type="button" id="t-home" class="hud-btn hidden" data-i18n="pAll">← Todos los torneos</button></span>
   </header>
   <p id="t-error" class="t-error hidden"></p>
@@ -121,41 +121,37 @@
   </main>
 
   <!-- Chat del torneo: fijo a la izquierda en pantallas anchas; en móvil se abre con el botón 💬 -->
-  <aside id="chat" class="chat hidden" data-ctab="chat" aria-label="Chat e historial del torneo">
-    <div class="chat-tabs" role="tablist">
-      <button type="button" class="ctab on" data-ctab="chat" role="tab"><span data-i18n="cTabChat">💬 Chat</span><span id="chat-tab-badge" class="tabdot hidden"></span></button>
-      <button type="button" class="ctab" data-ctab="hist" role="tab"><span data-i18n="cTabHist">📜 Historial</span> <small id="hist-count"></small></button>
-      <button type="button" id="chat-close" class="hud-btn" aria-label="Cerrar">✕</button>
-    </div>
-    <section class="cpanel chat-pane">
-      <div class="chat-sub"><small id="chat-online"></small></div>
-      <div id="chat-list" class="chat-list" aria-live="polite"></div>
-      <div id="chat-note" class="chat-note"></div>
-      <form id="chat-form" class="chat-form" autocomplete="off"><input id="chat-in" class="text-input" maxlength="280" placeholder="Escribe un mensaje…" aria-label="Mensaje"><button type="submit" class="mini-btn">Enviar</button></form>
-    </section>
-    <section class="cpanel hist-pane">
-      <div id="hist-list" class="hist-list"></div>
-    </section>
+  <aside id="histbox" class="chat histbox hidden" aria-label="Historial de enfrentamientos">
+    <div class="chat-head"><h3 data-i18n="cTabHist">📜 Historial</h3><small id="hist-count"></small><button type="button" id="hist-close" class="hud-btn dclose" aria-label="Cerrar">✕</button></div>
+    <div id="hist-list" class="hist-list"></div>
+  </aside>
+  <aside id="chat" class="chat hidden" aria-label="Chat del torneo">
+    <div class="chat-head"><h3 data-i18n="cTitle">💬 Chat del torneo</h3><small id="chat-online"></small><button type="button" id="chat-close" class="hud-btn dclose" aria-label="Cerrar">✕</button></div>
+    <div id="chat-list" class="chat-list" aria-live="polite"></div>
+    <div id="chat-note" class="chat-note"></div>
+    <div id="chat-reply" class="chat-reply hidden"><span id="chat-reply-t"></span><button type="button" id="chat-reply-x" aria-label="Cancelar respuesta">✕</button></div>
+    <form id="chat-form" class="chat-form" autocomplete="off"><input id="chat-in" class="text-input" maxlength="280" placeholder="Escribe un mensaje…" aria-label="Mensaje"><button type="submit" class="mini-btn" data-i18n="cSend">Enviar</button></form>
   </aside>
   <div id="chat-scrim" class="chat-scrim"></div>
+  <button type="button" id="hist-fab" class="chat-fab hist-fab hidden" aria-label="Historial">📜</button>
   <button type="button" id="chat-fab" class="chat-fab hidden" aria-label="Abrir chat">💬<span id="chat-badge" class="hidden"></span></button>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="i18n.js?v=100"></script>
-  <script src="music.js?v=100"></script>
-  <script src="firebase-config.js?v=100"></script>
-  <script src="site.js?v=100"></script>
-  <script src="otono.js?v=100"></script>
-  <script src="invierno.js?v=100"></script>
-  <script src="mascota.js?v=100"></script>
+  <script src="i18n.js?v=101"></script>
+  <script src="music.js?v=101"></script>
+  <script src="firebase-config.js?v=101"></script>
+  <script src="site.js?v=101"></script>
+  <script src="otono.js?v=101"></script>
+  <script src="invierno.js?v=101"></script>
+  <script src="mascota.js?v=101"></script>
   <script>window.SFX_NOCLICK = true;</script>
-  <script src="sfx.js?v=100"></script>
-  <script src="logros.js?v=100"></script>
-  <script src="perfil.js?v=100"></script>
-  <script src="series.js?v=100"></script>
-  <script src="fiesta.js?v=100"></script>
-  <script src="torneo.js?v=100"></script>
+  <script src="sfx.js?v=101"></script>
+  <script src="logros.js?v=101"></script>
+  <script src="perfil.js?v=101"></script>
+  <script src="series.js?v=101"></script>
+  <script src="fiesta.js?v=101"></script>
+  <script src="torneo.js?v=101"></script>
 </body>
 </html>
