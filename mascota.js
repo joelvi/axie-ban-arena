@@ -177,8 +177,13 @@
     const home = document.querySelector(".home");
     el.style.display = home && !home.getClientRects().length ? "none" : "";
     el.style.zIndex = home ? "205" : ""; // el menú principal es una capa a pantalla completa (#lobby, 200): la mascota va encima, pero debajo de las ventanas (1000)
-    const fab = document.querySelector(".chat-fab");
-    el.style.bottom = fab && fab.getClientRects().length ? Math.max(0, innerHeight - fab.getBoundingClientRect().top + 8) + "px" : "";
+    // Con el chat fijo a la derecha, la mascota se pone a su izquierda para no quedar detrás
+    const ch = document.getElementById("chat");
+    if (!drag && el.style.left === "" && ch && ch.getClientRects().length && matchMedia("(min-width:1280px)").matches) { const l = ch.getBoundingClientRect().left; el.style.right = l < innerWidth ? Math.round(innerWidth - l + 12) + "px" : ""; }
+    // botones flotantes visibles en el lado de la mascota (el del historial queda a la izquierda y no cuenta)
+    let top = Infinity;
+    document.querySelectorAll(".chat-fab").forEach((f) => { if (!f.getClientRects().length) return; const r = f.getBoundingClientRect(); if (r.right > innerWidth / 2 && r.top < top) top = r.top; });
+    el.style.bottom = top < Infinity ? Math.max(0, innerHeight - top + 8) + "px" : "";
   }
   setInterval(place, 1200);
   addEventListener("resize", place);

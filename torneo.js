@@ -360,6 +360,7 @@ function render() {
   if (tab === "admin" && !staff()) tab = "players";
   syncRooms(); renderAnnounce(); renderForm(); renderPlayers(); renderDraw(); renderBracket(); renderAdmin();
   ["players", "draw", "bracket", "admin"].forEach((t) => $("p-" + t).classList.toggle("hidden", t !== tab));
+  document.body.classList.toggle("tab-bk", tab === "bracket"); if (tab === "bracket") requestAnimationFrame(drawBkLine);
   document.querySelectorAll(".t-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   autoForfeit();
   updateChatUI();
@@ -931,18 +932,81 @@ function openRoom(id) {
 function matchCard(m, num) {
   const row = (s, w, side) => {
     const won = m.winner && m.winner === s, lost = m.winner && m.winner !== s;
-    return `<div class="mrow ${won ? "win" : ""} ${lost ? "lose" : ""}"><i class="seed">${s ? rankOf(s) : "·"}</i><span class="nm">${pn(s)}</span>${m.ff && m.ff === s ? '<small class="jtag ff">FF</small>' : ""}${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}<b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
+    const fd = !s && lastFeed[m.id + "|" + side], sel = !s && bkSel && bkSel.k === m.id + "|" + side;
+    const from = fd && lastNums[fd.from] ? `<small class="jtag from" title="${fd.kind === "win" ? "Viene del ganador" : "Viene del perdedor"} de la partida #${lastNums[fd.from]}">${fd.kind === "win" ? tt("bkWin") : tt("bkLose")} #${lastNums[fd.from]}</small>` : "";
+    return `<div class="mrow ${won ? "win" : ""} ${lost ? "lose" : ""}${!s ? " tbd" : ""}${sel ? " tbd-sel" : ""}" data-side="${side}"${!s && fd ? ` data-tbd="${m.id}|${side}" role="button" tabindex="0" title="${esc(tt("bkTap"))}"` : ""}><i class="seed">${s ? rankOf(s) : "·"}</i><span class="nm">${pn(s)}</span>${from}${m.ff && m.ff === s ? '<small class="jtag ff">FF</small>' : ""}${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}<b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
   };
   const play = m.a && m.b && !m.winner && !closed(), fighter = staff() || me.slot === m.a || me.slot === m.b; // todos pueden entrar: quien no se enfrenta entra como espectador
   const started = m.id === "GF" ? m.wa > 1 || m.wb : m.wa || m.wb;
   const cls = (m.id === "GF" ? " gf" : "") + (m.a && m.b && !m.winner ? " live" : "") + (me.slot && (me.slot === m.a || me.slot === m.b) ? " mine" : "");
-  return `<div class="mcard${cls}">${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">${fighter && (me.slot === m.a || me.slot === m.b) ? window.t("rBans") : window.t("rSpecBtn")}</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}${m.dispute && !m.winner ? '<span class="dsp">⚠️ Disputa</span>' : ""}${staff() && m.a && m.b && !m.winner ? `<button type="button" data-reset="${m.id}" title="Reiniciar baneos y marcador">🔄 Reiniciar</button>` : ""}${canRevert(m) ? `<button type="button" data-revert="${m.id}" title="Revertir resultado (primeras 24 h)">↩️ Revertir</button>` : ""}</div></div>`;
+  const isSrc = bkSel && lastFeed[bkSel.k] && lastFeed[bkSel.k].from === m.id;
+  return `<div class="mcard${cls}${isSrc ? " src" : ""}" data-mid="${m.id}"><i class="mno-b">${num}</i>${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">${fighter && (me.slot === m.a || me.slot === m.b) ? window.t("rBans") : window.t("rSpecBtn")}</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}${m.dispute && !m.winner ? '<span class="dsp">⚠️ Disputa</span>' : ""}${staff() && m.a && m.b && !m.winner ? `<button type="button" data-reset="${m.id}" title="Reiniciar baneos y marcador">🔄 Reiniciar</button>` : ""}${canRevert(m) ? `<button type="button" data-revert="${m.id}" title="Revertir resultado (primeras 24 h)">↩️ Revertir</button>` : ""}</div></div>`;
+}
+const tt = (k, v) => (window.t ? window.t(k, v) : k);
+let bkSel = null, lastFeed = {};
+// Jugadores que pueden llegar a una casilla vacía: los de la partida que la alimenta (y, si siguen vacíos, los de sus alimentadoras)
+function possibleFor(mid, side, seen = new Set()) {
+  const m = T.bracket && T.bracket[mid]; if (!m) return [];
+  if (m[side]) return [m[side]];
+  const f = lastFeed[mid + "|" + side]; if (!f || seen.has(f.from)) return [];
+  const fm = T.bracket[f.from]; if (!fm) return [];
+  const sn = new Set(seen); sn.add(f.from);
+  return [...new Set([...possibleFor(fm.id, "a", sn), ...possibleFor(fm.id, "b", sn)])];
+}
+function bkInfoHTML() {
+  if (!bkSel) return "";
+  const [mid, side] = bkSel.k.split("|"), m = T.bracket[mid], f = lastFeed[bkSel.k];
+  if (!m || !f || m[side]) { bkSel = null; return ""; } // ya se definió: se cierra sola
+  const fm = T.bracket[f.from], os = side === "a" ? "b" : "a", opp = m[os], pos = possibleFor(mid, side), op2 = opp ? [] : possibleFor(mid, os);
+  const chips = pos.length ? pos.map((s) => `<span class="chip pos${s === me.slot ? " me" : ""}">${psd(s)}${s === me.slot ? " · " + tt("bkYou") : ""}</span>`).join("") : `<span class="muted">${tt("bkNone")}</span>`;
+  return `<div class="bk-pin"><div class="bk-info" id="bk-info"><div class="bk-t"><b>🔮 ${tt(f.kind === "win" ? "bkInfoWin" : "bkInfoLose", { n: lastNums[f.from] })}</b><button type="button" data-bkx aria-label="Cerrar">✕</button></div>`
+    + `<div class="bk-m"><span>#${lastNums[f.from]}</span> ${fm && fm.a ? pn(fm.a) : tt("bkTbd")} <em>vs</em> ${fm && fm.b ? pn(fm.b) : tt("bkTbd")}</div>`
+    + `<div class="bk-p"><small>${tt("bkPossible")}</small>${chips}</div>`
+    + `<div class="bk-o"><small>${tt("bkThenVs")}</small> ${opp ? `<b>${pn(opp)}</b>` : (op2.length ? op2.map((s) => `<span class="chip pos">${psd(s)}</span>`).join("") : `<span class="muted">${tt("bkTbd")}</span>`)}</div></div></div>`;
+}
+function drawBkLine() {
+  const svg = $("bk-lines"); if (!svg) return; svg.innerHTML = "";
+  const f = bkSel && lastFeed[bkSel.k]; if (!f) return;
+  const [mid, side] = bkSel.k.split("|");
+  const tg = document.querySelector(`#bracket .mcard[data-mid="${mid}"] .mrow[data-side="${side}"]`), sr = document.querySelector(`#bracket .mcard[data-mid="${f.from}"]`);
+  if (!tg || !sr || !tg.getClientRects().length) return;
+  const box = $("bracket").getBoundingClientRect(), A = sr.getBoundingClientRect(), Bc = tg.getBoundingClientRect();
+  const clampX = (el, x) => { const r = el.closest(".bscroll").getBoundingClientRect(); return Math.min(Math.max(x, r.left), r.right); };
+  const fwd = A.right <= Bc.left + 4;
+  const x1 = clampX(sr, fwd ? A.right : A.left) - box.left, y1 = A.top + A.height / 2 - box.top, x2 = clampX(tg, fwd ? Bc.left : Bc.right) - box.left, y2 = Bc.top + Bc.height / 2 - box.top;
+  const dx = Math.max(50, Math.abs(x2 - x1) / 2) * (fwd ? 1 : -1), d = `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+  svg.innerHTML = `<path class="bkl-glow" d="${d}"/><path class="bkl" d="${d}"/><circle class="bkd" cx="${x1}" cy="${y1}" r="5"/><circle class="bkd" cx="${x2}" cy="${y2}" r="5"/>`;
+}
+function fitBk(el) { // acerca la casilla dentro de su barra de desplazamiento horizontal
+  const sc = el && el.closest(".bscroll"); if (!sc) return;
+  const a = el.getBoundingClientRect(), b = sc.getBoundingClientRect();
+  if (a.left < b.left + 14) sc.scrollLeft -= b.left + 14 - a.left; else if (a.right > b.right - 14) sc.scrollLeft += a.right - (b.right - 14);
+}
+function focusBk() {
+  if (!bkSel) return drawBkLine();
+  const f = lastFeed[bkSel.k], [mid, side] = bkSel.k.split("|"); if (!f) return;
+  const tg = document.querySelector(`#bracket .mcard[data-mid="${mid}"] .mrow[data-side="${side}"]`);
+  fitBk(document.querySelector(`#bracket .mcard[data-mid="${f.from}"]`)); fitBk(tg);
+  const sr = document.querySelector(`#bracket .mcard[data-mid="${f.from}"]`);
+  const place = () => { // que ni el origen ni la casilla elegida queden tapados por el aviso
+    const bar = $("bk-info"); if (!bar || !tg || !sr) return;
+    const bb = bar.getBoundingClientRect().bottom, a = sr.getBoundingClientRect(), t = tg.getBoundingClientRect();
+    const top = Math.min(a.top, t.top), bottom = Math.max(a.bottom, t.bottom);
+    if (bottom - top < innerHeight - bb - 40) { // caben los dos: se ven juntos
+      if (top < bb + 14) window.scrollBy(0, top - bb - 18); else if (bottom > innerHeight - 20) window.scrollBy(0, bottom - innerHeight + 30);
+    } else if (t.top < bb + 14) window.scrollBy(0, t.top - bb - 18); // están lejos: se queda a la vista la casilla que tocaste y la línea sube hacia el origen
+    else if (t.bottom > innerHeight - 20) window.scrollBy(0, t.bottom - innerHeight + 30);
+  };
+  place(); requestAnimationFrame(place);
+  requestAnimationFrame(drawBkLine);
 }
 function renderBracket() {
+  const tabsEl = document.querySelector(".t-tabs"); if (tabsEl) document.body.style.setProperty("--bk-top", tabsEl.offsetHeight + 4 + "px");
   const B = T.bracket, n = T.meta.size;
   if (!B) { $("bracket").innerHTML = '<div class="t-card"><p>Aún no hay brackets: se crean al hacer el sorteo.</p></div>'; return; }
   if (!drawDone()) { $("bracket").innerHTML = '<div class="t-card"><p>🎲 Sorteo en curso… los brackets aparecerán al terminar la carrera.</p></div>'; return; }
   const k = Math.ceil(Math.log2(n)), list = Object.values(B);
+  lastFeed = {}; list.forEach((m) => { if (m.winTo) lastFeed[m.winTo[0] + "|" + m.winTo[1]] = { from: m.id, kind: "win" }; if (m.loseTo) lastFeed[m.loseTo[0] + "|" + m.loseTo[1]] = { from: m.id, kind: "lose" }; });
   const get = (br, r) => list.filter((m) => m.br === br && m.round === r).sort((a, b) => +a.id.split("-")[1] - +b.id.split("-")[1]);
   const seq = ["W1", "L1", "W2", "L2"]; // orden de numeración: W1, L1, W2, L2, L3, W3, L4, L5, W4, L6…
   for (let r = 3; r <= k; r++) seq.push(`L${2 * r - 3}`, `W${r}`, `L${2 * r - 2}`);
@@ -957,18 +1021,28 @@ function renderBracket() {
   const chips = (set, cls) => [...set].filter((s) => cls === "out" || !elim.has(s)).map((s) => `<span class="chip ${cls}">${psd(s)}</span>`).join("") || "—";
   let h = `<div class="t-card"><div class="chips"><b>En Losers:</b> ${chips(lb, "lb")}</div><div class="chips"><b>Eliminados:</b> ${chips(elim, "out")}</div>${T.meta.champion ? `<div class="chips"><span class="chip champ">🏆 Campeón: ${psd(T.meta.champion)}</span></div>` : ""}</div>`;
   if (T.draw && T.draw.manual) h += '<p class="notice">✍️ Este sorteo fue hecho manualmente por el administrador.</p>';
-  h += '<p class="muted">Desliza hacia los lados para ver todas las rondas. El número gris es el sembrado (su posición en el sorteo); J1 y J2 indican quién es Jugador 1 o 2 en los baneos.</p>';
+  h += `<div class="bk-leg"><span><i class="lg live"></i>${tt("bkLgLive")}</span><span><i class="lg done"></i>${tt("bkLgDone")}</span><span><i class="lg mine"></i>${tt("bkLgMine")}</span><span class="tip">👆 ${tt("bkLgTap")}</span></div><p class="muted">${tt("bkHelp")}</p>`;
+  h = bkInfoHTML() + h;
   h += '<h3 class="bsec">Winners Bracket</h3><div class="bscroll"><div class="bround">';
   for (let r = 1; r <= k; r++) h += col(r === k ? "Final de Winners" : r === k - 1 ? "Semifinales" : "Ronda " + r, get("W", r), r < k ? get("W", r + 1).length : 1, r > 1);
   h += col(`Gran Final<small>mejor de ${B.GF.bo}</small>`, [B.GF], 0, true) + "</div></div>";
-  h += '<h3 class="bsec l">Losers Bracket</h3><div class="bscroll"><div class="bround">';
+  h += '<h3 class="bsec l">Losers Bracket</h3><div class="bscroll lb"><div class="bround">';
   for (let r = 1; r <= 2 * (k - 1); r++) {
     const last = r === 2 * (k - 1), sub = last ? "el ganador pasa a la Gran Final" : r === 1 ? "caen de Winners R1" : r % 2 === 0 ? `+ caen de Winners R${r / 2 + 1}` : "solo ganadores de Losers";
     h += col(`${last ? "Final de Losers" : "Losers R" + r}<small>${sub}</small>`, get("L", r), last ? 0 : get("L", r + 1).length, r > 1);
   }
-  $("bracket").innerHTML = h + "</div></div>";
+  const keep = [...document.querySelectorAll("#bracket .bscroll")].map((x) => x.scrollLeft); // no perder el desplazamiento al actualizar
+  $("bracket").innerHTML = h + '</div></div><svg id="bk-lines" class="bk-lines" aria-hidden="true"></svg>';
+  document.querySelectorAll("#bracket .bscroll").forEach((x, i) => (x.scrollLeft = keep[i] || 0));
+  requestAnimationFrame(drawBkLine);
 }
+$("bracket").addEventListener("scroll", () => bkSel && requestAnimationFrame(drawBkLine), true);
+addEventListener("resize", () => bkSel && requestAnimationFrame(drawBkLine));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && bkSel) { bkSel = null; renderBracket(); } });
+$("bracket").addEventListener("keydown", (e) => { const tb = e.target.closest && e.target.closest("[data-tbd]"); if (tb && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); tb.click(); } });
 $("bracket").addEventListener("click", (e) => {
+  const tb = e.target.closest("[data-tbd]"); if (tb) { const k = tb.dataset.tbd; bkSel = bkSel && bkSel.k === k ? null : { k }; renderBracket(); focusBk(); return; }
+  if (e.target.closest("[data-bkx]")) { bkSel = null; renderBracket(); return; }
   const g = e.target.closest("[data-g]"); if (g) { const [id, side, d] = g.dataset.g.split("|"); addGame(id, side, +d); }
   const r = e.target.closest("[data-room]"); if (r) openRoom(r.dataset.room);
   const rs = e.target.closest("[data-reset]"); if (rs) resetMatchRoom(rs.dataset.reset);
@@ -1182,14 +1256,21 @@ function renderHistory() {
 }
 
 // ---------- Chat del torneo ----------
+let chatMin = localStorage.axieChatMin === "1", histMin = localStorage.axieHistMin === "1", chatNew = 0, baseTitle = document.title;
 let chatMsgs = {}, chatOpen = false, chatUnread = 0, lastSent = 0, chatStart = 0, chatOn = false, lastMod = null;
 const isSmall = () => window.matchMedia("(max-width: 1279px)").matches;
+const histDocked = () => window.matchMedia("(min-width: 1600px)").matches;
+const chatVisible = () => (isSmall() ? chatOpen : !chatMin);
+const nearEnd = () => { const b = $("chat-list"); return b.scrollHeight - b.scrollTop - b.clientHeight < 90; };
+function applyDock() { document.body.classList.toggle("chat-min", chatMin); document.body.classList.toggle("hist-min", histMin); }
+function setTitle() { const n = chatUnread + chatNew; document.title = document.hidden && n ? `(${n}) ${baseTitle}` : baseTitle; }
+function showNew() { const p = $("chat-new"), n = chatNew; p.classList.toggle("hidden", !n); if (n) p.textContent = tt(n === 1 ? "cNew1" : "cNewN", { n }); }
+function toBottom(smooth) { const b = $("chat-list"); b.scrollTo({ top: b.scrollHeight, behavior: smooth ? "smooth" : "instant" }); chatNew = 0; showNew(); setTitle(); }
 const canMod = () => !!(me.admin || me.helper || isOwner);
 const chatRole = () => (isOwner ? "owner" : me.admin ? "admin" : me.helper ? "helper" : me.slot ? "player" : "spec");
 const chatName = () => String((me.slot && (T.players[me.slot] || {}).name) || (me.admin && T.meta && T.meta.adminName) || (window.Perfil && Perfil.name()) || localStorage.axieVisitorName || "Visitante").slice(0, 30);
 const RX = { like: "👍", love: "❤️", laugh: "😂", wow: "😮", fire: "🔥", clap: "👏" };
 let chatRx = {}, replyTo = null, pickFor = "";
-const tt = (k, v) => (window.t ? window.t(k, v) : k);
 function renderChat() {
   const box = $("chat-list"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 90, mod = canMod();
   const tag = (m) => (m.r === "owner" ? "👑" : m.r === "admin" ? "ADMIN" : m.r === "helper" ? "AYUDANTE" : m.r === "player" ? "#" + (m.s || "") : "");
@@ -1201,7 +1282,7 @@ function renderChat() {
     const picker = pickFor === id ? `<div class="cpick">${Object.keys(RX).map((k) => `<button type="button" data-crx="${id}|${k}" aria-label="${k}">${RX[k]}</button>`).join("")}</div>` : "";
     return `<div class="cmsg${m.uid === uid ? " me" : ""}" id="cm-${esc(id)}"><div class="chead"><span class="cname r-${esc(m.r)}">${esc(m.n)}</span>${tag(m) ? `<span class="ctag">${esc(tag(m))}</span>` : ""}<time>${time}</time>${mod ? `<button type="button" class="cdel" data-cdel="${esc(id)}" title="Borrar mensaje">✕</button>` : ""}</div>${rp}<div class="ctext">${esc(m.x)}</div><div class="cacts">${chips}<button type="button" class="cact" data-cpick="${esc(id)}" title="${esc(tt("cReact"))}">😊</button><button type="button" class="cact" data-creply="${esc(id)}">${esc(tt("cReply"))}</button></div>${picker}</div>`;
   }).join("") : '<p class="muted">Aún no hay mensajes. ¡Rompe el hielo! 👋</p>';
-  if (near) box.scrollTop = box.scrollHeight;
+  if (near) box.scrollTo({ top: box.scrollHeight, behavior: "instant" }); // sin animación, para no contar como «lejos» al llegar otro mensaje
 }
 function setReply(id) {
   const m = id && chatMsgs[id]; replyTo = m ? { i: id, n: String(m.n).slice(0, 30), x: String(m.x).slice(0, 80) } : null;
@@ -1222,19 +1303,29 @@ document.addEventListener("click", (e) => {
   if (pickFor && !e.target.closest(".cpick")) { pickFor = ""; renderChat(); }
 });
 $("chat-reply-x").addEventListener("click", () => setReply(null));
-function setBadge() { const b = $("chat-badge"); b.textContent = chatUnread; b.classList.toggle("hidden", !chatUnread); $("chat-fab").classList.toggle("has-unread", !!chatUnread); }
+function setBadge() { const b = $("chat-badge"); b.textContent = chatUnread; b.classList.toggle("hidden", !chatUnread); $("chat-fab").classList.toggle("has-unread", !!chatUnread); setTitle(); }
 function closeDrawers(except) { if (except !== "chat") { chatOpen = false; $("chat").classList.remove("open"); } if (except !== "hist") $("histbox").classList.remove("open"); }
 function setChatOpen(open) {
   closeDrawers(open ? "chat" : ""); chatOpen = open; $("chat").classList.toggle("open", open); $("chat-scrim").classList.toggle("show", open);
-  if (open) { chatUnread = 0; setBadge(); const box = $("chat-list"); box.scrollTop = box.scrollHeight; if (!isSmall()) return; $("chat-in").focus(); }
+  if (open) { chatUnread = 0; setBadge(); toBottom(false); if (!isSmall()) return; $("chat-in").focus(); }
 }
+function setChatMin(min) {
+  chatMin = min; try { localStorage.axieChatMin = min ? "1" : "0"; } catch (e) { /* sin almacenamiento */ }
+  applyDock(); if (!min) { chatUnread = 0; setBadge(); requestAnimationFrame(() => toBottom(false)); }
+}
+function setHistMin(min) { histMin = min; try { localStorage.axieHistMin = min ? "1" : "0"; } catch (e) { /* sin almacenamiento */ } applyDock(); if (!min) renderHistory(); }
 function setHistOpen(open) {
   closeDrawers(open ? "hist" : ""); $("histbox").classList.toggle("open", open); $("chat-scrim").classList.toggle("show", open);
   if (open) renderHistory();
 }
 function onChat(id, isNew) {
+  const near = nearEnd();
   renderChat();
-  if (isNew && Date.now() - chatStart > 1500 && chatMsgs[id].uid !== uid && isSmall() && !chatOpen) { chatUnread++; setBadge(); }
+  if (!isNew || Date.now() - chatStart < 1500 || chatMsgs[id].uid === uid) return;
+  if (!chatVisible()) { chatUnread++; setBadge(); return; } // chat cerrado o minimizado: círculo con el número
+  if (!near) { chatNew++; showNew(); } // lo estás leyendo más arriba: aviso para bajar
+  const c = $("chat"); c.classList.remove("ping"); void c.offsetWidth; c.classList.add("ping"); // destello del panel
+  if (document.hidden) setTitle();
 }
 function sendChat() {
   const inp = $("chat-in"), text = inp.value.trim().slice(0, 280);
@@ -1254,6 +1345,7 @@ function startChat() {
   if (chatOn) return;
   chatOn = true; chatStart = Date.now();
   $("chat").classList.remove("hidden"); $("histbox").classList.remove("hidden"); $("chat-fab").classList.remove("hidden"); $("hist-fab").classList.remove("hidden"); document.body.classList.add("has-chat", "has-hist");
+  applyDock();
   db.ref(`${base()}/chatrx`).on("value", (s) => { chatRx = s.val() || {}; renderChat(); }, () => {});
   const q = db.ref(`${base()}/chat`).limitToLast(100);
   q.on("child_added", (s) => { chatMsgs[s.key] = s.val(); onChat(s.key, true); }, showErr);
@@ -1262,10 +1354,15 @@ function startChat() {
   renderChat(); updateChatUI();
 }
 $("chat-form").addEventListener("submit", (e) => { e.preventDefault(); sendChat(); });
-$("chat-fab").addEventListener("click", () => setChatOpen(!chatOpen));
+$("chat-fab").addEventListener("click", () => (isSmall() ? setChatOpen(!chatOpen) : setChatMin(false)));
+$("chat-min").addEventListener("click", () => setChatMin(true));
+$("hist-min").addEventListener("click", () => setHistMin(true));
+$("chat-new").addEventListener("click", () => toBottom(true));
+$("chat-list").addEventListener("scroll", () => { if (chatNew && nearEnd()) { chatNew = 0; showNew(); setTitle(); } }, { passive: true });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && chatVisible()) { chatUnread = 0; setBadge(); } setTitle(); });
 $("chat-close").addEventListener("click", () => setChatOpen(false));
 $("chat-scrim").addEventListener("click", () => { setChatOpen(false); setHistOpen(false); });
-$("hist-fab").addEventListener("click", () => setHistOpen(!$("histbox").classList.contains("open")));
+$("hist-fab").addEventListener("click", () => (histDocked() ? setHistMin(false) : setHistOpen(!$("histbox").classList.contains("open"))));
 $("hist-close").addEventListener("click", () => setHistOpen(false));
 setInterval(() => chatOn && renderHistory(), 60000); // refresca el «hace X min»
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (chatOpen) setChatOpen(false); setHistOpen(false); } });
