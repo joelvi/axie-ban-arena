@@ -32,10 +32,10 @@ const randHex = () => [...crypto.getRandomValues(new Uint8Array(12))].map((x) =>
 // phase: LOBBY | COIN_CALL | COIN_FLIP | COIN_DECIDE | BLIND | SEQ_DRAFT | COMPLETED
 const state = {
   p1Name: "Jugador 1", p2Name: "Jugador 2", p1Axies: [], p2Axies: [],
-  phase: "LOBBY", coinCaller: 1, coinResult: null, coinWinner: null, coinNonce: 0,
+  phase: "LOBBY", coinCaller: 1, coinCall: null, coinResult: null, coinWinner: null, coinNonce: 0,
   seqQueue: [], seqStep: 0, history: [], selSide: null, selIndex: null
 };
-const KEYS = ["p1Name","p2Name","p1Axies","p2Axies","phase","coinCaller","coinResult","coinWinner","coinNonce","seqQueue","seqStep","history"];
+const KEYS = ["p1Name","p2Name","p1Axies","p2Axies","phase","coinCaller","coinCall","coinResult","coinWinner","coinNonce","seqQueue","seqStep","history"];
 let db, room = null, code = null, myRole = 0, seats = {}, blind = {}, reveal = {};
 let hasGame = false, lastNonce = 0, lastHist = 0, rot = 0;
 let mode = "online", prevPhase = "LOBBY", localPicks = {};
@@ -217,12 +217,17 @@ function animateCoin() {
 
 document.querySelectorAll("[data-call]").forEach((btn) => btn.addEventListener("click", () => {
   if (state.phase !== "COIN_CALL" || !can(state.coinCaller)) return;
-  const result = Math.random() < 0.5 ? "CARA" : "CRUZ";
-  Object.assign(state, {
-    phase: "COIN_FLIP", coinResult: result, coinNonce: Date.now(),
-    coinWinner: btn.dataset.call === result ? state.coinCaller : other(state.coinCaller)
-  });
-  pushGame();
+  if (mode === "local") { // una sola pantalla: azar del navegador
+    const result = crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? "CRUZ" : "CARA";
+    Object.assign(state, { phase: "COIN_FLIP", coinResult: result, coinNonce: Date.now(), coinWinner: btn.dataset.call === result ? state.coinCaller : other(state.coinCaller) });
+    pushGame(); return;
+  }
+  // En línea: solo se guarda lo que elegiste y la hora del servidor; el resultado sale de esa hora, sin que nadie pueda escogerlo
+  flipPending = true;
+  room.child("game").update({ phase: "COIN_FLIP", coinCall: btn.dataset.call, coinNonce: firebase.database.ServerValue.TIMESTAMP })
+    .then(() => room.child("game").once("value"))
+    .then((s) => { flipPending = false; if (s.val()) applyGame(s.val()); renderLobby(); refresh(); })
+    .catch((e) => { flipPending = false; dbErr(e); });
 }));
 
 // Oculto: 1 c/u. Secuencial 1-2-1 (4 turnos): 2 baneos c/u. Total 3 c/u → quedan 7.
@@ -313,7 +318,7 @@ async function resetMatch() {
   $("privacy-curtain").classList.add("hidden");
   localPicks = {};
   [...state.p1Axies, ...state.p2Axies].forEach((a) => (a.banned = false));
-  Object.assign(state, { phase: "COIN_CALL", coinResult: null, coinWinner: null, seqQueue: [], seqStep: 0, history: [] });
+  Object.assign(state, { phase: "COIN_CALL", coinCall: null, coinNonce: 0, coinResult: null, coinWinner: null, seqQueue: [], seqStep: 0, history: [] });
   clearSelection();
   pushGame();
 }
@@ -350,7 +355,12 @@ $("btn-copy-p2").addEventListener("click", () => copyIds(2, $("btn-copy-p2")));
 
 // ---------- Sala en vivo ----------
 function applyGame(g) {
-  Object.assign(state, g, { seqQueue: g.seqQueue || [], history: g.history || [], coinResult: g.coinResult || null, coinWinner: g.coinWinner || null });
+  Object.assign(state, g, { seqQueue: g.seqQueue || [], history: g.history || [], coinCall: g.coinCall || null, coinResult: g.coinResult || null, coinWinner: g.coinWinner || null });
+  // La moneda en línea no la decide ningún jugador: sale de la hora del servidor de Firebase (par = CARA, impar = CRUZ). Todos calculan lo mismo.
+  if (g.coinCall && g.coinNonce > 0) {
+    state.coinResult = g.coinNonce % 2 === 0 ? "CARA" : "CRUZ";
+    state.coinWinner = g.coinCall === state.coinResult ? state.coinCaller : other(state.coinCaller);
+  }
   onStateChanged();
 }
 
@@ -368,7 +378,7 @@ function onStateChanged() {
   if (state.phase === "COIN_FLIP" && state.coinNonce !== lastNonce) { lastNonce = state.coinNonce; animateCoin(); }
 }
 
-let idsTimer, wantSpec = false;
+let idsTimer, wantSpec = false, flipPending = false;
 const T_ = (k, v) => (window.t ? window.t(k, v) : k);
 function renderLobby() {
   $("lobby").classList.toggle("hidden", hasGame);
@@ -427,7 +437,7 @@ function renderLobby() {
       p1Name: seats[1].name, p2Name: seats[2].name,
       p1Axies: seats[1].ids.map((id) => ({ id, banned: false })),
       p2Axies: seats[2].ids.map((id) => ({ id, banned: false })),
-      phase: "COIN_CALL", coinCaller: 1, coinNonce: 0, seqStep: 0
+      phase: "COIN_CALL", coinCaller: 1, coinCall: null, coinNonce: 0, seqStep: 0
     });
   }
 }
@@ -472,6 +482,7 @@ function joinRoom(c) {
   room.child("game").on("value", (s) => {
     const g = s.val();
     hasGame = !!g;
+    if (g && flipPending && g.phase === "COIN_FLIP") return; // espera la hora real del servidor antes de mostrar la moneda
     if (g) applyGame(g);
     renderLobby(); refresh();
   }, dbErr);
