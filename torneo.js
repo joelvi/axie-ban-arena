@@ -5,7 +5,7 @@ let uid = ""; // se asigna al iniciar sesión (Firebase Auth)
 const ask = (o) => (window.confirmBox ? window.confirmBox(o) : Promise.resolve(window.confirm(o.title)));
 const parseIds = (raw) => raw.split(/[\s,;|]+/).map((t) => t.replace(/\D/g, "").slice(0, 10)).filter(Boolean).slice(0, 10);
 const lst = (v) => (v ? (Array.isArray(v) ? v : Object.keys(v).sort((a, b) => a - b).map((k) => v[k])) : []).filter(Boolean);
-const thumbs = (ids) => (ids || []).map((id) => `<figure class="acard"><img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="Axie ${esc(id)}" loading="lazy" onerror="this.style.opacity=.3"><figcaption>#${esc(id)}</figcaption></figure>`).join("");
+const thumbs = (ids, bans) => (ids || []).map((id) => `<figure class="acard${bans && bans.map(String).includes(String(id)) ? " banned" : ""}"><img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="Axie ${esc(id)}" loading="lazy" onerror="this.style.opacity=.3"><figcaption>#${esc(id)}</figcaption></figure>`).join("");
 const makeCode = (len) => Array.from({ length: len }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
 async function sha(s) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -609,7 +609,7 @@ function renderPlayers() {
   let h = renderRelease() + '<nav class="pnav" aria-label="Ir a un jugador">';
   for (let i = 1; i <= n; i++) { const p = T.players[i]; h += `<a href="#pl-${i}" class="${p && p.ready ? "ok" : ""}${out.has(i) ? " out" : ""}"><b>${i}</b> ${p && p.name ? esc(p.name) : "Vacante"}</a>`; }
   h += "</nav>";
-  const card = (i, cls, extra) => {
+  const card = (i, cls, extra, bans) => {
     let h = "";
     const p = T.players[i], st = !p || !(p.joined || p.name) ? "vac" : p.ready ? "ok" : "wip", own = i === me.slot;
     h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}${cls}"><header><span class="num">${i}</span><h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>${own ? "Tú" : claimed(i) ? "🔐" : ""}</small></header>`;
@@ -618,8 +618,12 @@ function renderPlayers() {
     else if (isDuo() && p && p.ready) h += `<p class="duo-with">🙋 Juega solo</p>`;
     if (st !== "vac") {
       const ids = idsOf(i);
-      if (ids.length) h += `<div class="acards">${thumbs(ids)}</div>`;
-      else if (p && (p.ready || p.n)) h += `<div class="acards">${'<figure class="acard lock"><span>🔒</span><figcaption>Oculto</figcaption></figure>'.repeat(p.ready ? 10 : Math.min(10, p.n || 0))}</div>`;
+      const bn = bans || [];
+      if (ids.length) h += `<div class="acards">${thumbs(ids, bn)}</div>`;
+      else if (p && (p.ready || p.n)) { // Axies ocultos: los baneados se ven dentro de la misma cuadrícula, el resto sigue con candado
+        const tot = p.ready ? 10 : Math.min(10, p.n || 0);
+        h += `<div class="acards">${thumbs(bn, bn)}${'<figure class="acard lock"><span>🔒</span><figcaption>Oculto</figcaption></figure>'.repeat(Math.max(0, tot - bn.length))}</div>`;
+      }
     } else h += '<p class="muted">Esperando a que alguien entre con su código.</p>';
     if (T.wallets[i]) h += `<div class="wallet"><code>${esc(T.wallets[i])}</code><button type="button" class="mini-btn" data-copy="${esc(T.wallets[i])}">Copiar</button></div>`;
     if (staff() && p && p.ready && !rel && !claimed(i) && T.meta.status === "registro") h += `<button type="button" class="hud-btn" data-unlock="${i}">🔓 Desbloquear</button>`;
@@ -630,13 +634,13 @@ function renderPlayers() {
   const phaseTxt = (g) => !g ? "Aún no entran a la sala de baneos" : { LOBBY: "Entrando a la sala…", COIN_CALL: "Sorteo de moneda", COIN_FLIP: "Sorteo de moneda", COIN_DECIDE: "Eligiendo ventaja", BLIND: "Baneo oculto en curso", SEQ_DRAFT: "Baneando…", COMPLETED: "Baneos listos · partidas en curso" }[g.phase] || "En sala";
   // Enfrentamientos en curso: arriba, con marcador, baneos y borde animado
   act.sort((x, y) => (lastNums[x.id] || 0) - (lastNums[y.id] || 0)).forEach((m) => {
-    const g = T.rg[m.id], k = Math.ceil(Math.log2(n)), ba = bansOf(m, m.a), bb = bansOf(m, m.b);
+    const g = T.rg[m.id], k = Math.ceil(Math.log2(n)), inBans = !!g && /^(BLIND|SEQ_DRAFT|COMPLETED)/.test(g.phase || ""), ba = inBans ? bansOf(m, m.a) : [], bb = inBans ? bansOf(m, m.b) : []; // los baneos solo existen desde que entran a la sala de baneos
     const f = duelFocus[m.id] || 0, big = (s) => (f ? (f === s ? " focused" : " shrunk") : "");
     const fbtn = (s) => `<div class="focus-row"><button type="button" class="hud-btn" data-focus="${esc(m.id)}|${s}">${f === s ? "↩ Ver los dos" : "🔍 Ampliar vista"}</button><span class="who-badge">${s === me.slot ? "Tú" : claimed(s) ? "🔐" : ""}</span></div>`;
-    const extra = (ids, s) => fbtn(s) + `<div class="pbans"><b>🔒 Axies baneados: ${ids.length}</b>${ids.length ? `<div class="acards">${thumbs(ids).replace(/class="acard"/g, 'class="acard banned"')}</div>` : ""}</div>`;
+    const extra = (ids, s) => fbtn(s) + (inBans && ids.length ? `<div class="pbans"><b>🚫 Axies baneados: ${ids.length}</b></div>` : "");
     h += `<section class="duel"><div class="duel-head"><span>⚔️ ${esc(roundName(m, k))}${lastNums[m.id] ? " · #" + lastNums[m.id] : ""} · mejor de ${m.bo}</span><span class="duel-state">${phaseTxt(g)}</span></div>`
       + `<div class="duel-score"><span>${pn(m.a)}</span><strong>${m.wa || 0} - ${m.wb || 0}</strong><span>${pn(m.b)}</span></div>`
-      + `<div class="duel-cards${f ? " has-focus" : ""}">${card(m.a, " fighting" + big(m.a), extra(ba, m.a))}${card(m.b, " fighting" + big(m.b), extra(bb, m.b))}</div></section>`;
+      + `<div class="duel-cards${f ? " has-focus" : ""}">${card(m.a, " fighting" + big(m.a), extra(ba, m.a), ba)}${card(m.b, " fighting" + big(m.b), extra(bb, m.b), bb)}</div></section>`;
   });
   const rest = [], gone = [];
   for (let i = 1; i <= n; i++) if (!inFight.has(i)) (out.has(i) ? gone : rest).push(i);
