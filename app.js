@@ -368,7 +368,8 @@ function onStateChanged() {
   if (state.phase === "COIN_FLIP" && state.coinNonce !== lastNonce) { lastNonce = state.coinNonce; animateCoin(); }
 }
 
-let idsTimer;
+let idsTimer, wantSpec = false;
+const T_ = (k, v) => (window.t ? window.t(k, v) : k);
 function renderLobby() {
   $("lobby").classList.toggle("hidden", hasGame);
   $("lobby-home").classList.toggle("hidden", !!room);
@@ -381,11 +382,11 @@ function renderLobby() {
     const s = seats[n], card = document.createElement("div");
     card.className = "seat-card" + (myRole === n ? " me" : "");
     const t = document.createElement("h4");
-    t.textContent = s ? `Jugador ${n}: ${s.name}${s.ready ? " ✅ listo" : " (preparando…)"}` : `Jugador ${n}: libre`;
+    t.textContent = s ? `${T_("rPlayer", { n })}: ${s.name} ${s.ready ? T_("rReadyTag") : T_("rPrep")}` : `${T_("rPlayer", { n })}: ${T_("rFree")}`;
     card.appendChild(t);
-    if (!s && !myRole && !AUTO && !NOSEAT) {
+    if (!s && !myRole && !AUTO && !NOSEAT && !TM.t && !wantSpec) { // en torneos los puestos se asignan solos a quienes se enfrentan
       const b = document.createElement("button");
-      b.type = "button"; b.className = "action-pill gold"; b.textContent = `Ser Jugador ${n}`;
+      b.type = "button"; b.className = "action-pill gold"; b.textContent = T_("rTake", { n });
       b.onclick = () => claimSeat(n);
       card.appendChild(b);
     }
@@ -396,6 +397,16 @@ function renderLobby() {
     }
     box.appendChild(card);
   });
+  { // texto de la sala y botón de espectador
+    const fight = !!myRole, tourney = !!TM.t || NOSEAT || AUTO, spec = !fight && (tourney || wantSpec);
+    $("room-note").textContent = T_(fight ? "rNoteSeat" : spec ? "rNoteSpec" : "rNotePick");
+    const row = $("room-spec-row"); row.innerHTML = "";
+    if (!fight && !tourney) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "hud-btn";
+      b.textContent = T_(wantSpec ? "rPlayBtn" : "rSpecBtn"); b.onclick = () => { wantSpec = !wantSpec; renderLobby(); };
+      row.appendChild(b);
+    }
+  }
   const mine = myRole && seats[myRole];
   $("setup-box").classList.toggle("hidden", !mine);
   if (mine) {
@@ -408,7 +419,7 @@ function renderLobby() {
     }
     if (!ta.value && mine.ids) ta.value = mine.ids.join(" ");
     else if (!ta.value && localStorage.axiePrefill) { ta.value = localStorage.axiePrefill; ta.dispatchEvent(new Event("input")); }
-    $("btn-ready").textContent = mine.ready ? "Cancelar listo" : "Listo";
+    $("btn-ready").textContent = T_(mine.ready ? "rUnready" : "rReady");
   }
   // Cuando ambos están listos, un jugador crea la partida (la transacción evita duplicados)
   if (myRole && seats[1] && seats[2] && seats[1].ready && seats[2].ready && seats[1].ids && seats[2].ids && !hasGame) {
@@ -433,7 +444,7 @@ $("ids-input").addEventListener("input", () => {
 $("btn-ready").addEventListener("click", () => {
   const s = seats[myRole], ids = parseIds($("ids-input").value);
   if (!s) return;
-  if (!s.ready && (ids.length !== 10 || new Set(ids).size !== 10)) { alert("Ingresa 10 IDs distintos."); return; }
+  if (!s.ready && (ids.length !== 10 || new Set(ids).size !== 10)) { alert(T_("rNeed10")); return; }
   room.child("seats/" + myRole).update({ ids, ready: !s.ready });
 });
 
@@ -481,7 +492,7 @@ $("btn-tcode").addEventListener("click", () => {
 });
 $("btn-copy-link").addEventListener("click", () => {
   const url = `${location.origin}${location.pathname}?sala=${code}`;
-  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).catch(() => window.prompt("Enlace de la sala:", url));
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).catch(() => window.prompt(T_("rLinkPrompt"), url));
 });
 
 // ---------- Modo local (una sola pantalla) ----------
@@ -623,7 +634,7 @@ $("btn-org-leave").addEventListener("click", async () => { await Org.leave(); re
 });
 refresh();
 
-document.addEventListener("langchange", () => { try { refresh(); renderMatch(); refreshOrg(); } catch (e) { /* aún sin iniciar */ } });
+document.addEventListener("langchange", () => { try { renderLobby(); refresh(); renderMatch(); refreshOrg(); } catch (e) { /* aún sin iniciar */ } });
 
 // Móvil: el botón de confirmar baneo se coloca entre las dos cuadrículas, junto a los Axies
 (() => {

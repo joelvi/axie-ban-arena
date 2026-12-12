@@ -121,6 +121,26 @@
     mMism: ["⚠️ Las respuestas no coincidieron ({vt}/3). Vuelvan a responder quién ganó la partida {g}{last}.", "⚠️ The answers did not match ({vt}/3). Answer again who won game {g}{last}.", "⚠️ Hindi nagtugma ang mga sagot ({vt}/3). Sagutin muli kung sino ang nanalo sa laro {g}{last}."],
     mLast: [". Si vuelve a fallar, decidirá la administración", ". If it fails again, the administration will decide", ". Kung pumalya ulit, ang administrasyon ang magpapasya"],
     mHint: ["Cuando ambos respondan lo mismo, el punto se suma solo.", "When both answer the same, the point is added automatically.", "Kapag pareho ang sagot ng dalawa, kusang madadagdag ang puntos."],
+    // Sala de espera
+    rRoom: ["Sala", "Room", "Silid"],
+    rCopyLink: ["Copiar enlace", "Copy link", "Kopyahin ang link"],
+    rLinkPrompt: ["Enlace de la sala:", "Room link:", "Link ng silid:"],
+    rPlayer: ["Jugador {n}", "Player {n}", "Manlalaro {n}"],
+    rFree: ["libre", "free", "bakante"],
+    rPrep: ["(preparando…)", "(getting ready…)", "(naghahanda…)"],
+    rReadyTag: ["✅ listo", "✅ ready", "✅ handa na"],
+    rTake: ["Ser Jugador {n}", "Be Player {n}", "Maging Manlalaro {n}"],
+    rSpecBtn: ["👀 Ser espectador", "👀 Be a spectator", "👀 Maging manonood"],
+    rPlayBtn: ["🎮 Quiero jugar", "🎮 I want to play", "🎮 Gusto kong maglaro"],
+    rNoteSeat: ["Los puestos son solo para quienes se enfrentan. Los demás entran como espectadores y ven todo el proceso.", "Seats are only for the players who face each other. Everyone else joins as a spectator and sees the whole process.", "Ang mga puwesto ay para lamang sa mga maglalaban. Ang iba ay papasok bilang manonood at makikita ang buong proseso."],
+    rNotePick: ["Elige un puesto si vas a jugar. Si no te enfrentas, entra como espectador y ve todo el proceso.", "Pick a seat if you are going to play. If you are not facing anyone, join as a spectator and see the whole process.", "Pumili ng puwesto kung maglalaro ka. Kung hindi ka lalaban, pumasok bilang manonood at makita ang buong proseso."],
+    rNoteSpec: ["👀 Estás como espectador: ves todo el proceso. Los puestos son solo para quienes se enfrentan.", "👀 You are a spectator: you see the whole process. Seats are only for the players who face each other.", "👀 Manonood ka: makikita mo ang buong proseso. Ang mga puwesto ay para lamang sa mga maglalaban."],
+    rIdsLabel: ["Tus 10 Axies (pega los IDs separados por espacios, comas o saltos de línea)", "Your 10 Axies (paste the IDs separated by spaces, commas or new lines)", "Ang iyong 10 Axie (i-paste ang mga ID na pinaghihiwalay ng espasyo, kuwit o bagong linya)"],
+    rIdsLock: ["🔒 Tus 10 Axies ya están guardados desde tu inscripción en el torneo y no se pueden cambiar aquí. Solo pulsa «Listo».", "🔒 Your 10 Axies are already saved from your tournament registration and cannot be changed here. Just press “Ready”.", "🔒 Naka-save na ang iyong 10 Axie mula sa pagpaparehistro sa torneo at hindi na mababago rito. Pindutin lang ang “Handa na”."],
+    rReady: ["Listo", "Ready", "Handa na"],
+    rUnready: ["Cancelar listo", "Cancel ready", "Kanselahin ang handa"],
+    rLeave: ["Salir de la sala", "Leave the room", "Umalis sa silid"],
+    rNeed10: ["Ingresa 10 IDs distintos.", "Enter 10 different IDs.", "Maglagay ng 10 magkakaibang ID."],
     mLoading: ["Cargando la partida del torneo…", "Loading the tournament match…", "Nilo-load ang laban ng torneo…"]
   };
   const LANGS = { es: "Español", en: "English", fil: "Tagalog" };
