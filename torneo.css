@@ -468,3 +468,4 @@ body.tab-bk{--wmax:2400px}
 .bk-pin{position:sticky;top:var(--bk-top,64px);height:0;z-index:8}
 .bk-info{position:absolute;left:0;right:0;top:6px;margin:0;max-height:46vh;overflow:auto}
 .top-act{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+.duel-score{grid-template-columns:auto;justify-items:center}

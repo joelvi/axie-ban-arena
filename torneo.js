@@ -646,7 +646,7 @@ function renderPlayers() {
     const fbtn = (s) => `<div class="focus-row"><button type="button" class="hud-btn" data-focus="${esc(m.id)}|${s}">${f === s ? "↩ Ver los dos" : "🔍 Ampliar vista"}</button><span class="who-badge">${s === me.slot ? "Tú" : claimed(s) ? "🔐" : ""}</span></div>`;
     const extra = (ids, s) => fbtn(s) + (inBans && ids.length ? `<div class="pbans"><b>🚫 Axies baneados: ${ids.length}</b></div>` : "");
     h += `<section class="duel"><div class="duel-head"><span>⚔️ ${esc(roundName(m, k))}${lastNums[m.id] ? " · #" + lastNums[m.id] : ""} · mejor de ${m.bo}</span><span class="duel-state">${phaseTxt(g)}</span></div>`
-      + `<div class="duel-score"><span>${pn(m.a)}</span><strong>${m.wa || 0} - ${m.wb || 0}</strong><span>${pn(m.b)}</span></div>`
+      + `<div class="duel-score"><strong>${m.wa || 0} - ${m.wb || 0}</strong></div>`
       + `<div class="duel-cards${f ? " has-focus" : ""}">${card(m.a, " fighting" + big(m.a), extra(ba, m.a), ba)}${card(m.b, " fighting" + big(m.b), extra(bb, m.b), bb)}</div></section>`;
   });
   const rest = [], gone = [];
