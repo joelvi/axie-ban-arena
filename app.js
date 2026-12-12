@@ -392,7 +392,7 @@ function renderLobby() {
     const s = seats[n], card = document.createElement("div");
     card.className = "seat-card" + (myRole === n ? " me" : "");
     const t = document.createElement("h4");
-    t.textContent = s ? `${T_("rPlayer", { n })}: ${s.name} ${s.ready ? T_("rReadyTag") : T_("rPrep")}` : `${T_("rPlayer", { n })}: ${T_("rFree")}`;
+    t.textContent = s ? `${T_("rPlayer", { n })}: ${s.name} ${s.online !== true ? T_("rOffline") : s.ready ? T_("rReadyTag") : T_("rPrep")}` : `${T_("rPlayer", { n })}: ${T_("rFree")}`;
     card.appendChild(t);
     if (!s && !myRole && !AUTO && !NOSEAT && !TM.t && !wantSpec) { // en torneos los puestos se asignan solos a quienes se enfrentan
       const b = document.createElement("button");
@@ -465,6 +465,12 @@ function showErr(msg) {
 }
 const dbErr = (err) => showErr(/permission/i.test(err.message) ? "Firebase rechazó el acceso: publica las reglas en Realtime Database > Reglas." : "Error de Firebase: " + err.message);
 
+// Presencia: cada jugador marca su puesto como conectado y Firebase lo marca desconectado solo si cierra la página o pierde la conexión
+function markOnline() {
+  if (!room || !myRole || !seats[myRole]) return;
+  const r = room.child("seats/" + myRole + "/online");
+  r.onDisconnect().set(false).then(() => r.set(true)).catch(() => {});
+}
 function joinRoom(c) {
   code = c.toUpperCase();
   room = db.ref("rooms/" + code);
@@ -474,9 +480,11 @@ function joinRoom(c) {
   room.child("seats").on("value", (s) => {
     seats = s.val() || {};
     myRole = [1, 2].find((n) => seats[n] && seats[n].uid === uid) || 0;
+    if (myRole && seats[myRole] && seats[myRole].online !== true) markOnline(); // «preparando» solo se muestra mientras de verdad estás conectado
     if (AUTO && !myRole && !seats[AUTO] && !autoTried) { autoTried = true; claimSeat(AUTO); }
     renderLobby(); refresh();
   }, dbErr);
+  db.ref(".info/connected").on("value", (s) => { if (s.val()) markOnline(); }); // al reconectar vuelve a marcarse conectado
   room.child("blind").on("value", (s) => { blind = s.val() || {}; onBlind(); });
   room.child("reveal").on("value", (s) => { reveal = s.val() || {}; onBlind(); });
   room.child("game").on("value", (s) => {
