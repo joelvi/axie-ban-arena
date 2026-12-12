@@ -344,3 +344,9 @@ details.hist.hid summary{color:var(--muted)}
 .duel .pcard header small{display:none}
 .focus-row{justify-content:space-between;align-items:center;gap:10px}
 .who-badge{color:var(--muted);font-size:.9rem;white-space:nowrap}
+
+/* «Mi inscripción» minimizable */
+.me-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer}
+.me-h .mini-btn{margin-left:auto}
+#me-form.min>:not(.me-h){display:none}
+#me-form.min .me-h{margin:0}

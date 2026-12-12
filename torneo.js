@@ -191,7 +191,7 @@ async function enterWithCode(raw) {
     await Perfil.ready;
     if (!Perfil.has()) {
       try { sessionStorage.axiePendingCode = raw; } catch (e) { /* sigue */ }
-      const ok = await Perfil.open({ why: "Para inscribirte en el torneo necesitas tu perfil: así tu progreso se guarda en la Sala de la Fama con tu Ronin personal, aunque juegues con una cuenta prestada." });
+      const ok = await Perfil.open({ why: "Para inscribirte en el torneo necesitas tu perfil: así tu progreso se guarda en la Sala de la Fama con tu Ronin personal, aunque juegues con una cuenta secundaria." });
       if (!ok) { try { sessionStorage.removeItem("axiePendingCode"); } catch (e) { /* sigue */ } }
       return;
     }
@@ -378,11 +378,16 @@ document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e
 const readForm = () => { const loan = $("f-loan").checked, pw = myPW(); return { name: $("f-name").value.trim(), loan, pw, wallet: loan ? $("f-wallet").value.trim() : pw, ids: parseIds($("f-ids").value) }; };
 const FIELD = { "f-name": "name", "f-wallet": "wallet", "f-ids": "ids" };
 const myGrant = () => (me.slot && T.grants[me.slot]) || null;
-let loanTouched = false, pwSent = "", walSent = "", soloTouched = false;
-const GATE_WHY = "Para inscribirte necesitas tu perfil: así tu progreso se guarda en la Sala de la Fama con tu Ronin personal, aunque juegues con una cuenta prestada.";
+let meTouched = false, loanTouched = false, pwSent = "", walSent = "", soloTouched = false;
+const GATE_WHY = "Para inscribirte necesitas tu perfil: así tu progreso se guarda en la Sala de la Fama con tu Ronin personal, aunque juegues con una cuenta secundaria.";
 function renderForm() {
   const mine = me.slot ? T.players[me.slot] || {} : null;
   $("me-form").classList.toggle("hidden", !mine);
+  if (mine && playersLoaded) { // al confirmar, «Mi inscripción» se minimiza sola; se puede abrir y cerrar cuando quieras
+    if (!meTouched) $("me-form").classList.toggle("min", !!mine.ready);
+    const mn = $("me-form").classList.contains("min"), tt = window.t || ((k) => k);
+    $("me-toggle").textContent = tt(mn ? "tMeShow" : "tMeHide") + (mn ? " ▾" : " ▴"); $("me-toggle").setAttribute("aria-expanded", String(!mn));
+  }
   if (!mine || !playersLoaded) return;
   const s = me.slot, tst = !!T.meta.test, prof = !!myPW() || tst, duo = isDuo(); // en las pruebas no hace falta perfil
   $("f-gate").classList.toggle("hidden", prof);
@@ -397,11 +402,11 @@ function renderForm() {
   const loan = $("f-loan").checked;
   $("f-walbox").classList.toggle("hidden", !loan);
   $("f-loan").disabled = closed() || !prof;
-  if (!tst && prof && !loan && !closed() && !rw && walSent !== String(s)) { walSent = String(s); db.ref(`${base()}/wallets/${s}`).set(myPW()).catch(showErr); } // sin cuenta prestada, juegas con tu Ronin personal
+  if (!tst && prof && !loan && !closed() && !rw && walSent !== String(s)) { walSent = String(s); db.ref(`${base()}/wallets/${s}`).set(myPW()).catch(showErr); } // sin cuenta secundaria, juegas con tu Ronin personal
   // Trae lo que escribió el administrador (o otra pestaña) sin pisar lo que el jugador está escribiendo ahora
   const remote = { "f-name": mine.name || "", "f-wallet": rw, "f-ids": T.myIds.join(" ") };
   Object.entries(remote).forEach(([id, v]) => {
-    if (id === "f-wallet" && loan && nrm(v) === nrm(myPW())) return; // acabas de marcar «cuenta prestada» y aún no escribes la otra Ronin
+    if (id === "f-wallet" && loan && nrm(v) === nrm(myPW())) return; // acabas de marcar «cuenta secundaria» y aún no escribes la otra Ronin
     if (seen[id] !== v && document.activeElement !== $(id) && !(FIELD[id] in pendingSave)) { $(id).value = v; seen[id] = v; }
   });
   const nm0 = (prof && Perfil.name()) || localStorage.axieVisitorName;
@@ -473,6 +478,7 @@ async function pickPartner(r) {
   db.ref(base()).update({ [`pw2/${s}`]: r.pw, [`pn2/${s}`]: r.u, [`players/${s}/name`]: team, [`players/${s}/joined`]: true }).catch(showErr);
 }
 // Jugar solo en un torneo de duos: sin compañero, con tu usuario y tu Ronin
+$("me-h").addEventListener("click", () => { meTouched = true; $("me-form").classList.toggle("min"); renderForm(); });
 $("f-solo").addEventListener("change", () => {
   soloTouched = true; const s = me.slot; if (!s || closed() || partnerLocked()) return;
   if ($("f-solo").checked) {
@@ -539,9 +545,9 @@ $("btn-ready").addEventListener("click", async () => {
     return fail("Antes de confirmar, elige a tu compañero: escribe su usuario en «Usuario de tu compañero» y pulsa «Elegir», o tócalo en la lista. Si no tienes compañero, marca «Voy a jugar solo».", "Falta tu compañero", "f-partner");
   }
   if (!d.name) return fail("Falta el nombre en este torneo.", "Falta el nombre", "f-name");
-  if (!/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet)) return fail(d.loan ? "Escribe una dirección Ronin válida para la cuenta prestada (empieza por ronin:0x… o 0x…, con 40 caracteres)." : "Tu Ronin personal no es válida. Revisa tu perfil.", "Ronin no válida", d.loan ? "f-wallet" : "");
+  if (!/^(ronin:)?0x[a-fA-F0-9]{40}$/.test(d.wallet)) return fail(d.loan ? "Escribe una dirección Ronin válida para la cuenta secundaria (empieza por ronin:0x… o 0x…, con 40 caracteres)." : "Tu Ronin personal no es válida. Revisa tu perfil.", "Ronin no válida", d.loan ? "f-wallet" : "");
   if (!ids10) return fail(d.ids.length !== 10 ? `Tienes ${d.ids.length} de 10 Axies. Escribe 10 IDs distintos, separados por espacios.` : "Hay IDs repetidos. Escribe 10 IDs distintos.", "Faltan Axies", "f-ids");
-  if (d.loan && nrm(d.wallet) === nrm(d.pw)) return fail("Marcaste «cuenta prestada» pero escribiste tu propia Ronin. Desmarca la casilla, o escribe la Ronin de la cuenta que te prestaron.", "Cuenta prestada", "f-wallet");
+  if (d.loan && nrm(d.wallet) === nrm(d.pw)) return fail("Marcaste «cuenta secundaria» pero escribiste tu propia Ronin. Desmarca la casilla, o escribe la Ronin de la cuenta secundaria.", "Cuenta secundaria", "f-wallet");
   if (!(await ask({ icon: "🔒", title: "¿Confirmar tus 10 Axies?", body: "Después de confirmar no podrás modificarlos. Si te equivocas, la administración puede darte un permiso para cambiar un Axie y se anunciará públicamente.", okLabel: "Sí, confirmar mis Axies" }))) return;
   db.ref(base()).update({ [`players/${s}/name`]: d.name.slice(0, NMAX()), [`players/${s}/joined`]: true, [`players/${s}/n`]: 10, [`players/${s}/byAdmin`]: null, [`players/${s}/alert`]: null, [`wallets/${s}`]: d.wallet.slice(0, 60), ...(tst ? {} : { [`pw/${s}`]: d.pw }), [`ids/${s}/l`]: d.ids, [`players/${s}/ready`]: true }).catch((e) => { showErr(e); fail("No se pudo guardar la confirmación: " + ((e && e.message) || e) + ". Revisa tu conexión y vuelve a intentarlo. Si sigue igual, avisa a la administración.", "No se confirmó"); });
 });

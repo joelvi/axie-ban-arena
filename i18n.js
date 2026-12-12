@@ -45,6 +45,12 @@
     aLeave: ["Quitar mi acceso", "Remove my access", "Alisin ang aking access"],
     foot: ["Hecho para la comunidad de Axie Infinity Classic", "Made for the Axie Infinity Classic community", "Ginawa para sa komunidad ng Axie Infinity Classic"],
     // Página de torneos
+    tLoan: ["Voy a jugar con una", "I'm going to play with a", "Maglalaro ako gamit ang"],
+    tMe: ["Mi inscripción", "My registration", "Aking pagpaparehistro"],
+    tMePriv: ["🔐 tus Axies son privados", "🔐 your Axies are private", "🔐 pribado ang iyong mga Axie"],
+    tMeShow: ["Mostrar", "Show", "Ipakita"],
+    tMeHide: ["Ocultar", "Hide", "Itago"],
+    tLoanB: ["cuenta secundaria", "secondary account", "pangalawang account"],
     pArena: ["🏠 Menú principal", "🏠 Main menu", "🏠 Pangunahing menu"],
     pTitle: ["Torneos Axie Classic", "Axie Classic Tournaments", "Mga Torneo ng Axie Classic"],
     pAll: ["← Todos los torneos", "← All tournaments", "← Lahat ng torneo"],

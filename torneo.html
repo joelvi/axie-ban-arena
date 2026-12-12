@@ -4,21 +4,21 @@
   <script>try{var f=localStorage.axieSite,d=document.documentElement,sk=f==="autumn"||f==="winter",t=sk?"light":(f==="light"||f==="dark"?f:(localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")));d.dataset.theme=t;if(sk)d.dataset.skin=f;if(sk||f==="light"||f==="dark")d.dataset.forced="1"}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="favicon.ico?v=89" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=89" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=89" />
+    <link rel="icon" href="favicon.ico?v=91" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=91" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=91" />
   <title>Torneos – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=89" />
-  <link rel="stylesheet" href="torneo.css?v=89" />
-  <link rel="stylesheet" href="otono.css?v=89" />
-  <link rel="stylesheet" href="invierno.css?v=89" />
-  <link rel="stylesheet" href="mascota.css?v=89" />
+  <link rel="stylesheet" href="styles.css?v=91" />
+  <link rel="stylesheet" href="torneo.css?v=91" />
+  <link rel="stylesheet" href="otono.css?v=91" />
+  <link rel="stylesheet" href="invierno.css?v=91" />
+  <link rel="stylesheet" href="mascota.css?v=91" />
 </head>
 <body class="t-body">
   <header class="t-top">
     <a href="index.html" class="hud-btn" data-i18n="pArena">🏠 Menú principal</a>
-    <h1><img class="top-logo" src="favicon.png?v=89" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
+    <h1><img class="top-logo" src="favicon.png?v=91" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
     <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button><button type="button" id="t-home" class="hud-btn hidden" data-i18n="pAll">← Todos los torneos</button></span>
   </header>
   <p id="t-error" class="t-error hidden"></p>
@@ -76,13 +76,13 @@
 
     <section id="p-players">
       <div id="me-form" class="t-card hidden">
-        <h3>Mi inscripción <small class="priv">🔐 tus Axies son privados</small></h3>
+        <h3 id="me-h" class="me-h"><span data-i18n="tMe">Mi inscripción</span> <small class="priv" data-i18n="tMePriv">🔐 tus Axies son privados</small><button type="button" id="me-toggle" class="mini-btn" aria-expanded="true"></button></h3>
         <p id="f-note" class="muted"></p>
-        <div id="f-gate" class="gate hidden"><p><b>👤 Primero crea tu perfil</b><br>Tu perfil guarda tu progreso en la Sala de la Fama con tu Ronin personal, aunque juegues con una cuenta prestada o secundaria.</p><button type="button" id="btn-gate" class="action-pill gold">Crear perfil / Entrar</button></div>
+        <div id="f-gate" class="gate hidden"><p><b>👤 Primero crea tu perfil</b><br>Tu perfil guarda tu progreso en la Sala de la Fama con tu Ronin personal, aunque juegues con una cuenta secundaria.</p><button type="button" id="btn-gate" class="action-pill gold">Crear perfil / Entrar</button></div>
         <label class="field-label" for="f-name" id="f-name-l">Nombre (máx. 20 caracteres)</label>
         <input id="f-name" class="text-input" maxlength="20" />
         <div id="f-pwbox" class="pwbox hidden"><span class="field-label">Tu Ronin personal · Sala de la Fama</span><code id="f-pw"></code><small class="muted">Aquí se guarda tu progreso. Viene de tu perfil y no cambia.</small></div>
-        <label class="chk loan"><input type="checkbox" id="f-loan"> <span>Voy a jugar con una <b>cuenta prestada o secundaria</b></span></label>
+        <label class="chk loan"><input type="checkbox" id="f-loan"> <span><span data-i18n="tLoan">Voy a jugar con una</span> <b data-i18n="tLoanB">cuenta secundaria</b></span></label>
         <div id="f-walbox" class="hidden">
           <label class="field-label" for="f-wallet">Ronin de la cuenta con la que jugarás <small class="muted">(tus rivales te agregarán con esta)</small></label>
           <div class="paste-row"><input id="f-wallet" class="text-input" placeholder="ronin:0x…" /><button type="button" class="mini-btn" data-copyinput="f-wallet">Copiar</button></div>
@@ -139,19 +139,19 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="i18n.js?v=89"></script>
-  <script src="music.js?v=89"></script>
-  <script src="firebase-config.js?v=89"></script>
-  <script src="site.js?v=89"></script>
-  <script src="otono.js?v=89"></script>
-  <script src="invierno.js?v=89"></script>
-  <script src="mascota.js?v=89"></script>
+  <script src="i18n.js?v=91"></script>
+  <script src="music.js?v=91"></script>
+  <script src="firebase-config.js?v=91"></script>
+  <script src="site.js?v=91"></script>
+  <script src="otono.js?v=91"></script>
+  <script src="invierno.js?v=91"></script>
+  <script src="mascota.js?v=91"></script>
   <script>window.SFX_NOCLICK = true;</script>
-  <script src="sfx.js?v=89"></script>
-  <script src="logros.js?v=89"></script>
-  <script src="perfil.js?v=89"></script>
-  <script src="series.js?v=89"></script>
-  <script src="fiesta.js?v=89"></script>
-  <script src="torneo.js?v=89"></script>
+  <script src="sfx.js?v=91"></script>
+  <script src="logros.js?v=91"></script>
+  <script src="perfil.js?v=91"></script>
+  <script src="series.js?v=91"></script>
+  <script src="fiesta.js?v=91"></script>
+  <script src="torneo.js?v=91"></script>
 </body>
 </html>
