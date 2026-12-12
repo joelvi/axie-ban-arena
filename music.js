@@ -1,8 +1,10 @@
 // Música ambiental original (sintetizada con Web Audio, sin archivos): ambiente épico de sala de espera / selección de campeón.
 (() => {
   let ctx, master, on = false, timer, step = 0, nextT = 0;
-  const KEY = "axieMusic", get = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
-  const set = (v) => { try { localStorage.setItem(KEY, v); } catch (e) {} };
+  // El silencio se guarda en el navegador (y en una cookie de respaldo): queda así hasta que la persona active la música
+  const KEY = "axieMusic";
+  const get = () => { let v = null; try { v = localStorage.getItem(KEY); } catch (e) {} if (!v) { const m = document.cookie.match(/(?:^|; )axieMusic=(on|off)/); v = m ? m[1] : null; } return v; };
+  const set = (v) => { try { localStorage.setItem(KEY, v); } catch (e) {} try { document.cookie = KEY + "=" + v + "; max-age=31536000; path=/; SameSite=Lax"; } catch (e) {} };
   const TRACKS = [
     { id: "war", name: "Tambores de guerra (sintetizada, grave y lenta)", bpm: 54, lpf: 600, low: true, war: true },
     { id: "mp3", name: "Tema de campeones (musica.mp3)", src: "musica.mp3" },
@@ -144,7 +146,7 @@
   // Decide qué debe sonar según dónde esté el visitante (sala de baneos o resto del sitio)
   function sync(force) {
     clearTimeout(swapT);
-    const t = pick(), should = !!t && (force || get() !== "off");
+    const t = pick(), should = !!t && ((force && !!local) || get() !== "off"); // solo una prueba del administrador ignora el silencio
     if (should && !on) { on = true; play(); }
     else if (!should && on) { on = false; halt(); }
     else if (should && on && t.id !== cur.id) { halt(true); swapT = setTimeout(() => { if (on) play(); }, 700); }
