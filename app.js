@@ -380,6 +380,16 @@ function onStateChanged() {
 
 let idsTimer, wantSpec = false, flipPending = false;
 const IN_TOURNEY = !!TM.t || NOSEAT || AUTO;
+// Datos del torneo para los puestos que aún no se conectan: quién juega en cada puesto (nombre y, si ya se liberaron, sus Axies)
+const SLOT = { 1: +QS.get("s1") || 0, 2: +QS.get("s2") || 0 };
+const tseat = { 1: null, 2: null };
+let tPlayers = {}, tIds = {};
+function watchTournamentSeats() {
+  if (!TM.t || !(SLOT[1] || SLOT[2]) || !db) return;
+  const upd = () => [1, 2].forEach((n) => { const sl = SLOT[n]; tseat[n] = sl && tPlayers[sl] ? { name: tPlayers[sl].name || "", ids: Array.isArray(tIds[sl] && tIds[sl].l) ? tIds[sl].l : Object.values((tIds[sl] && tIds[sl].l) || {}) } : null; });
+  db.ref(`tourn/${TM.t}/players`).on("value", (s) => { tPlayers = s.val() || {}; upd(); renderLobby(); }, () => {});
+  db.ref(`tourn/${TM.t}/ids`).on("value", (s) => { tIds = s.val() || {}; upd(); renderLobby(); }, () => {});
+}
 const T_ = (k, v) => (window.t ? window.t(k, v) : k);
 function renderLobby() {
   $("lobby").classList.toggle("hidden", hasGame);
@@ -393,7 +403,7 @@ function renderLobby() {
     const s = seats[n], card = document.createElement("div");
     card.className = "seat-card" + (myRole === n ? " me" : "");
     const t = document.createElement("h4");
-    t.textContent = s ? `${T_("rPlayer", { n })}: ${s.name} ${s.online !== true ? T_("rOffline") : s.ready ? T_("rReadyTag") : T_("rPrep")}` : `${T_("rPlayer", { n })}: ${IN_TOURNEY ? T_("rOffline") : T_("rFree")}`; // en torneos, el puesto vacío es alguien que aún no se conecta
+    t.textContent = s ? `${T_("rPlayer", { n })}: ${s.name} ${s.online !== true ? T_("rOffline") : s.ready ? T_("rReadyTag") : T_("rPrep")}` : `${T_("rPlayer", { n })}:${IN_TOURNEY && tseat[n] && tseat[n].name ? " " + tseat[n].name : ""} ${IN_TOURNEY ? T_("rOffline") : T_("rFree")}`; // en torneos, el puesto vacío es alguien que aún no se conecta
     card.appendChild(t);
     if (!s && !myRole && !AUTO && !NOSEAT && !TM.t && !wantSpec) { // en torneos los puestos se asignan solos a quienes se enfrentan
       const b = document.createElement("button");
@@ -403,7 +413,9 @@ function renderLobby() {
     }
     if (!s && IN_TOURNEY) { // puesto aún vacío: 10 espacios para sus Axies, igual que el otro jugador
       const th = document.createElement("div"); th.className = "acards";
-      th.innerHTML = '<figure class="acard lock empty"><span>—</span></figure>'.repeat(10);
+      const known = (tseat[n] && tseat[n].ids || []).filter(Boolean);
+      if (known.length) known.forEach((id) => th.appendChild(makeCard(id)));
+      else th.innerHTML = '<figure class="acard lock empty"><span>—</span></figure>'.repeat(10);
       card.appendChild(th);
     }
     if (s && s.ids) {
@@ -481,7 +493,7 @@ function joinRoom(c) {
   code = c.toUpperCase();
   room = db.ref("rooms/" + code);
   sessionStorage.axieRoom = code;
-  try { window.history.replaceState(null, "", TMODE ? location.search : "?sala=" + code); } catch (e) { /* no crítico */ }
+  try { window.history.replaceState(null, "", (TMODE || TM.t) ? location.search : "?sala=" + code); } catch (e) { /* no crítico */ }
   renderLobby(); // muestra la sala al instante, sin esperar a la red
   room.child("seats").on("value", (s) => {
     seats = s.val() || {};
@@ -490,6 +502,7 @@ function joinRoom(c) {
     if (AUTO && !myRole && !seats[AUTO] && !autoTried) { autoTried = true; claimSeat(AUTO); }
     renderLobby(); refresh();
   }, dbErr);
+  watchTournamentSeats();
   db.ref(".info/connected").on("value", (s) => { if (s.val()) markOnline(); }); // al reconectar vuelve a marcarse conectado
   room.child("blind").on("value", (s) => { blind = s.val() || {}; onBlind(); });
   room.child("reveal").on("value", (s) => { reveal = s.val() || {}; onBlind(); });

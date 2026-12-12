@@ -920,10 +920,11 @@ const seatOf = (m, s) => ((s === m.a) === (rankOf(m.a) < rankOf(m.b)) ? 1 : 2);
 const roomCode = (m) => (tid + m.id + (m.rn || "") + (T.draw && T.draw.v ? "V" + T.draw.v : "")).replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 function openRoom(id) {
   const m = T.bracket[id], mine = T.players[me.slot], my = idsOf(me.slot);
-  let q = "&e=1"; // por defecto entra a mirar: no puede ocupar un puesto de otro
+  const sl1 = seatOf(m, m.a) === 1 ? m.a : m.b, sl2 = sl1 === m.a ? m.b : m.a, who = `&s1=${sl1}&s2=${sl2}`; // quién juega en cada puesto, para mostrar su nombre y Axies aunque aún no se conecte
+  let q = "&e=1&t=" + tid + who; // por defecto entra a mirar: no puede ocupar un puesto de otro
   if (mine && (me.slot === m.a || me.slot === m.b) && my.length) {
     localStorage.axiePrefill = my.join(" "); localStorage.axieName = mine.name || "";
-    q = "&j=" + seatOf(m, me.slot) + "&t=" + tid + "&mid=" + encodeURIComponent(id) + "&ps=" + me.slot;
+    q = "&j=" + seatOf(m, me.slot) + "&t=" + tid + "&mid=" + encodeURIComponent(id) + "&ps=" + me.slot + who;
   } else localStorage.removeItem("axiePrefill");
   window.open("index.html?sala=" + roomCode(m) + q, "_blank");
 }
