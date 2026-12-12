@@ -350,3 +350,32 @@ details.hist.hid summary{color:var(--muted)}
 .me-h .mini-btn{margin-left:auto}
 #me-form.min>:not(.me-h){display:none}
 #me-form.min .me-h{margin:0}
+
+/* ===== Chat e historial separados en pestañas ===== */
+.chat{width:372px}
+body.has-chat .t-wrap{margin-left:max(404px,calc(50vw - 480px))}
+.chat-tabs{display:flex;align-items:stretch;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line-soft);background:var(--surface-2);flex:0 0 auto}
+.ctab{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--muted);font:700 .95rem "Montserrat",sans-serif;cursor:pointer;min-height:44px}
+.ctab.on{background:var(--surface);color:var(--text);border-color:var(--line);box-shadow:0 2px 8px rgba(var(--sh),calc(.18*var(--k)))}
+.ctab small{font-weight:600;color:var(--muted)}
+.tabdot{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:.72rem;font-weight:800;display:inline-grid;place-items:center}
+.chat[data-ctab="chat"] .hist-pane,.chat[data-ctab="hist"] .chat-pane{display:none}
+.hist-pane{border-top:0}
+.chat-sub{padding:6px 14px;border-bottom:1px solid var(--line-soft);font-size:.8rem;color:var(--muted)}
+.chat-list{padding:14px 12px;gap:12px;scroll-behavior:smooth;overscroll-behavior:contain}
+.cmsg{max-width:88%;align-self:flex-start;border-radius:16px 16px 16px 5px;padding:9px 12px;box-shadow:0 1px 3px rgba(var(--sh),calc(.12*var(--k)))}
+.cmsg.me{align-self:flex-end;border-radius:16px 16px 5px 16px}
+.chead{font-size:.8rem;gap:8px}
+.cname{max-width:170px}
+.ctext{margin-top:4px;font-size:1rem;line-height:1.4}
+.chat-form{align-items:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line-soft);background:var(--surface-2);position:relative}
+.chat-form input{min-height:46px;border-radius:23px;padding:0 16px;font-size:1rem}
+.chat-form .mini-btn{min-height:46px;border-radius:23px;padding:0 20px;font-size:1rem;font-weight:800}
+.hist-list{padding:12px;gap:12px}
+@media (max-width:1279px){
+  .chat{width:min(460px,100vw);height:100vh;height:100dvh}
+  .ctab{font-size:1.02rem;min-height:48px}
+  .cmsg{max-width:92%}
+}
+@media (max-width:600px){.chat{width:100vw}.cname{max-width:44vw}}
+.chat.open ~ .chat-fab{display:none}

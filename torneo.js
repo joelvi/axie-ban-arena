@@ -1197,14 +1197,23 @@ function renderChat() {
   }).join("") : '<p class="muted">Aún no hay mensajes. ¡Rompe el hielo! 👋</p>';
   if (near) box.scrollTop = box.scrollHeight;
 }
+let ctab = "chat";
+function setCTab(t) {
+  ctab = t; $("chat").dataset.ctab = t;
+  document.querySelectorAll(".ctab").forEach((b) => b.classList.toggle("on", b.dataset.ctab === t));
+  if (t === "chat") { $("chat-tab-badge").classList.add("hidden"); chatTabUnread = 0; const box = $("chat-list"); box.scrollTop = box.scrollHeight; }
+}
+let chatTabUnread = 0;
+document.querySelectorAll(".ctab").forEach((b) => b.addEventListener("click", () => setCTab(b.dataset.ctab)));
 function setBadge() { const b = $("chat-badge"); b.textContent = chatUnread; b.classList.toggle("hidden", !chatUnread); $("chat-fab").classList.toggle("has-unread", !!chatUnread); }
 function setChatOpen(open) {
   chatOpen = open; $("chat").classList.toggle("open", open); $("chat-scrim").classList.toggle("show", open);
-  if (open) { chatUnread = 0; setBadge(); const box = $("chat-list"); box.scrollTop = box.scrollHeight; if (!isSmall()) return; $("chat-in").focus(); }
+  if (open) { chatUnread = 0; setBadge(); setCTab("chat"); const box = $("chat-list"); box.scrollTop = box.scrollHeight; if (!isSmall()) return; $("chat-in").focus(); }
 }
 function onChat(id, isNew) {
   renderChat();
   if (isNew && Date.now() - chatStart > 1500 && chatMsgs[id].uid !== uid && isSmall() && !chatOpen) { chatUnread++; setBadge(); }
+  if (isNew && Date.now() - chatStart > 1500 && chatMsgs[id].uid !== uid && ctab !== "chat" && (chatOpen || !isSmall())) { chatTabUnread++; const d = $("chat-tab-badge"); d.textContent = chatTabUnread; d.classList.remove("hidden"); } // mensaje nuevo mientras ves el historial
 }
 function sendChat() {
   const inp = $("chat-in"), text = inp.value.trim().slice(0, 280);

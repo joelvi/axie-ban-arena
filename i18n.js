@@ -128,6 +128,8 @@
     rPlayer: ["Jugador {n}", "Player {n}", "Manlalaro {n}"],
     rFree: ["libre", "free", "bakante"],
     rPrep: ["(preparando…)", "(getting ready…)", "(naghahanda…)"],
+    cTabChat: ["💬 Chat", "💬 Chat", "💬 Chat"],
+    cTabHist: ["📜 Historial", "📜 History", "📜 Kasaysayan"],
     rOffline: ["⚪ sin conexión", "⚪ offline", "⚪ walang koneksyon"],
     rBans: ["⚔️ Baneos", "⚔️ Bans", "⚔️ Mga ban"],
     rReadyTag: ["✅ listo", "✅ ready", "✅ handa na"],
