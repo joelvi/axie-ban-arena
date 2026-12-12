@@ -379,6 +379,7 @@ function onStateChanged() {
 }
 
 let idsTimer, wantSpec = false, flipPending = false;
+const IN_TOURNEY = !!TM.t || NOSEAT || AUTO;
 const T_ = (k, v) => (window.t ? window.t(k, v) : k);
 function renderLobby() {
   $("lobby").classList.toggle("hidden", hasGame);
@@ -392,13 +393,18 @@ function renderLobby() {
     const s = seats[n], card = document.createElement("div");
     card.className = "seat-card" + (myRole === n ? " me" : "");
     const t = document.createElement("h4");
-    t.textContent = s ? `${T_("rPlayer", { n })}: ${s.name} ${s.online !== true ? T_("rOffline") : s.ready ? T_("rReadyTag") : T_("rPrep")}` : `${T_("rPlayer", { n })}: ${T_("rFree")}`;
+    t.textContent = s ? `${T_("rPlayer", { n })}: ${s.name} ${s.online !== true ? T_("rOffline") : s.ready ? T_("rReadyTag") : T_("rPrep")}` : `${T_("rPlayer", { n })}: ${IN_TOURNEY ? T_("rOffline") : T_("rFree")}`; // en torneos, el puesto vacío es alguien que aún no se conecta
     card.appendChild(t);
     if (!s && !myRole && !AUTO && !NOSEAT && !TM.t && !wantSpec) { // en torneos los puestos se asignan solos a quienes se enfrentan
       const b = document.createElement("button");
       b.type = "button"; b.className = "action-pill gold"; b.textContent = T_("rTake", { n });
       b.onclick = () => claimSeat(n);
       card.appendChild(b);
+    }
+    if (!s && IN_TOURNEY) { // puesto aún vacío: 10 espacios para sus Axies, igual que el otro jugador
+      const th = document.createElement("div"); th.className = "acards";
+      th.innerHTML = '<figure class="acard lock empty"><span>—</span></figure>'.repeat(10);
+      card.appendChild(th);
     }
     if (s && s.ids) {
       const th = document.createElement("div"); th.className = "acards";

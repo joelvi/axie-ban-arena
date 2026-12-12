@@ -118,7 +118,7 @@ button:focus-visible,input:focus-visible,label:focus-visible{outline:3px solid v
 /* Salas en vivo */
 #lobby{z-index:200}
 textarea.text-input{resize:vertical}
-.seat-card{background:rgba(var(--sh),calc(.3*var(--k)));border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.seat-card{background:var(--panel);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .seat-card.me{border-color:var(--gold)}
 .thumbs{display:flex;flex-wrap:wrap;gap:4px}
 .thumbs img{width:38px;height:38px;object-fit:contain;background:rgba(var(--sh),calc(.35*var(--k)));border-radius:6px}
@@ -314,3 +314,6 @@ body.lock-hit::after{content:"";position:fixed;inset:0;z-index:900;pointer-event
 
 /* Axies bloqueados en partidas de torneo */
 .text-input.locked{opacity:.75;cursor:not-allowed;background:var(--panel-2,rgba(0,0,0,.06))}
+
+.acard.lock.empty{opacity:.55;min-height:0;aspect-ratio:.82}
+.seat-card h4{margin:0}
