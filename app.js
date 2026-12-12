@@ -403,6 +403,7 @@ function renderLobby() {
     if (TMODE) { // partida de torneo: los Axies ya los confirmaste al inscribirte, aquí solo se muestran
       const pre = (localStorage.axiePrefill || "").trim(), cur = parseIds(ta.value).join(" ");
       ta.readOnly = true; ta.classList.add("locked"); $("ids-lock").classList.remove("hidden");
+      ta.classList.add("hidden"); $("ids-preview").classList.add("hidden"); const lb = document.querySelector('#setup-box label[for="ids-input"]'); if (lb) lb.classList.add("hidden"); // oculto: ya están guardados y nadie puede tocarlos
       if (pre && cur !== parseIds(pre).join(" ")) { ta.value = pre; ta.dispatchEvent(new Event("input")); }
     }
     if (!ta.value && mine.ids) ta.value = mine.ids.join(" ");
@@ -447,7 +448,7 @@ function joinRoom(c) {
   code = c.toUpperCase();
   room = db.ref("rooms/" + code);
   sessionStorage.axieRoom = code;
-  try { window.history.replaceState(null, "", "?sala=" + code); } catch (e) { /* no crítico */ }
+  try { window.history.replaceState(null, "", TMODE ? location.search : "?sala=" + code); } catch (e) { /* no crítico */ }
   renderLobby(); // muestra la sala al instante, sin esperar a la red
   room.child("seats").on("value", (s) => {
     seats = s.val() || {};
