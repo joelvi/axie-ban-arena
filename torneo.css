@@ -328,3 +328,13 @@ details.hist.hid summary{color:var(--muted)}
 .pl-row.on{background:rgba(242,193,78,.18);outline:1px solid var(--gold)}
 .pl-row small{color:var(--muted);font-family:monospace;font-size:.75rem}
 .pl-empty{margin:8px;color:var(--muted);font-size:.9rem}
+
+/* Ver a un jugador en grande dentro de un enfrentamiento */
+.focus-row{display:flex}
+.duel-cards.has-focus{grid-template-columns:1fr}
+.pcard.focused .acards{gap:clamp(8px,2vw,16px)}
+.pcard.focused .acard figcaption{font-size:clamp(.7rem,2.6vw,1rem)}
+.pcard.shrunk{padding:10px 14px;gap:8px;order:2;opacity:.85}
+.pcard.shrunk>:not(header):not(.focus-row){display:none}
+.pcard.shrunk h3{font-size:1rem}
+.pcard.focused{order:1}

@@ -582,6 +582,7 @@ async function releaseAxies() {
 // ---------- Salas de los enfrentamientos en curso (para mostrar baneos y estado en Participantes) ----------
 const rgRefs = {};
 let elimOpen = false;
+const duelFocus = {}; // enfrentamiento -> puesto que se ve en grande (0 = los dos iguales)
 document.addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("elim")) elimOpen = e.target.open; }, true);
 function activeMatches() {
   if (!T.bracket || !T.draw || !drawDone() || !T.meta || T.meta.status !== "progreso") return [];
@@ -630,10 +631,12 @@ function renderPlayers() {
   // Enfrentamientos en curso: arriba, con marcador, baneos y borde animado
   act.sort((x, y) => (lastNums[x.id] || 0) - (lastNums[y.id] || 0)).forEach((m) => {
     const g = T.rg[m.id], k = Math.ceil(Math.log2(n)), ba = bansOf(m, m.a), bb = bansOf(m, m.b);
-    const extra = (ids) => `<div class="pbans"><b>🔒 Axies baneados: ${ids.length}</b>${ids.length ? `<div class="acards">${thumbs(ids).replace(/class="acard"/g, 'class="acard banned"')}</div>` : ""}</div>`;
+    const f = duelFocus[m.id] || 0, big = (s) => (f ? (f === s ? " focused" : " shrunk") : "");
+    const fbtn = (s) => `<div class="focus-row"><button type="button" class="hud-btn" data-focus="${esc(m.id)}|${s}">${f === s ? "↩ Ver a los dos" : f ? "🔍 Ver a este jugador" : "🔍 Ver Axies en grande"}</button></div>`;
+    const extra = (ids, s) => fbtn(s) + `<div class="pbans"><b>🔒 Axies baneados: ${ids.length}</b>${ids.length ? `<div class="acards">${thumbs(ids).replace(/class="acard"/g, 'class="acard banned"')}</div>` : ""}</div>`;
     h += `<section class="duel"><div class="duel-head"><span>⚔️ ${esc(roundName(m, k))}${lastNums[m.id] ? " · #" + lastNums[m.id] : ""} · mejor de ${m.bo}</span><span class="duel-state">${phaseTxt(g)}</span></div>`
       + `<div class="duel-score"><span>${pn(m.a)}</span><strong>${m.wa || 0} - ${m.wb || 0}</strong><span>${pn(m.b)}</span></div>`
-      + `<div class="duel-cards">${card(m.a, " fighting", extra(ba))}${card(m.b, " fighting", extra(bb))}</div></section>`;
+      + `<div class="duel-cards${f ? " has-focus" : ""}">${card(m.a, " fighting" + big(m.a), extra(ba, m.a))}${card(m.b, " fighting" + big(m.b), extra(bb, m.b))}</div></section>`;
   });
   const rest = [], gone = [];
   for (let i = 1; i <= n; i++) if (!inFight.has(i)) (out.has(i) ? gone : rest).push(i);
@@ -799,6 +802,7 @@ document.addEventListener("click", async (e) => {
   if (e.target.id === "btn-replay") { playRace(now()); }
   const c = e.target.closest("[data-copy]"); if (c) copyText(c.dataset.copy);
   const ci = e.target.closest("[data-copyinput]"); if (ci) copyText($(ci.dataset.copyinput).value);
+  const fo = e.target.closest("[data-focus]"); if (fo) { const [fm, fs] = fo.dataset.focus.split("|"); duelFocus[fm] = duelFocus[fm] === +fs ? 0 : +fs; renderPlayers(); const el = $("pl-" + fs); if (el && duelFocus[fm]) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   const u = e.target.closest("[data-unlock]"); if (u && staff()) unlockPlayer(+u.dataset.unlock);
   const cx = e.target.closest("[data-cancel]"); if (cx) cancelTournament(cx.dataset.cancel);
   const dl = e.target.closest("[data-del]"); if (dl) deleteTournament(dl.dataset.del);
