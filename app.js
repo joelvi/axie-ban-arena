@@ -546,7 +546,8 @@ function showCurtain(actor) {
 }
 $("btn-curtain-ready").addEventListener("click", () => $("privacy-curtain").classList.add("hidden"));
 
-const goHome = () => { sessionStorage.removeItem("axieRoom"); location.href = TMODE ? "torneo.html?t=" + TM.t : location.pathname; };
+const goHome = () => { sessionStorage.removeItem("axieRoom"); location.href = TM.t ? "torneo.html?t=" + TM.t : location.pathname; };
+if (TM.t && $("btn-home")) { $("btn-home").setAttribute("data-i18n", "hBackT"); $("btn-home").textContent = t("hBackT"); $("btn-home").title = t("hBackT"); }
 ["btn-home", "btn-leave-room", "btn-leave-local"].forEach((id) => $(id).addEventListener("click", goHome));
 
 $("btn-local").addEventListener("click", () => {
@@ -602,12 +603,15 @@ function renderMatch() {
     h += `<div class="mdone"><h4>${t("mDoneH")}</h4><p>${t("mDoneP", { w: nmOf(tm.winner === tm.a ? "a" : "b"), a: sc(L), b: sc(R) })}</p><button type="button" class="action-pill gold" id="btn-back-t">${t("mBack")}</button></div>`;
   } else {
     h += `<div class="mfriend"><h4>${t("mFriendH")}</h4><p>${t("mRonin", { n: nmOf(opp) })}</p>${wallet ? `<div class="paste-row"><code>${esc(wallet)}</code><button type="button" class="mini-btn" data-copyw="${esc(wallet)}">${t("copy")}</button></div>` : `<p class="muted">${t("mNoWallet")}</p>`}<p class="muted">${t("mFriendP")}</p></div>`;
-    h += `<h4 class="center">${t("mAsk", { g })}</h4>`;
-    const blocked = !!tm.dispute;
-    h += `<div class="vote-row"><button type="button" class="vote ${mine === L ? "sel" : ""}" data-vote="${L}" ${blocked ? "disabled" : ""}>${t("mWon", { n: nmOf(L) })}</button><button type="button" class="vote ${mine === R ? "sel" : ""}" data-vote="${R}" ${blocked ? "disabled" : ""}>${t("mWon", { n: nmOf(R) })}</button></div>`;
+    h += `<h4 class="center">${t("mAsk")}</h4><p class="muted center">${t("mAskP")}</p>`;
+    const blocked = !!tm.dispute, pairs = Series.options(tm).map((o) => ({ abs: o[0] + "-" + o[1], me: mySide === "a" ? o[0] : o[1], rv: mySide === "a" ? o[1] : o[0] }));
+    const btn = (p) => `<button type="button" class="vote ${mine === p.abs ? "sel" : ""}" data-vote="${p.abs}" ${blocked ? "disabled" : ""}>${p.me} – ${p.rv}</button>`;
+    h += `<div class="score-block"><b>${t("mIWon")}</b><div class="vote-row sc">${pairs.filter((p) => p.me > p.rv).sort((x, y) => x.rv - y.rv).map(btn).join("")}</div></div>`;
+    h += `<div class="score-block"><b>${t("mILost")}</b><div class="vote-row sc">${pairs.filter((p) => p.me < p.rv).sort((x, y) => x.me - y.me).map(btn).join("")}</div></div>`;
+    const mp = mine && pairs.find((p) => p.abs === mine);
     if (blocked) h += `<p class="mwarn">${t("mDisp")}</p>`;
-    else if (mine) h += `<p class="muted center">${t("mMine", { n: nmOf(mine) })}</p>`;
-    else if (tm.vt) h += `<p class="mwarn">${t("mMism", { vt: tm.vt, g, last: tm.vt === 2 ? t("mLast") : "" })}</p>`;
+    else if (mp) h += `<p class="muted center">${t("mMine", { r: mp.me + " – " + mp.rv })}</p>`;
+    else if (tm.vt) h += `<p class="mwarn">${t("mMism", { vt: tm.vt, last: tm.vt === 2 ? t("mLast") : "" })}</p>`;
     else h += `<p class="muted center">${t("mHint")}</p>`;
   }
   body.innerHTML = h;

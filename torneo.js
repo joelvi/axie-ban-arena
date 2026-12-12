@@ -673,7 +673,7 @@ function renderAnnounce() {
     const sec = T.sec[e.id], det = sec ? ` Cambió <b>#${esc(sec.old)}</b> por <b>#${esc(sec.new)}</b>.` : " Los IDs se mostrarán cuando se liberen los Axies.";
     return `<div class="an chg"><span>✏️ ${nm(e.slot)} modificó el Axie n.º ${(+e.pos || 0) + 1} de su lista.${det}</span>${why}${when(e.at)}</div>`;
   };
-  const dsp = disp.map((x) => `<div class="an dsp"><span>⚠️ Disputa en la partida #${lastNums[x.id] || "—"}: ${pl(x.a)} y ${pl(x.b)} no coincidieron 3 veces sobre quién ganó la partida ${Series.gameNo(x)}.${staff() ? " Decide quién ganó:" : " La administración decidirá."}</span>${staff() ? `<span class="dbtns"><button type="button" class="hud-btn" data-dis="${x.id}|a">Ganó ${pn(x.a)}</button><button type="button" class="hud-btn" data-dis="${x.id}|b">Ganó ${pn(x.b)}</button></span>` : ""}</div>`).join("");
+  const dsp = disp.map((x) => `<div class="an dsp"><span>⚠️ Disputa en la partida #${lastNums[x.id] || "—"}: ${pl(x.a)} y ${pl(x.b)} no coincidieron 3 veces sobre el resultado final de la serie.${staff() ? " Decide quién ganó:" : " La administración decidirá."}</span>${staff() ? `<span class="dbtns"><button type="button" class="hud-btn" data-dis="${x.id}|a">Ganó ${pn(x.a)}</button><button type="button" class="hud-btn" data-dis="${x.id}|b">Ganó ${pn(x.b)}</button></span>` : ""}</div>`).join("");
   box.innerHTML = `<h3>📢 Anuncios</h3>${dsp}${list.slice(0, 3).map(item).join("")}${list.length > 3 ? `<details><summary>Ver ${list.length - 3} anterior(es)</summary>${list.slice(3).map(item).join("")}</details>` : ""}`;
 }
 
@@ -826,7 +826,7 @@ document.addEventListener("click", async (e) => {
   const ed = e.target.closest("[data-edit]"); if (ed) editPlayer(+ed.dataset.edit);
   const t = e.target.closest("[data-t]"); if (t) openTourney(t.dataset.t);
   const tg = e.target.closest("[data-toggle]"); if (tg) toggleAccess(tg.dataset.toggle);
-  const ds = e.target.closest("[data-dis]"); if (ds && staff()) { const [mid, sd] = ds.dataset.dis.split("|"); const x = T.bracket[mid]; if (x && x.dispute) addGame(mid, sd, 1); }
+  const ds = e.target.closest("[data-dis]"); if (ds && staff()) { const [mid, sd] = ds.dataset.dis.split("|"); const x = T.bracket[mid]; if (x && x.dispute) resolve(x, sd); }
   const gr = e.target.closest("[data-grant]"); if (gr) grantEdit(+gr.dataset.grant);
   const rv2 = e.target.closest("[data-revoke]"); if (rv2) revokeGrant(+rv2.dataset.revoke);
   const cd = e.target.closest("[data-cdel]"); if (cd && canMod()) db.ref(`${base()}/chat/${cd.dataset.cdel}`).remove();
@@ -927,7 +927,7 @@ function openRoom(id) {
     localStorage.axiePrefill = my.join(" "); localStorage.axieName = mine.name || "";
     q = "&j=" + seatOf(m, me.slot) + "&t=" + tid + "&mid=" + encodeURIComponent(id) + "&ps=" + me.slot + who;
   } else localStorage.removeItem("axiePrefill");
-  window.open("index.html?sala=" + roomCode(m) + q, "_blank");
+  location.href = "index.html?sala=" + roomCode(m) + q; // misma pestaña
 }
 function matchCard(m, num) {
   const row = (s, w, side) => {

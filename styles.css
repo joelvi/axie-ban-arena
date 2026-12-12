@@ -317,3 +317,7 @@ body.lock-hit::after{content:"";position:fixed;inset:0;z-index:900;pointer-event
 
 .acard.lock.empty{opacity:.55;min-height:0;aspect-ratio:.82}
 .seat-card h4{margin:0}
+
+/* Resultado final de la serie */
+.score-block{margin-top:12px}.score-block>b{display:block;margin-bottom:6px;color:var(--gold)}
+.vote-row.sc{display:flex;flex-wrap:wrap;gap:10px}.vote-row.sc .vote{flex:1 1 90px;min-width:90px}

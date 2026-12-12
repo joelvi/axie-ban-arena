@@ -443,10 +443,10 @@
           ".write": "(auth != null && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || ((root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/admin').exists() || root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/helper').exists()) && (root.child('tlist/' + $t + '/orgH').val() === 'owner' || root.child('orgs/' + root.child('tlist/' + $t + '/orgH').val()).exists())))) || (auth != null && root.child('tourn/' + $t + '/' + 'uids/' + auth.uid).exists())",
           "$m": {
             "va": {
-              ".validate": "newData.val() === 'a' || newData.val() === 'b'"
+              ".validate": "newData.isString() && newData.val().matches(/^[0-7]-[0-7]$/)"
             },
             "vb": {
-              ".validate": "newData.val() === 'a' || newData.val() === 'b'"
+              ".validate": "newData.isString() && newData.val().matches(/^[0-7]-[0-7]$/)"
             },
             "vt": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
