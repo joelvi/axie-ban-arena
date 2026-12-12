@@ -327,6 +327,10 @@ async function openTourney(id) {
   if (!meta) { localStorage.removeItem("axieTid"); return showErr("Ese torneo no existe."); }
   if (meta.v !== 2) { localStorage.removeItem("axieTid"); return showErr("Ese torneo es de la versión anterior (sin Axies privados) y ya no se puede abrir. Crea uno nuevo; el administrador supremo puede cancelar el viejo desde la lista."); }
   tid = id; localStorage.axieTid = id;
+  try { // al volver de una sala: misma pestaña y misma posición en la que estabas
+    const bk = JSON.parse(sessionStorage.axieBack || "null"); sessionStorage.removeItem("axieBack");
+    if (bk && bk.t === id && ["players", "draw", "bracket"].includes(bk.tab)) { tab = bk.tab; [400, 1200, 2200].forEach((ms) => setTimeout(() => window.scrollTo(0, bk.y || 0), ms)); }
+  } catch (e) { /* sin almacenamiento */ }
   $("v-home").classList.add("hidden"); $("v-t").classList.remove("hidden"); $("t-home").classList.remove("hidden");
   if (window.Fiesta) Fiesta.watch(db, id, () => me.slot);
   db.ref("tlist/" + id).on("value", (s) => { T.meta = s.val(); if (!T.meta) { showErr("Ese torneo no existe."); return; } if (T.meta.hidden && !isOwner) { showErr("Este torneo no está disponible."); return; } if (T.meta.hidden) $("t-error").classList.add("hidden"); syncPrivate(); render(); }, showErr);
@@ -927,6 +931,7 @@ function openRoom(id) {
     localStorage.axiePrefill = my.join(" "); localStorage.axieName = mine.name || "";
     q = "&j=" + seatOf(m, me.slot) + "&t=" + tid + "&mid=" + encodeURIComponent(id) + "&ps=" + me.slot + who;
   } else localStorage.removeItem("axiePrefill");
+  try { sessionStorage.axieBack = JSON.stringify({ t: tid, tab, y: window.scrollY }); } catch (e) { /* sin almacenamiento */ }
   location.href = "index.html?sala=" + roomCode(m) + q; // misma pestaña
 }
 function matchCard(m, num) {
