@@ -70,7 +70,7 @@ const T = { rg: {}, meta: null, players: {}, draw: null, bracket: null, presence
 const TS = () => firebase.database.ServerValue.TIMESTAMP;
 const isDuo = () => !!T.meta && T.meta.mode === "duo";
 const NMAX = () => (isDuo() ? 40 : 20); // un duo se llama «A & B»
-const unit = (n, mode) => (mode === "duo" ? (n === 1 ? "pareja" : "parejas") : n === 1 ? "jugador" : "jugadores");
+const unit = (n, mode) => (mode === "duo" ? (n === 1 ? "duo" : "duos") : n === 1 ? "jugador" : "jugadores");
 const myPW = () => (window.Perfil && Perfil.pw()) || "";
 const nrm = (w) => String(w || "").trim().toLowerCase().replace(/^ronin:/, "0x");
 let nameFilled = false, orgInfo = null, lastNums = {}, isOwner = false, lastList = null, autoBusy = false, lastAuto = "", lastCheck = 0;
@@ -394,7 +394,7 @@ function renderForm() {
   $("f-pwbox").classList.toggle("hidden", !myPW()); $("f-pw").textContent = myPW();
   $("f-duo").classList.toggle("hidden", !duo);
   $("f-name").maxLength = NMAX();
-  $("f-name-l").textContent = duo ? ($("f-solo").checked ? "Tu nombre en este torneo (tu usuario, porque juegas solo)" : "Nombre de la pareja (se arma solo con los dos usuarios)") : "Tu nombre en este torneo (máx. 20). Viene con tu usuario; puedes poner otro apodo";
+  $("f-name-l").textContent = duo ? ($("f-solo").checked ? "Tu nombre en este torneo (tu usuario, porque juegas solo)" : "Nombre del duo (se arma solo con los dos usuarios)") : "Tu nombre en este torneo (máx. 20). Viene con tu usuario; puedes poner otro apodo";
   // Mi Ronin personal queda registrada en mi puesto: de ahí sale mi progreso en la Sala de la Fama
   if (!tst && prof && !closed() && nrm(T.pw[s]) !== nrm(myPW()) && pwSent !== s + ":" + myPW()) { pwSent = s + ":" + myPW(); db.ref(`${base()}/pw/${s}`).set(myPW()).catch(showErr); }
   const rw = T.wallets[s] || "", remoteLoan = !!rw && prof && nrm(rw) !== nrm(myPW());
@@ -620,7 +620,7 @@ function renderPlayers() {
     const p = T.players[i], st = !p || !(p.joined || p.name) ? "vac" : p.ready ? "ok" : "wip", own = i === me.slot;
     h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}${cls}"><header><span class="num">${i}</span><h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>${own ? "Tú" : claimed(i) ? "🔐" : ""}</small></header>`;
     h += extra;
-    if (isDuo() && T.pn2[i]) h += `<p class="duo-with">👥 Pareja de <b>${esc(T.pn2[i])}</b></p>`;
+    if (isDuo() && T.pn2[i]) h += `<p class="duo-with">👥 Duo</p>`;
     else if (isDuo() && p && p.ready) h += `<p class="duo-with">🙋 Juega solo</p>`;
     if (st !== "vac") {
       const ids = idsOf(i);
@@ -1097,7 +1097,7 @@ async function editPlayer(slot) {
   if (slot < T.meta.size) buttons.push({ label: "Guardar y siguiente ›", kind: "gold", keep: true, onClick: (el, done) => save(done, true) });
   const pr = window.modalBox({
     icon: "✏️", title: `Registrar datos · puesto ${slot}`, html: true,
-    body: `<div class="mbox-form"><label for="ed-name">${isDuo() ? "Nombre de la pareja, ej: Ana &amp; Luis (máx. 40)" : "Nombre (máx. 20 caracteres)"}</label><input id="ed-name" class="text-input" maxlength="${NMAX()}"><label for="ed-wallet">Ronin de la cuenta con la que jugará</label><input id="ed-wallet" class="text-input" placeholder="ronin:0x…"><label for="ed-pw">Ronin personal (Sala de la Fama, opcional)</label><input id="ed-pw" class="text-input" placeholder="0x… Si lo dejas vacío, no cuenta para la Sala de la Fama">${isDuo() ? '<label for="ed-pn2">Usuario del compañero (opcional)</label><input id="ed-pn2" class="text-input" maxlength="16"><label for="ed-pw2">Ronin personal del compañero (opcional)</label><input id="ed-pw2" class="text-input" placeholder="0x…">' : ""}<label for="ed-ids">Los 10 Axies (IDs)</label><textarea id="ed-ids" class="text-input" rows="3"></textarea><span class="hint">🔐 Cuando el jugador entre con su código, sus Axies pasan a ser privados: nadie más podrá verlos ni editarlos, tú tampoco.${hasIds ? " Ya hay Axies guardados y no se muestran: si lo dejas vacío se conservan; si escribes 10 IDs, los reemplazas." : ""}</span><label class="chk"><input type="checkbox" id="ed-ready"> Marcar como listo (confirmar sus Axies)</label><div class="err" id="ed-err"></div></div>`,
+    body: `<div class="mbox-form"><label for="ed-name">${isDuo() ? "Nombre del duo, ej: Ana &amp; Luis (máx. 40)" : "Nombre (máx. 20 caracteres)"}</label><input id="ed-name" class="text-input" maxlength="${NMAX()}"><label for="ed-wallet">Ronin de la cuenta con la que jugará</label><input id="ed-wallet" class="text-input" placeholder="ronin:0x…"><label for="ed-pw">Ronin personal (Sala de la Fama, opcional)</label><input id="ed-pw" class="text-input" placeholder="0x… Si lo dejas vacío, no cuenta para la Sala de la Fama">${isDuo() ? '<label for="ed-pn2">Usuario del compañero (opcional)</label><input id="ed-pn2" class="text-input" maxlength="16"><label for="ed-pw2">Ronin personal del compañero (opcional)</label><input id="ed-pw2" class="text-input" placeholder="0x…">' : ""}<label for="ed-ids">Los 10 Axies (IDs)</label><textarea id="ed-ids" class="text-input" rows="3"></textarea><span class="hint">🔐 Cuando el jugador entre con su código, sus Axies pasan a ser privados: nadie más podrá verlos ni editarlos, tú tampoco.${hasIds ? " Ya hay Axies guardados y no se muestran: si lo dejas vacío se conservan; si escribes 10 IDs, los reemplazas." : ""}</span><label class="chk"><input type="checkbox" id="ed-ready"> Marcar como listo (confirmar sus Axies)</label><div class="err" id="ed-err"></div></div>`,
     buttons
   });
   $("ed-name").value = p.name || ""; $("ed-wallet").value = T.wallets[slot] || ""; $("ed-pw").value = T.pw[slot] || ""; if (isDuo()) { $("ed-pn2").value = T.pn2[slot] || ""; $("ed-pw2").value = T.pw2[slot] || ""; } $("ed-ready").checked = fresh ? true : !!p.ready;

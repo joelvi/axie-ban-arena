@@ -79,11 +79,11 @@
     A("perfect", "Perfección", "Gana un torneo clásico sin perder ni una sola partida. Todo 3-0.", "gem", "mythic", (P) => P.perfect, 1, true)
   ];
 
-  // Logros propios de los duos: ids distintos, se ganan solo en torneos de duos y solo por pareja.
+  // Logros propios de los duos: ids distintos, se ganan solo en torneos de duos y solo por duo.
   // Jugar en duos nunca da logros individuales, ni al revés.
   const DN = {
     debut: ["Primer dúo", "Jueguen su primer torneo de duos juntos."],
-    first: ["Cerebro compartido", "Ganen su primera serie como pareja. Cuenta todas las victorias."],
+    first: ["Cerebro compartido", "Ganen su primera serie como duo. Cuenta todas las victorias."],
     r1: ["Dos cabezas, una ronda", "Ganen una serie de la Ronda 1 de Winners."],
     sweep: ["Sincronía perfecta", "Ganen una serie sin perder ni una sola partida (series de 3 o más)."],
     rec: ["Segundo aire", "Ganen una serie en el Losers Bracket. Cuenta cada vez."],
@@ -93,19 +93,19 @@
     streak10: ["Dúo imparable", "Encadenen 10 victorias de serie seguidas."],
     vet5: ["Compañeros de batalla", "Jueguen 5 torneos de duos juntos."],
     vet10: ["Hermandad", "Jueguen 10 torneos de duos juntos."],
-    w10: ["Estrategas", "Acumulen 10 series ganadas como pareja."],
-    w25: ["Mentes brillantes", "Acumulen 25 series ganadas como pareja."],
-    w50: ["Dúo legendario", "Acumulen 50 series ganadas como pareja."],
-    semi: ["Dúo semifinalista", "Lleguen a las semifinales de un torneo de 6 o más parejas."],
+    w10: ["Estrategas", "Acumulen 10 series ganadas como duo."],
+    w25: ["Mentes brillantes", "Acumulen 25 series ganadas como duo."],
+    w50: ["Dúo legendario", "Acumulen 50 series ganadas como duo."],
+    semi: ["Dúo semifinalista", "Lleguen a las semifinales de un torneo de 6 o más duos."],
     nodrop: ["Juntos no se rinden", "Lleguen a semifinales viniendo desde el Losers Bracket."],
     final: ["Dúo finalista", "Lleguen a la Gran Final."],
     champ: ["Dúo campeón", "Ganen un torneo de duos, del tamaño que sea."],
     abyss: ["Del abismo, juntos", "Sean campeones habiendo perdido al menos una serie en el camino."],
-    dynasty: ["Dinastía de dos", "Ganen 3 torneos de duos como pareja."],
-    elite16: ["Élite del Gran Clásico de duos", "Lleguen a semifinales en un Gran Clásico (16 parejas, mejor de 5)."],
-    final16: ["Finalistas del Gran Clásico de duos", "Jueguen la Gran Final de un Gran Clásico de 16 parejas."],
-    classic: ["Dúo campeón clásico", "Ganen un torneo clásico de duos: 8 o 16 parejas, series al mejor de 5."],
-    king16: ["Reyes del Gran Clásico de duos", "Ganen un Gran Clásico de 16 parejas. La corona más difícil."],
+    dynasty: ["Dinastía de dos", "Ganen 3 torneos de duos como duo."],
+    elite16: ["Élite del Gran Clásico de duos", "Lleguen a semifinales en un Gran Clásico (16 duos, mejor de 5)."],
+    final16: ["Finalistas del Gran Clásico de duos", "Jueguen la Gran Final de un Gran Clásico de 16 duos."],
+    classic: ["Dúo campeón clásico", "Ganen un torneo clásico de duos: 8 o 16 duos, series al mejor de 5."],
+    king16: ["Reyes del Gran Clásico de duos", "Ganen un Gran Clásico de 16 duos. La corona más difícil."],
     inv8: ["Dúo invicto", "Ganen un torneo clásico de duos sin perder ninguna serie."],
     inv16: ["Dúo invicto del Gran Clásico", "Ganen un Gran Clásico de duos sin perder ninguna serie."],
     perfect: ["Coordinación perfecta", "Ganen un torneo clásico de duos sin perder ni una sola partida. Todo 3-0."]
@@ -118,7 +118,7 @@
   const blank = (key, name) => ({ key, name, tournaments: 0, seriesW: 0, seriesL: 0, gamesW: 0, gamesL: 0, lWins: 0, r1Wins: 0, sweeps: 0, semis: 0, semis16: 0, noRindas: 0, finals: 0, finals16: 0, titles: 0, titles16: 0, classicTitles: 0, abyssTitles: 0, unbeaten: 0, unbeaten16: 0, perfect: 0, streakMax: 0, streakNow: 0, points: 0, hist: [], ev: [], lastAt: 0 });
 
   // kind: "solo" (por defecto: torneos individuales, una persona = su Ronin personal),
-  //       "team" (torneos de duos: cada pareja de Ronin personales es una entrada) o "dp" (torneos de duos: cada integrante suma por separado).
+  //       "team" (torneos de duos: cada duo de Ronin personales es una entrada) o "dp" (torneos de duos: cada integrante suma por separado).
   // Solo cuentan las inscripciones con Ronin personal (pw): los torneos viejos, sin ella, no entran.
   function build(tours, kind) {
     kind = kind || "solo";
@@ -127,9 +127,9 @@
     const get = (key, name) => { let p = M.get(key); if (!p) { p = blank(key, name); M.set(key, p); } if (name) p.name = name; return p; };
     tours.forEach((t) => {
       const B = t.bracket || {}, k = Math.ceil(Math.log2(t.size)), tier = tierOf(t), list = Object.values(B), fin = t.status === "final";
-      const who = (s) => { // a quién se le acredita lo que pase en este puesto (una persona, una pareja o dos personas)
+      const who = (s) => { // a quién se le acredita lo que pase en este puesto (una persona, un duo o dos personas)
         const a = norm((t.pw || {})[s]); if (!a) return [];
-        const nm = ((t.players || {})[s] || {}).name || (kind === "solo" ? "Jugador " : "Pareja ") + s;
+        const nm = ((t.players || {})[s] || {}).name || (kind === "solo" ? "Jugador " : "Duo ") + s;
         if (kind === "solo") return [get(a, nm)];
         const b = norm((t.pw2 || {})[s]); if (kind === "dp" && (!b || b === a)) return [get(a, nm)]; /* juega solo en un duo: suma como persona */ if (!b || b === a) return [];
         if (kind === "team") { const q = get([a, b].sort().join("+"), nm); q.members = [a, b]; return [q]; }

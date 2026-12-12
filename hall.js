@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const { ACH, RAR, icon, build, evaluate, loadAll, norm, tierOf, esc } = window.Logros;
 let lastSig = "", db, tours = [], ALL = new Map(), ALLD = { team: new Map() }, filter = "all", rarF = "all", mine = "", timer, md = "solo";
-const kind = () => (md === "solo" ? "solo" : "team"); // qué se está mirando: individual, parejas o jugadores en duos
+const kind = () => (md === "solo" ? "solo" : "team"); // qué se está mirando: individual, duos o jugadores en duos
 const cur = () => (md === "solo" ? ALL : ALLD.team); // tabla de perfiles del modo actual
 const counted = () => tours.filter((t) => (t.mode === "duo") === (md === "duo") && Object.keys(t.pw || {}).length); // torneos que sí cuentan (con Ronin personal)
 
@@ -46,7 +46,7 @@ function renderStats() {
 function renderBoard() {
   const L = ranked(profiles(filter)), top = L.slice(0, 3), rest = L.slice(3), solo = md === "solo";
   if (!L.length) {
-    $("h-podium").innerHTML = `<div class="empty"><div class="empty-ico">🏛️</div><h3>${solo ? "La sala espera a sus primeros héroes" : "La sala de duos espera a sus primeras parejas"}</h3><p>${solo ? "Cuando se juegue la primera serie de un torneo con perfiles, aparecerán aquí los puntos, los títulos y los logros." : "Cuando se juegue la primera serie de un torneo de duos con perfiles, aparecerán aquí las parejas y sus puntos."}</p></div>`;
+    $("h-podium").innerHTML = `<div class="empty"><div class="empty-ico">🏛️</div><h3>${solo ? "La sala espera a sus primeros héroes" : "La sala de duos espera a sus primeros duos"}</h3><p>${solo ? "Cuando se juegue la primera serie de un torneo con perfiles, aparecerán aquí los puntos, los títulos y los logros." : "Cuando se juegue la primera serie de un torneo de duos con perfiles, aparecerán aquí las parejas y sus puntos."}</p></div>`;
     $("h-rank").innerHTML = ""; return;
   }
   const order = top.length === 3 ? [1, 0, 2] : top.length === 2 ? [1, 0] : [0];
@@ -73,7 +73,7 @@ function renderChamps() {
   $("h-champs").innerHTML = fin.map((t) => {
     const tr = tierOf(t), nm = (t.players[t.champion] || {}).name || "Jugador " + t.champion, a1 = norm((t.pw || {})[t.champion]), a2 = norm((t.pw2 || {})[t.champion]), w = t.mode === "duo" ? (a1 && a2 ? [a1, a2].sort().join("+") : "") : a1;
     const r = tr.k === "gran" ? "mythic" : tr.k === "clasico" ? "legendary" : "epic";
-    return `<button type="button" class="champ ${tr.k}" ${w ? `data-k="${esc(w)}"` : ""}><span class="champ-ico">${icon("trophy", r)}</span><span class="champ-tag">${tr.n} · ${t.size} ${t.mode === "duo" ? "parejas" : "jugadores"}</span><b>${esc(nm)}</b><small>${esc(t.name)}</small><small>${fmtDate(t.created)}</small></button>`;
+    return `<button type="button" class="champ ${tr.k}" ${w ? `data-k="${esc(w)}"` : ""}><span class="champ-ico">${icon("trophy", r)}</span><span class="champ-tag">${tr.n} · ${t.size} ${t.mode === "duo" ? "duos" : "jugadores"}</span><b>${esc(nm)}</b><small>${esc(t.name)}</small><small>${fmtDate(t.created)}</small></button>`;
   }).join("");
 }
 
@@ -81,7 +81,7 @@ function renderAchievements() {
   const solo = md === "solo", C = cur();
   const total = C.size || 1, MP = solo && mine ? ALL.get(mine) : null, ev = MP ? Object.fromEntries(evaluate(MP).map((r) => [r.a.id, r])) : {};
   $("h-rarf").innerHTML = ['all', ...Object.keys(RAR)].map((k) => `<button type="button" class="rf${rarF === k ? " on" : ""}" data-r="${k}"${k !== "all" ? ` style="--rc:${RAR[k].c}"` : ""}>${k === "all" ? "Todos" : RAR[k].n}</button>`).join("");
-  $("h-mine").innerHTML = !solo ? "Aquí se cuentan los logros de las parejas. Toca una pareja del ranking para ver los suyos." : MP ? `Mostrando tu progreso como <b>${esc(MP.name)}</b> · ${doneList(MP).length} de ${ACH.length} logros. ${window.Perfil && Perfil.has() ? "" : '<button type="button" class="linkbtn" id="h-unw">Cambiar wallet</button>'}`
+  $("h-mine").innerHTML = !solo ? "Aquí se cuentan los logros de los duos. Toca un duo del ranking para ver los suyos." : MP ? `Mostrando tu progreso como <b>${esc(MP.name)}</b> · ${doneList(MP).length} de ${ACH.length} logros. ${window.Perfil && Perfil.has() ? "" : '<button type="button" class="linkbtn" id="h-unw">Cambiar wallet</button>'}`
     : `<span>Para ver tu progreso, entra con tu perfil (el botón 👤 de arriba) o escribe tu Ronin personal:</span> <span class="wl"><input id="h-wal" class="text-input" placeholder="ronin:… o 0x…" /><button type="button" class="mini-btn" id="h-setw">Ver</button></span>`;
   const list = ACH.filter((a) => rarF === "all" || a.r === rarF).sort((a, b) => RAR[a.r].w - RAR[b.r].w);
   $("h-ach").innerHTML = list.map((a) => {
