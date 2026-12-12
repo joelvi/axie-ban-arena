@@ -311,3 +311,6 @@ body.lock-hit::after{content:"";position:fixed;inset:0;z-index:900;pointer-event
 }
 @media (max-width:900px){.bottom-dock{grid-template-columns:minmax(0,1fr);padding-left:10px;padding-right:10px}.dock-wing{box-sizing:border-box;min-width:0}.confirm-ban-panel.in-dock{box-sizing:border-box;min-width:0}}
 .arena-wrapper{grid-template-columns:minmax(0,1fr)}.bottom-dock,.battle-stage{min-width:0}
+
+/* Axies bloqueados en partidas de torneo */
+.text-input.locked{opacity:.75;cursor:not-allowed;background:var(--panel-2,rgba(0,0,0,.06))}

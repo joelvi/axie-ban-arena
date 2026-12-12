@@ -400,6 +400,11 @@ function renderLobby() {
   $("setup-box").classList.toggle("hidden", !mine);
   if (mine) {
     const ta = $("ids-input");
+    if (TMODE) { // partida de torneo: los Axies ya los confirmaste al inscribirte, aquí solo se muestran
+      const pre = (localStorage.axiePrefill || "").trim(), cur = parseIds(ta.value).join(" ");
+      ta.readOnly = true; ta.classList.add("locked"); $("ids-lock").classList.remove("hidden");
+      if (pre && cur !== parseIds(pre).join(" ")) { ta.value = pre; ta.dispatchEvent(new Event("input")); }
+    }
     if (!ta.value && mine.ids) ta.value = mine.ids.join(" ");
     else if (!ta.value && localStorage.axiePrefill) { ta.value = localStorage.axiePrefill; ta.dispatchEvent(new Event("input")); }
     $("btn-ready").textContent = mine.ready ? "Cancelar listo" : "Listo";
