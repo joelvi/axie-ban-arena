@@ -469,3 +469,9 @@ body.tab-bk{--wmax:2400px}
 .bk-info{position:absolute;left:0;right:0;top:6px;margin:0;max-height:46vh;overflow:auto}
 .top-act{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
 .duel-score{grid-template-columns:auto;justify-items:center}
+/* Fondo de temporada: el bracket va sobre un panel sólido para que no se mezcle */
+.bscroll{background:var(--panel,var(--surface));border:1px solid var(--line-soft);border-radius:16px;padding:20px 14px 18px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.mcard{background:var(--panel,var(--surface))}
+.mcard.live{background:linear-gradient(180deg,rgba(96,165,250,.1),transparent 60%),var(--panel,var(--surface))}
+.mrow.win{background:linear-gradient(90deg,rgba(52,211,153,.18),transparent 75%),var(--panel,var(--surface))}
+.bscroll>.bround .mcard{box-shadow:0 4px 12px rgba(var(--sh),calc(.22*var(--k)))}
