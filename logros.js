@@ -246,6 +246,7 @@
 #lg-panel .pn-it{display:grid;grid-template-columns:46px 1fr;gap:10px;align-items:center;padding:8px;border-radius:12px;border-left:3px solid transparent}
 #lg-panel .pn-it.new{background:rgba(242,193,78,.12);border-left-color:var(--rc)}
 #lg-panel .pn-it .ic{width:46px;height:46px}#lg-panel .pn-it b{display:block;font-size:.92rem}#lg-panel .pn-it em{font-style:normal;padding:0 6px;border-radius:999px;background:var(--rc);color:#0b1020;font-size:.72rem}
+#lg-panel .pn-it{cursor:pointer}#lg-panel .pn-it:hover,#lg-panel .pn-it:focus-visible,#lg-panel .pn-it.open{background:rgba(242,193,78,.10);outline:0}#lg-panel .pn-it .pn-d{display:none;margin:6px 0 0;font-size:.82rem;line-height:1.4;color:var(--text,#e8edf7)}#lg-panel .pn-it:hover .pn-d,#lg-panel .pn-it:focus-visible .pn-d,#lg-panel .pn-it.open .pn-d{display:block}
 #lg-panel .pn-it span{font-size:.78rem;color:var(--muted,#9aa7c2)}#lg-panel .pn-e{padding:18px 12px;color:var(--muted,#9aa7c2);line-height:1.5}
 #lg-panel .pn-f{display:block;text-align:center;padding:12px;font-weight:700;color:var(--gold,#f2c14e);text-decoration:none;border-top:1px solid var(--line-soft,rgba(255,255,255,.1))}
 @media (prefers-reduced-motion:reduce){.lg-toast,.lg-toast .ic,.lg-toast::before{animation:none}}`;
@@ -320,12 +321,15 @@
     if (!again && window.firebase && firebase.apps.length && window.authReady) window.authReady.then(() => prune(firebase.database())).then((ch) => { if (ch && document.getElementById("lg-panel")) openPanel(true); }).catch(() => {});
     const w = myWal(), h = w ? histOf(w) : [], last = w ? readAt(w) : 0;
     const items = h.map((x) => { const a = ACH.find((q) => q.id === x.id) || ACH_D.find((q) => q.id === x.id); if (!a) return ""; const R = RAR[a.r];
-      return `<div class="pn-it${x.t > last ? " new" : ""}" style="--rc:${R.c}"><div class="ic">${icon(a.g, a.r)}</div><div><b>${esc(a.name)}${a.cnt && x.v > 1 ? ` <em>×${x.v}</em>` : ""}</b><span>${x.rep ? "Otra vez · " : ""}${R.n} · ${ago(x.t)}</span></div></div>`; }).join("");
+      return `<div class="pn-it${x.t > last ? " new" : ""}" style="--rc:${R.c}" tabindex="0" role="button" aria-expanded="false" title="${esc(a.name)}: ${esc(a.desc)}"><div class="ic">${icon(a.g, a.r)}</div><div><b>${esc(a.name)}${a.cnt && x.v > 1 ? ` <em>×${x.v}</em>` : ""}</b><span>${x.rep ? "Otra vez · " : ""}${R.n} · ${ago(x.t)}</span><p class="pn-d">${esc(a.desc)}</p></div></div>`; }).join("");
     const p = document.createElement("div"); p.id = "lg-panel";
     p.innerHTML = `<div class="pn-h"><b>🔔 Historial de logros</b><button type="button" class="pn-x" aria-label="Cerrar">✕</button></div><div class="pn-l">${items || `<p class="pn-e">${w ? "Todavía no has desbloqueado logros. ¡Gana tu primera serie!" : "Para ver tus logros entra a un torneo con tu código o escribe tu wallet en la Sala de la Fama."}</p>`}</div><a class="pn-f" href="hall.html">🏛️ Ir a la Sala de la Fama →</a>`;
     document.body.appendChild(p);
     if (w) { try { localStorage.setItem(RK(w), String(Date.now() + 1000)); } catch (e) {} paintBell(); }
     p.querySelector(".pn-x").addEventListener("click", closePanel);
+    const tog = (it) => { const on = !it.classList.contains("open"); p.querySelectorAll(".pn-it.open").forEach((q) => { q.classList.remove("open"); q.setAttribute("aria-expanded", "false"); }); if (on) { it.classList.add("open"); it.setAttribute("aria-expanded", "true"); } };
+    p.addEventListener("click", (e) => { const it = e.target.closest(".pn-it"); if (it) tog(it); });
+    p.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { const it = e.target.closest(".pn-it"); if (it) { e.preventDefault(); tog(it); } } });
   }
   function initBell() {
     css();
