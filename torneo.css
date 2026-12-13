@@ -489,3 +489,13 @@ body.tab-bk{--wmax:2400px}
   .bkl{animation:none}
   *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
+
+/* Conectados en el chat */
+.chat-online{border:0;background:transparent;color:var(--muted);font:700 .82rem/1.2 inherit;cursor:pointer;padding:4px 8px;border-radius:999px}
+.chat-online:hover{background:rgba(var(--wh),.08);color:var(--text)}
+.chat-who{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line-soft);background:var(--surface-2);max-height:34%;overflow:auto}
+.chat-who.hidden{display:none}
+.chat-who small{width:100%;color:var(--muted);font-weight:700}
+.who-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line-soft);background:var(--panel,var(--surface));font-size:.88rem}
+.who-chip i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.who-chip em{font-style:normal;font-size:.68rem;font-weight:800;color:var(--gold)}

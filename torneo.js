@@ -1353,11 +1353,22 @@ function sendChat() {
   lastSent = Date.now(); inp.value = ""; $("chat-note").textContent = ""; setReply(null);
   db.ref(`${base()}/chat`).push({ uid, n: chatName(), r: chatRole(), s: String(me.slot || 0), x: text, t: firebase.database.ServerValue.TIMESTAMP, ...(replyTo ? { rp: replyTo } : {}) }).catch((e) => ($("chat-note").textContent = "No se pudo enviar: " + e.message));
 }
+let whoOpen = false;
+const ROLE_TAG = { owner: "👑", admin: "ADMIN", helper: "AYUDANTE", player: "", spec: "" };
+function renderWho() { // lista de quién está conectado (se abre tocando el contador)
+  const pr = Object.values(T.presence || {}), n = pr.length;
+  $("chat-online").textContent = `🟢 ${n} conectados ${whoOpen ? "▴" : "▾"}`; $("chat-online").setAttribute("aria-expanded", whoOpen);
+  const box = $("chat-who"); box.classList.toggle("hidden", !whoOpen); if (!whoOpen) return;
+  const rank = { owner: 0, admin: 1, helper: 2, player: 3 };
+  const list = pr.slice().sort((a, b) => (rank[a.r] ?? 9) - (rank[b.r] ?? 9) || String(a.n).localeCompare(String(b.n)));
+  box.innerHTML = `<small>${esc(tt("cWho"))}</small>` + (list.length ? list.map((p) => `<span class="who-chip r-${esc(p.r)}"><i></i>${esc(p.n)}${ROLE_TAG[p.r] ? ` <em>${esc(ROLE_TAG[p.r])}</em>` : ""}</span>`).join("") : '<span class="muted">—</span>');
+}
+$("chat-online").addEventListener("click", () => { whoOpen = !whoOpen; renderWho(); });
 function updateChatUI() {
   if (!chatOn || !T.meta) return;
   const off = T.meta.status === "cancelado";
   $("chat-in").disabled = off; $("chat-in").placeholder = off ? "El torneo está cancelado" : tt("cPh");
-  $("chat-online").textContent = `🟢 ${Object.keys(T.presence).length} conectados`;
+  renderWho();
   if (canMod() !== lastMod) { lastMod = canMod(); renderChat(); }
 }
 function startChat() {

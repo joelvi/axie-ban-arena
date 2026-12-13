@@ -32,7 +32,7 @@
     const c = (e && e.code) || "";
     if (/configuration-not-found/.test(c)) return "Authentication no está iniciado: en Firebase abre Authentication, pulsa «Comenzar» y activa el método Anónimo.";
     if (/operation-not-allowed|admin-restricted/.test(c)) return "Activa el método «Anónimo» en Firebase > Authentication > Método de acceso.";
-    if (/unauthorized-domain/.test(c)) return "Añade tu dominio (joelvi.github.io) en Firebase > Authentication > Configuración > Dominios autorizados.";
+    if (/unauthorized-domain/.test(c)) return "Añade tu dominio (" + location.hostname + ") en Firebase > Authentication > Configuración > Dominios autorizados.";
     if (e && e.message === "config") return "Falta configurar Firebase en firebase-config.js.";
     return "Error de autenticación: " + ((e && (e.code || e.message)) || "desconocido");
   };
@@ -112,6 +112,80 @@
     }, 30000);
   }
   window.authReady.then(track).catch(() => { /* sin Firebase la página sigue funcionando */ });
+})();
+
+// ---------- Tiempo máximo como visitante: 10 minutos en total ----------
+// Quien no tiene perfil puede mirar 10 minutos acumulados (suma de todas sus visitas, solo con la pestaña a la vista).
+// Al agotarse, no se puede seguir sin crear el perfil o entrar. Cerrar, recargar o volver a entrar no lo reinicia:
+// el tiempo se guarda en el navegador (dos sitios) y en el servidor con el usuario anónimo.
+(function () {
+  const LIMIT = 600, K = "axieVT";
+  const tr = (k, d, v) => { try { const r = window.t && window.t(k, v); return r && r !== k ? r : d; } catch (e) { return d; } };
+  const rd = () => {
+    let a = 0, b = 0;
+    try { a = +localStorage.getItem(K) || 0; } catch (e) { /* sin almacenamiento */ }
+    try { const m = document.cookie.match(/(?:^|; )axieVT=(\d+)/); b = m ? +m[1] : 0; } catch (e) { /* sin cookies */ }
+    return Math.max(a, b);
+  };
+  const wr = (v) => {
+    try { localStorage.setItem(K, String(v)); } catch (e) { /* sin almacenamiento */ }
+    try { document.cookie = "axieVT=" + v + "; max-age=31536000; path=/; SameSite=Lax"; } catch (e) { /* sin cookies */ }
+  };
+  let used = rd(), timer = 0, gate = null, pill = null, done = false;
+  const mmss = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  const openPf = (mode) => { if (window.Perfil) Perfil.open({ why: tr("vtWhy", "Crea tu perfil o entra para seguir en la comunidad."), mode }); };
+
+  function paint() {
+    if (done) return;
+    if (!pill) {
+      pill = document.createElement("button"); pill.type = "button"; pill.id = "vt-pill";
+      pill.style.cssText = "position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;padding:6px 14px;border-radius:999px;border:1px solid var(--line,#888);background:var(--panel,#fff);color:var(--text,#222);font:700 .78rem/1.2 inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap";
+      pill.onclick = () => openPf("up"); document.body.appendChild(pill);
+    }
+    const left = Math.max(0, LIMIT - used);
+    pill.textContent = tr("vtLeft", "⏳ Visitante · te quedan {m} · Crear perfil", { m: mmss(left) });
+    pill.style.borderColor = left <= 60 ? "#e5484d" : "";
+    pill.style.color = left <= 60 ? "#e5484d" : "";
+  }
+  function block() {
+    if (gate || done) return;
+    clearInterval(timer); wr(used);
+    if (pill) { pill.remove(); pill = null; }
+    gate = document.createElement("div"); gate.id = "vt-gate"; gate.className = "overlay-modal"; gate.style.cssText = "z-index:1000;background:var(--bg,#0b1020)";
+    gate.innerHTML = `<div class="modal-card" style="max-width:460px;display:flex;flex-direction:column;gap:12px;text-align:center">
+      <div id="vt-lang" style="display:flex;justify-content:flex-end"></div>
+      <h3>${tr("vtTitle", "⏳ Terminó tu tiempo como visitante")}</h3>
+      <p style="line-height:1.55">${tr("vtP", "Como visitante puedes mirar 10 minutos en total. Para seguir en la comunidad crea tu perfil (es gratis y rápido) o entra si ya tienes uno. No perderás nada.")}</p>
+      <button type="button" id="vt-up" class="action-pill gold">${tr("vtUp", "Crear mi perfil")}</button>
+      <button type="button" id="vt-in" class="action-pill dark">${tr("vtIn", "Ya tengo perfil · Entrar")}</button></div>`;
+    document.body.appendChild(gate);
+    try { if (window.I18N) gate.querySelector("#vt-lang").appendChild(I18N.makeSelect()); } catch (e) { /* sin selector */ }
+    gate.querySelector("#vt-up").onclick = () => openPf("up");
+    gate.querySelector("#vt-in").onclick = () => openPf("in");
+    // Si alguien borra el aviso desde las herramientas del navegador, vuelve a aparecer
+    new MutationObserver(() => { if (!done && gate && !document.body.contains(gate)) document.body.appendChild(gate); }).observe(document.body, { childList: true });
+  }
+  function free() { done = true; clearInterval(timer); if (gate) { gate.remove(); gate = null; } if (pill) { pill.remove(); pill = null; } }
+  function start() {
+    if (used >= LIMIT) return block();
+    paint();
+    timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      used++;
+      if (used % 5 === 0) used = Math.max(used, rd()), wr(used); // si hay otra pestaña contando, se toma el mayor
+      if (used >= LIMIT) return block();
+      paint();
+    }, 1000);
+    addEventListener("pagehide", () => wr(used));
+    document.addEventListener("langchange", paint);
+  }
+  const boot = () => window.authReady.then(async (u) => {
+    if (!u || !u.isAnonymous) return; // con perfil o sesión iniciada: sin límite
+    try { const sv = await firebase.database().ref("visitors/" + u.uid + "/secs").once("value"); used = Math.max(used, +sv.val() || 0); } catch (e) { /* sin servidor: vale lo guardado aquí */ }
+    wr(used); start();
+    try { firebase.auth().onAuthStateChanged((x) => { if (x && !x.isAnonymous) free(); }); } catch (e) { /* sigue */ }
+  }).catch(() => { /* sin Firebase la página sigue funcionando */ });
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot) : boot();
 })();
 
 // ---------- Tema claro / oscuro / otoño ----------
