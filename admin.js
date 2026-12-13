@@ -10,6 +10,10 @@ const ago = (ms) => { const s = Math.round((now() - ms) / 1000); return s < 75 ?
 
 function msg(t) { const e = $("a-msg"); e.textContent = t; e.classList.toggle("hidden", !t); }
 
+// Aviso suave: muchas visitas y casi nada de tiempo, o navegador automatizado
+const sus = (v) => (/automatizado|Bot/.test(v.ua || "") || ((v.visits || 1) >= 10 && (v.secs || 0) / (v.visits || 1) < 20)) ? ' <span title="Muchas visitas muy cortas o navegador automático: revísalo">⚠️</span>' : "";
+const trailHtml = (t) => !t ? "—" : String(t).split(";").filter(Boolean).slice(-6).map((x) => { const [s, e] = x.split("|"); return `<span title="${esc(new Date(s * 1000).toLocaleString("es"))}"><small>${esc(new Date(s * 1000).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }))}</small> ${esc(e)}</span>`; }).join(" › ");
+
 function render() {
   const q = $("a-q").value.trim().toLowerCase(), key = $("a-sort").value;
   const day = new Date(now()); day.setHours(0, 0, 0, 0);
@@ -19,9 +23,9 @@ function render() {
     ["Países", new Set(rows.map((v) => v.c).filter(Boolean)).size]
   ].map(([l, n]) => `<div class="stat"><b>${n}</b>${l}</div>`).join("");
   $("a-rows").innerHTML = rows
-    .filter((v) => !q || `${v.name} ${v.cn} ${v.c}`.toLowerCase().includes(q))
+    .filter((v) => !q || `${v.name} ${v.cn} ${v.c} ${v.ua || ""} ${v.ref || ""}`.toLowerCase().includes(q))
     .sort((a, b) => (b[key] || 0) - (a[key] || 0))
-    .map((v) => `<tr><td><span class="on-dot ${live(v) ? "live" : ""}"></span>${live(v) ? "En línea" : "Ausente"}</td><td><strong>${esc(v.name)}</strong></td><td>${flag(v.c)} ${esc(v.cn || v.c || "—")}</td><td>${localTime(v.tz)} <small>${esc(v.tz || "")}</small></td><td>${ago(v.last)}</td><td>${v.visits || 1}</td><td>${dur(v.secs)}</td><td>${esc(v.p || "")}</td></tr>`).join("");
+    .map((v) => `<tr><td><span class="on-dot ${live(v) ? "live" : ""}"></span>${live(v) ? "En línea" : "Ausente"}</td><td><strong>${esc(v.name)}</strong></td><td>${flag(v.c)} ${esc(v.cn || v.c || "—")}</td><td>${localTime(v.tz)} <small>${esc(v.tz || "")}</small></td><td>${ago(v.last)}</td><td>${v.visits || 1}</td><td>${dur(v.secs)}</td><td>${esc(v.p || "")}</td><td>${esc(v.ua || "—")}${sus(v)}</td><td>${esc(v.ref || "directo")}</td><td class="trail">${trailHtml(v.trail)}</td></tr>`).join("");
 }
 $("a-q").addEventListener("input", render);
 $("a-sort").addEventListener("change", render);

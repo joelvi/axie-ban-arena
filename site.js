@@ -102,17 +102,37 @@
     });
   }
 
+  // Datos para que el dueño sepa quién entra: navegador/aparato, de qué sitio viene y por dónde se mueve (sin IP, sin datos personales)
+  function deviceInfo() {
+    const u = navigator.userAgent || "";
+    const br = /Edg\//.test(u) ? "Edge" : /OPR\/|Opera/.test(u) ? "Opera" : /Firefox\//.test(u) ? "Firefox" : /Chrome\//.test(u) ? "Chrome" : /Safari\//.test(u) ? "Safari" : /bot|crawl|spider|headless|curl|python|node/i.test(u) ? "Bot" : "Otro";
+    const os = /Windows/.test(u) ? "Windows" : /Android/.test(u) ? "Android" : /iPhone|iPad|iPod/.test(u) ? "iOS" : /Mac OS/.test(u) ? "Mac" : /Linux/.test(u) ? "Linux" : "?";
+    const mv = /Mobi|Android|iPhone|iPad/.test(u) ? "móvil" : "PC";
+    const hl = navigator.webdriver ? " · automatizado" : "";
+    return (br + " · " + os + " · " + mv + hl).slice(0, 40);
+  }
+  function refHost() { try { const h = document.referrer ? new URL(document.referrer).hostname : ""; return h === location.hostname ? "" : h.slice(0, 40); } catch (e) { return ""; } }
+  let trail = [], trailRef = null, lastEv = "";
+  window.vlog = function (e) { // recuerda las últimas acciones (máx. 12) en visitors/<uid>/trail
+    try {
+      e = String(e).replace(/[|;]/g, " ").slice(0, 28); if (!e || e === lastEv) return; lastEv = e;
+      trail.push(Math.floor(Date.now() / 1000) + "|" + e); trail = trail.slice(-12);
+      if (trailRef) trailRef.set(trail.join(";").slice(-460));
+    } catch (er) { /* sin registro */ }
+  };
+
   async function track(user) {
     const name = await askName();
     const adm = document.getElementById("c-admin"); if (adm && !adm.value && name !== "Visitante") adm.value = name.slice(0, 20); // el administrador viene con tu usuario (editable)
     const ref = firebase.database().ref("visitors/" + user.uid), TS = firebase.database.ServerValue.TIMESTAMP;
     const g = await geo();
-    const base = { name, c: g.c, cn: g.cn, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "", p: PAGE, last: TS };
+    const base = { name, c: g.c, cn: g.cn, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "", p: PAGE, last: TS, ua: deviceInfo(), ref: refHost() };
     const snap = await ref.once("value");
     if (!snap.exists()) Object.assign(base, { first: TS, visits: 1, secs: 0 });
     else if (!sessionStorage.axieCounted) base.visits = firebase.database.ServerValue.increment(1);
     sessionStorage.axieCounted = "1";
     await ref.update(base);
+    trailRef = ref.child("trail"); window.vlog("abre " + PAGE);
     // Latido cada 30 s con la pestaña visible: mide «en línea» y tiempo de uso
     setInterval(() => {
       if (document.visibilityState === "visible") ref.update({ last: TS, p: PAGE, secs: firebase.database.ServerValue.increment(30) });

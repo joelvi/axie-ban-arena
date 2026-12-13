@@ -322,6 +322,7 @@ function loadMySec() {
 }
 
 async function openTourney(id) {
+  window.vlog && vlog("torneo " + id.slice(0, 8));
   let meta;
   try { meta = (await db.ref("tlist/" + id).once("value")).val(); } catch (e) { return showErr(e); }
   if (!meta) { localStorage.removeItem("axieTid"); return showErr("Ese torneo no existe."); }
@@ -390,7 +391,7 @@ function trackLogros() {
   const w = me.slot && !(T.meta && T.meta.test) && myPW(), w2 = isDuo() ? T.pw2[me.slot] : ""; if (!w || !window.Logros || (isDuo() && !w2)) return; // solo: tu Ronin personal; duos: la de la pareja
   Logros.maybe(db, w, (isDuo() ? "d" : "") + Object.values(T.bracket || {}).filter((m) => m.winner).length + ":" + ((T.meta && T.meta.status) || ""), w2);
 }
-document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; renderNow(); } });
+document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; window.vlog && vlog("torneo " + tab); renderNow(); } });
 
 // ---------- Inscripción del jugador ----------
 // Los Axies solo los puede leer su dueño (hasta la liberación) y se guardan aparte del resto de los datos
@@ -1347,6 +1348,7 @@ function onChat(id, isNew) {
   if (document.hidden) setTitle();
 }
 function sendChat() {
+  window.vlog && vlog("chat");
   const inp = $("chat-in"), text = inp.value.trim().slice(0, 280);
   if (!text || !db || !T.meta || T.meta.status === "cancelado") return;
   if (Date.now() - lastSent < 1500) { $("chat-note").textContent = "Vas muy rápido: espera un momento."; return; }

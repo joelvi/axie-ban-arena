@@ -35,6 +35,15 @@
         "secs": {
           ".validate": "newData.isNumber()"
         },
+        "ua": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "ref": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "trail": {
+          ".validate": "newData.isString() && newData.val().length <= 480"
+        },
         "$other": {
           ".validate": "false"
         }
