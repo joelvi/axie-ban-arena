@@ -1265,7 +1265,7 @@ function renderHistory() {
   $("hist-count").textContent = done.length ? `${done.length} partida${done.length === 1 ? "" : "s"}` : "";
   const side = (s, m, right) => {
     const win = m.winner === s, tag = win ? "VICTORIA" : m.ff === s ? "FORFEIT" : "DERROTA";
-    return `<div class="hside ${right ? "r " : ""}${win ? "win" : "lose"}"><span class="hname">${pn(s)}</span><span class="htag">${tag}</span></div>`;
+    return `<div class="hside ${right ? "r " : ""}${win ? "win" : "lose"}"><span class="hname" title="${esc((T.players[s] || {}).name || "")}">${pn(s)}</span><span class="htag">${tag}</span></div>`;
   };
   $("hist-list").innerHTML = done.length ? done.map((m) =>
     `<article class="hcard"><div class="hhead"><span>⚔️ ${esc(roundName(m, k))} · #${lastNums[m.id] || "—"}</span>${m.at ? `<time>${agoTxt(m.at)}</time>` : ""}</div><div class="hbody">${side(m.a, m, false)}<div class="hvs"><b>VS</b><span class="hscore">${m.wa || 0} – ${m.wb || 0}</span></div>${side(m.b, m, true)}</div></article>`).join("")
