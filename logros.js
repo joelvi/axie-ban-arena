@@ -141,6 +141,11 @@
       list.forEach((m, idx) => {
         // Quien ya espera en la Gran Final (aunque su rival aún no esté definido) ya cuenta como finalista
         if (m.id === "GF" && (m.a || m.b) && !(m.a && m.b)) { const r0 = rec(m.a || m.b); if (r0) { r0.fin = true; r0.semi = true; } }
+        // Puesto mínimo asegurado mientras el torneo sigue: quien ya está en la final de Winners o en la final de Losers termina al menos 3.º;
+        // quien está en la ronda previa de Losers termina al menos 4.º (así no puntúa menos que alguien ya eliminado en ese puesto)
+        [m.a, m.b].forEach((s0) => { if (!s0) return; const r0 = rec(s0); if (!r0) return;
+          if ((m.br === "W" && m.round >= k) || (m.br === "L" && m.round === 2 * (k - 1))) r0.guar = "3";
+          else if (m.br === "L" && m.round === 2 * (k - 1) - 1 && r0.guar !== "3") r0.guar = "4"; });
         if (!m.a || !m.b) return;
         let ra = rec(m.a), rb = rec(m.b); if (!ra && !rb) return;
         // Si un rival juega solo o sin Ronin personal, igual cuenta para quien sí la tiene (el rival no suma nada)
@@ -173,7 +178,7 @@
       let champ = fin ? t.champion : gf && gf.winner;
       Object.entries(R).forEach(([slot, r]) => {
         const isChamp = champ && +champ === +slot;
-        const place = isChamp ? "campeon" : gf && gf.a && gf.b && (+gf.a === +slot || +gf.b === +slot) && gf.winner ? "final" : r.place === "3" ? "3" : r.place === "4" ? "4" : r.fin ? "final" : "";
+        const place = isChamp ? "campeon" : gf && gf.a && gf.b && (+gf.a === +slot || +gf.b === +slot) && gf.winner ? "final" : r.place === "3" ? "3" : r.place === "4" ? "4" : r.fin ? "final" : r.guar || "";
         r.ps.forEach((p) => {
         p.tournaments++; p.seriesW += r.sW; p.seriesL += r.sL; p.gamesW += r.gW; p.gamesL += r.gL; p.lWins += r.lW; p.r1Wins += r.r1; p.sweeps += r.sweep;
         if (r.semi) { p.semis++; if (tier.k === "gran") p.semis16++; }
