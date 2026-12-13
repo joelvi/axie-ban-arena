@@ -23,7 +23,8 @@
     fx = document.createElement("div");
     fx.id = "inv-fx"; fx.setAttribute("aria-hidden", "true");
     const small = Math.min(innerWidth, innerHeight) < 600;
-    const nFlake = small ? 12 : 22, nDot = small ? 8 : 14, nSpark = small ? 5 : 9;
+    const lite = matchMedia("(hover: none) and (pointer: coarse)").matches; // teléfono/tableta: pocos copos para no calentar
+    const nFlake = lite ? 6 : small ? 12 : 22, nDot = lite ? 4 : small ? 8 : 14, nSpark = lite ? 3 : small ? 5 : 9;
     let h = "";
     const flake = (svg, size, t, op) => {
       h += '<i style="--x:' + rnd(-2, 98).toFixed(1) + 'vw;--s:' + size.toFixed(0) + 'px;--t:' + t.toFixed(1) + 's;--d:-' + rnd(0, t).toFixed(1) +

@@ -23,7 +23,8 @@
     fx = document.createElement("div");
     fx.id = "otono-fx"; fx.setAttribute("aria-hidden", "true");
     const small = Math.min(innerWidth, innerHeight) < 600;
-    const nLeaf = small ? 7 : 13, nPetal = small ? 5 : 9;
+    const lite = matchMedia("(hover: none) and (pointer: coarse)").matches; // teléfono/tableta: pocas hojas para no calentar
+    const nLeaf = lite ? 4 : small ? 7 : 13, nPetal = lite ? 3 : small ? 5 : 9;
     let h = "";
     const add = (svg, size, t, op) => {
       h += '<i style="--x:' + rnd(-2, 98).toFixed(1) + 'vw;--s:' + size.toFixed(0) + 'px;--t:' + t.toFixed(1) + 's;--d:-' + rnd(0, t).toFixed(1) +

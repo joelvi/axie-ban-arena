@@ -321,3 +321,12 @@ body.lock-hit::after{content:"";position:fixed;inset:0;z-index:900;pointer-event
 /* Resultado final de la serie */
 .score-block{margin-top:12px}.score-block>b{display:block;margin-bottom:6px;color:var(--gold)}
 .vote-row.sc{display:flex;flex-wrap:wrap;gap:10px}.vote-row.sc .vote{flex:1 1 90px;min-width:90px}
+
+/* v110 · Ahorro de energía en teléfonos y tabletas (pantalla táctil): menos desenfoques y animaciones que repintan sin parar */
+@media (hover:none) and (pointer:coarse){
+  *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .pcard.fighting::before{animation:none}
+  .m-shadow{filter:none;animation:none}
+  .mrow.tbd-sel,.chat-fab.has-unread,.chat-new,.dot.progreso,.play-trapezoid-btn.ready-to-play{animation:none}
+  .bkl{animation:none}
+}

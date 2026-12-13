@@ -341,7 +341,7 @@ async function openTourney(id) {
     if (k === "bracket" && T.bracket && (me.slot || staffRole())) Object.entries(T.bracket).forEach(([mid, x]) => { if (x.va && x.vb && !x.winner) Series.apply(db, tid, mid).catch(() => {}); });
     if (k === "released") syncPrivate();
     if (k === "edits") loadMySec();
-    render();
+    render(k === "presence" ? 2500 : 0);
   }, showErr));
   await resolveAccess();
   db.ref(".info/connected").on("value", (s) => {
@@ -354,7 +354,19 @@ async function openTourney(id) {
   startChat();
 }
 
-function render() {
+// Los cambios en vivo llegan de a muchos (presencia, jugadores, marcadores): se agrupan para no redibujar toda la página decenas de veces.
+// Como mucho 4 dibujos por segundo; los avisos de «quién está conectado» esperan 2,5 s; con la pestaña oculta no se dibuja nada hasta volver.
+let rLast = 0, rTimer = 0, rDue = 0;
+function render(wait) {
+  if (document.hidden) { rDue = -1; return; }
+  const now = Date.now(), due = Math.max(now + (wait || 0), rLast + 250);
+  if (due <= now) { clearTimeout(rTimer); rTimer = 0; rDue = 0; rLast = now; renderNow(); return; }
+  if (rTimer && rDue <= due) return;
+  clearTimeout(rTimer); rDue = due;
+  rTimer = setTimeout(() => { rTimer = 0; rDue = 0; if (document.hidden) { rDue = -1; return; } rLast = Date.now(); renderNow(); }, due - now);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && rDue === -1) { rDue = 0; render(); } });
+function renderNow() {
   if (!T.meta) return;
   const m = T.meta, vac = m.size - Object.values(T.players).filter((p) => p && (p.joined || p.name)).length;
   const lbl = { progreso: "🟢 TORNEO EN PROGRESO", registro: "🟡 Inscripciones abiertas", final: "🏁 Finalizado", cancelado: "⛔ Cancelado" }[m.status];
@@ -378,7 +390,7 @@ function trackLogros() {
   const w = me.slot && !(T.meta && T.meta.test) && myPW(), w2 = isDuo() ? T.pw2[me.slot] : ""; if (!w || !window.Logros || (isDuo() && !w2)) return; // solo: tu Ronin personal; duos: la de la pareja
   Logros.maybe(db, w, (isDuo() ? "d" : "") + Object.values(T.bracket || {}).filter((m) => m.winner).length + ":" + ((T.meta && T.meta.status) || ""), w2);
 }
-document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; render(); } });
+document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; renderNow(); } });
 
 // ---------- Inscripción del jugador ----------
 // Los Axies solo los puede leer su dueño (hasta la liberación) y se guardan aparte del resto de los datos
@@ -1269,7 +1281,7 @@ const isSmall = () => window.matchMedia("(max-width: 1279px)").matches;
 const histDocked = () => window.matchMedia("(min-width: 1600px)").matches;
 const chatVisible = () => (isSmall() ? chatOpen : !chatMin);
 const nearEnd = () => { const b = $("chat-list"); return b.scrollHeight - b.scrollTop - b.clientHeight < 90; };
-function applyDock() { document.body.classList.toggle("chat-min", chatMin); document.body.classList.toggle("hist-min", histMin); }
+function applyDock() { document.body.classList.toggle("chat-min", chatMin); document.body.classList.toggle("hist-min", histMin); requestAnimationFrame(() => window.dispatchEvent(new Event("resize"))); } // avisa a la mascota para que se acomode al instante
 function setTitle() { const n = chatUnread + chatNew; document.title = document.hidden && n ? `(${n}) ${baseTitle}` : baseTitle; }
 function showNew() { const p = $("chat-new"), n = chatNew; p.classList.toggle("hidden", !n); if (n) p.textContent = tt(n === 1 ? "cNew1" : "cNewN", { n }); }
 function toBottom(smooth) { const b = $("chat-list"); b.scrollTo({ top: b.scrollHeight, behavior: smooth ? "smooth" : "instant" }); chatNew = 0; showNew(); setTitle(); }

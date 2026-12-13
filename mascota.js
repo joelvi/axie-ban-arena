@@ -65,7 +65,7 @@
       const V = await loadViewer();
       if (my !== token || !el) return "png";
       const box = document.createElement("div"); box.style.cssText = "position:absolute;inset:0"; el.querySelector(".m-real").appendChild(box);
-      const ctl = await V.mount(box, v.genes, { base: BASE, size: 512, flip: !!v.flip, reduced: REDUCED });
+      const ctl = await V.mount(box, v.genes, { base: BASE, size: matchMedia("(hover: none) and (pointer: coarse)").matches ? 288 : 512, flip: !!v.flip, reduced: REDUCED });
       if (my !== token || !el) { ctl.destroy(); return "png"; }
       viewer = ctl; el.classList.add("real");
       return "real";
@@ -185,7 +185,7 @@
     document.querySelectorAll(".chat-fab").forEach((f) => { if (!f.getClientRects().length) return; const r = f.getBoundingClientRect(); if (r.right > innerWidth / 2 && r.top < top) top = r.top; });
     el.style.bottom = top < Infinity ? Math.max(0, innerHeight - top + 8) + "px" : "";
   }
-  setInterval(place, 1200);
+  setInterval(() => { if (!document.hidden) place(); }, 2000);
   addEventListener("resize", place);
   const show = () => render(effective());
 

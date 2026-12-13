@@ -200,7 +200,7 @@
       const b = document.createElement("button"); b.type = "button"; b.className = tb.className; b.setAttribute("data-music", ""); b.setAttribute("aria-label", "Música");
       tb.parentNode.insertBefore(b, tb);
     });
-    setInterval(save, 1000); addEventListener("pagehide", save);
+    setInterval(() => { if (!document.hidden) save(); }, 5000); addEventListener("pagehide", save);
     paint(); watch(); setTimeout(watch, 1500); ownerBtn(); setTimeout(ownerBtn, 1500);
     document.addEventListener("click", (e) => { if (e.target.closest("[data-musicpick]")) { ownerPicker(); return; } const b = e.target.closest("[data-music]"); if (b) { on ? stop() : start(); } });
     // Los navegadores exigen un toque antes de dejar sonar: con el primero se reintenta

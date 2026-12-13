@@ -481,3 +481,11 @@ body.tab-bk{--wmax:2400px}
 .bcol2{width:220px}
 .bround{gap:24px;padding-right:20px}
 @media (max-width:600px){.bcol2{width:210px}}
+
+/* v110 · Ahorro de energía en pantallas táctiles (se repite aquí para ganar a las reglas de esta hoja) */
+@media (hover:none) and (pointer:coarse){
+  .pcard.fighting::before{animation:none}
+  .mrow.tbd-sel,.chat-fab.has-unread,.chat-new,.dot.progreso{animation:none}
+  .bkl{animation:none}
+  *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}

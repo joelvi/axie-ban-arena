@@ -56,3 +56,5 @@
   .mascot.cheer .m-hop,.mascot.cheer .m-fx{animation:none}
   .mascot.drag .m-hop{animation:none}
 }
+
+@media (hover:none) and (pointer:coarse){.m-shadow{filter:none;animation:none}}

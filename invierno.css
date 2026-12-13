@@ -68,3 +68,9 @@
   #inv-bg .cn{animation:none}
   #inv-fx{display:none}
 }
+
+@media (hover:none) and (pointer:coarse){
+  #inv-bg .cn{animation:none}
+  #inv-fx i{filter:none;will-change:auto}
+  #inv-fx i svg{animation:none}
+}

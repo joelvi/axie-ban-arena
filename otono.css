@@ -76,3 +76,9 @@
   #otono-bg .cn,#otono-bg .rays{animation:none}
   #otono-fx{display:none}
 }
+
+@media (hover:none) and (pointer:coarse){
+  #otono-bg .cn{animation:none}
+  #otono-fx i{will-change:auto}
+  #otono-fx i svg{animation:none}
+}
