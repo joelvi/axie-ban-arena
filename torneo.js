@@ -700,7 +700,7 @@ function renderAnnounce() {
 const firstId = (s) => idsOf(s)[0];
 const racer = (s, cls = "") => firstId(s)
   ? `<img class="racer ${cls}" src="https://axiecdn.axieinfinity.com/axies/${esc(firstId(s))}/axie/axie-full-transparent.png" alt="" onerror="this.style.opacity=.3">`
-  : '<span class="racer emo">🛶</span>';
+  : `<span class="racer emo ${cls}">🛶</span>`;
 function raceResult(d) {
   const { order } = simulate(d.seed, T.meta.size, d.duration);
   $("race-res").innerHTML = '<h3 class="bsec">Orden de llegada</h3><div class="order">' + order.map((s, i) => `<span>${i + 1}° ${racer(s, "mini")} ${pl(s)}</span>`).join("") + "</div>";
@@ -735,9 +735,9 @@ function renderDraw() {
       : '<button type="button" id="btn-replay" class="action-pill dark">🔁 Ver repetición del sorteo</button>';
     if (staff()) {
       const pc = playedCount();
-      h += pc && !manager()
-        ? '<p class="muted">Ya hay partidas con resultado. Solo el administrador puede rehacer el sorteo, y se perderían esos resultados.</p>'
-        : `<div class="draw-opt"><h4>Modificar el sorteo</h4>${pc ? `<p class="notice warn">⚠️ Ya hay ${pc} partida(s) con puntos o resultado. Si modificas el sorteo, el bracket se rehace desde cero y esos resultados se pierden.</p>` : '<p class="muted">Puedes rehacer el sorteo y el bracket se actualiza con los cambios.</p>'}<div class="mng-btns"><button type="button" id="btn-manual" class="hud-btn">✍️ Modificar manualmente</button></div>${raceCtl}<button type="button" id="btn-draw" class="hud-btn">🎲 Repetir con carrera</button></div>`;
+      h += pc
+        ? '<div class="notice lock">🔒 El sorteo ya no se puede modificar ni repetir: el torneo ya empezó y hay partidas con resultado o puntos.</div>'
+      : `<div class="draw-opt"><h4>Modificar el sorteo</h4>${pc ? `<p class="notice warn">⚠️ Ya hay ${pc} partida(s) con puntos o resultado. Si modificas el sorteo, el bracket se rehace desde cero y esos resultados se pierden.</p>` : '<p class="muted">Puedes rehacer el sorteo y el bracket se actualiza con los cambios.</p>'}<div class="mng-btns"><button type="button" id="btn-manual" class="hud-btn">✍️ Modificar manualmente</button></div>${raceCtl}<button type="button" id="btn-draw" class="hud-btn">🎲 Repetir con carrera</button></div>`;
     }
   }
   $("draw-ctl").innerHTML = h;
@@ -775,10 +775,7 @@ async function manualDraw() {
   if (!staff() || !T.meta) return;
   const info = (o) => window.modalBox({ icon: o.icon, title: o.title, body: o.body, buttons: [{ label: "Entendido", kind: "gold", value: true }] });
   const pc = T.draw ? playedCount() : 0;
-  if (pc) {
-    if (!manager()) { await info({ icon: "⛔", title: "Solo el administrador", body: "Ya hay partidas con resultado. Solo el administrador puede rehacer el sorteo." }); return; }
-    if (!(await ask({ icon: "⚠️", title: "¿Rehacer el sorteo y reiniciar el bracket?", body: `Hay ${pc} partida(s) con puntos o resultado. Al guardar el nuevo sorteo se perderán y el bracket se armará de nuevo con las posiciones que elijas.`, okLabel: "Sí, continuar", cancelLabel: "No, volver", danger: true }))) return;
-  }
+  if (pc) { await info({ icon: "🔒", title: "Sorteo cerrado", body: "El torneo ya empezó: hay partidas con resultado o puntos. El sorteo ya no se puede modificar." }); return; }
   const n = T.meta.size, cur = T.draw ? (T.draw.manual ? T.draw.order || [] : simulate(T.draw.seed, n, T.draw.duration).order) : [];
   const optList = ['<option value="0">— elegir —</option>'].concat(Array.from({ length: n }, (_, i) => `<option value="${i + 1}">#${i + 1} ${esc((T.players[i + 1] || {}).name || "sin nombre")}</option>`)).join("");
   const rows = Array.from({ length: n }, (_, i) => `<div class="mrow3"><span class="num">${i + 1}</span><select class="text-input">${optList}</select></div>`).join("");
@@ -820,7 +817,7 @@ document.addEventListener("click", async (e) => {
   if (e.target.id === "btn-draw") {
     if (T.draw) {
       const pc = playedCount();
-      if (pc && !manager()) { await window.modalBox({ icon: "⛔", title: "Solo el administrador", body: "Ya hay partidas con resultado. Solo el administrador puede rehacer el sorteo.", buttons: [{ label: "Entendido", kind: "gold", value: true }] }); return; }
+      if (pc) { await window.modalBox({ icon: "🔒", title: "Sorteo cerrado", body: "El torneo ya empezó: hay partidas con resultado o puntos. El sorteo ya no se puede repetir.", buttons: [{ label: "Entendido", kind: "gold", value: true }] }); return; }
       if (!(await ask(pc
         ? { icon: "⚠️", title: "¿Repetir el sorteo y reiniciar el bracket?", body: `Hay ${pc} partida(s) con puntos o resultado. Se perderán y el bracket se armará de nuevo con el resultado de la nueva carrera.`, okLabel: "Sí, repetir", cancelLabel: "No, volver", danger: true }
         : { icon: "🎲", title: "¿Repetir el sorteo?", body: "Se reemplazarán los enfrentamientos actuales.", okLabel: "Sí, repetir" }))) return;

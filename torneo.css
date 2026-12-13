@@ -241,7 +241,10 @@ details.hist summary{cursor:pointer;font-weight:700;padding:8px 0;color:var(--go
 .role.off{opacity:.7;border-style:dashed}
 .rbtn{border:1px solid var(--line-soft);background:transparent;color:var(--text);border-radius:999px;padding:3px 11px;font-size:.78rem;font-weight:600}
 .rbtn:hover{border-color:var(--gold);color:var(--gold)}
-.notice.warn{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.5);color:#fecaca}
+.notice.warn{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.5);color:#991b1b}
+:root[data-theme="dark"] .notice.warn{color:#fecaca}
+.notice.lock{background:var(--surface-2);border-color:var(--line);color:var(--text)}
+.order span .racer.emo.mini{width:auto;height:auto;font-size:1.15rem;line-height:1;background:none;border:0;padding:0;box-shadow:none;min-width:0}
 
 /* ---- v19: anuncios, liberación y privacidad ---- */
 .announce{border-color:rgba(242,193,78,.45);display:grid;gap:8px}
