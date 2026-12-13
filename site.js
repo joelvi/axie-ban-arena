@@ -44,7 +44,8 @@
       try { // App Check: comprueba que quien llama es esta web y no un script ajeno
         if (typeof APPCHECK_SITE_KEY !== "undefined" && APPCHECK_SITE_KEY && firebase.appCheck) {
           if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true; // solo para pruebas en tu PC
-          firebase.appCheck().activate(APPCHECK_SITE_KEY, true);
+          const P = firebase.appCheck.ReCaptchaEnterpriseProvider; // Fraud Defense (reCAPTCHA Enterprise)
+          firebase.appCheck().activate(P ? new P(APPCHECK_SITE_KEY) : APPCHECK_SITE_KEY, true);
         }
       } catch (e) { console.warn("AppCheck", e); }
       if (PAGE === "admin") return; // el panel del dueño gestiona su propio inicio de sesión (Google)

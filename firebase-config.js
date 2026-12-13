@@ -9,4 +9,4 @@ const FIREBASE_CONFIG = {
 };
 
 // App Check (reCAPTCHA v3). Pega aquí la CLAVE DEL SITIO (la pública, NO la secreta). Vacío = desactivado.
-const APPCHECK_SITE_KEY = "";
+const APPCHECK_SITE_KEY = "6LfkykYuAAAAAFIWK_t1EW9KLJyMy-9a4p1zJqZ-";
