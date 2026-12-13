@@ -137,7 +137,7 @@
         return [get(a, n1), get(b, n2)];
       };
       const R = {}; // registro de este puesto en este torneo
-      const rec = (s) => { if (R[s]) return R[s]; const ps = who(s); if (!ps.length) return null; return (R[s] = { ps, sW: 0, sL: 0, gW: 0, gL: 0, lW: 0, r1: 0, sweep: 0, ffW: 0, semi: false, fin: false, nod: false, lWonRound: 0, place: "", maxLR: 0 }); };
+      const rec = (s) => { if (R[s]) return R[s]; const ps = who(s); if (!ps.length) return null; return (R[s] = { ps, sW: 0, sL: 0, gW: 0, gL: 0, lW: 0, wW: 0, r1: 0, sweep: 0, ffW: 0, semi: false, fin: false, nod: false, lWonRound: 0, place: "", maxLR: 0 }); };
       list.forEach((m, idx) => {
         // Quien ya espera en la Gran Final (aunque su rival aún no esté definido) ya cuenta como finalista
         if (m.id === "GF" && (m.a || m.b) && !(m.a && m.b)) { const r0 = rec(m.a || m.b); if (r0) { r0.fin = true; r0.semi = true; } }
@@ -149,7 +149,7 @@
         if (!m.a || !m.b) return;
         let ra = rec(m.a), rb = rec(m.b); if (!ra && !rb) return;
         // Si un rival juega solo o sin Ronin personal, igual cuenta para quien sí la tiene (el rival no suma nada)
-        const ghost = () => ({ ps: [], sW: 0, sL: 0, gW: 0, gL: 0, lW: 0, r1: 0, sweep: 0, ffW: 0, semi: false, fin: false, nod: false, lWonRound: 0, place: "", maxLR: 0 });
+        const ghost = () => ({ ps: [], sW: 0, sL: 0, gW: 0, gL: 0, lW: 0, wW: 0, r1: 0, sweep: 0, ffW: 0, semi: false, fin: false, nod: false, lWonRound: 0, place: "", maxLR: 0 });
         if (!ra) ra = ghost(); if (!rb) rb = ghost();
         const semiStage = t.size >= 6 && ((m.br === "W" && m.round >= k - 1) || (m.br === "L" && m.round >= 2 * (k - 1) - 1) || m.id === "GF");
         [ra, rb].forEach((r) => {
@@ -161,7 +161,7 @@
         const aWon = m.winner === m.a, w = aWon ? ra : rb, l = aWon ? rb : ra;
         w.sW++; l.sL++;
         if (m.br === "L") { w.lW++; w.lWonRound = Math.max(w.lWonRound, m.round); }
-        if (m.br === "W" && m.round === 1) w.r1++;
+        if (m.br === "W") w.wW++; if (m.br === "W" && m.round === 1) w.r1++;
         if (m.ff) w.ffW++;
         else {
           const wa = (m.wa || 0) - (m.id === "GF" ? 1 : 0), wb = m.wb || 0, ww = aWon ? wa : wb, ll = aWon ? wb : wa;
@@ -194,7 +194,8 @@
           if (r.sL > 0) p.abyssTitles++;
         }
         const bonus = { campeon: 100, final: 60, "3": 40, "4": 25 }[place] || 0;
-        const pts = tier.w * (r.sW * 10 + r.lW * 2 + bonus);
+        // Cada serie ganada vale 10; ganarla en Winners vale 4 más (seguir sin caer se premia); terminar sin ninguna derrota da +20; más el bonus del puesto
+        const pts = tier.w * (r.sW * 10 + r.wW * 4 + (r.sW > 0 && r.sL === 0 ? 20 : 0) + bonus);
         p.points += pts;
         p.hist.push({ id: t.id, name: t.name, size: t.size, bo: t.bo, tier: tier.k, tierName: tier.n, place, sW: r.sW, sL: r.sL, created: t.created || 0, pts, status: t.status });
         });
