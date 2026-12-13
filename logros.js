@@ -140,7 +140,10 @@
       const rec = (s) => { if (R[s]) return R[s]; const ps = who(s); if (!ps.length) return null; return (R[s] = { ps, sW: 0, sL: 0, gW: 0, gL: 0, lW: 0, r1: 0, sweep: 0, ffW: 0, semi: false, fin: false, nod: false, lWonRound: 0, place: "", maxLR: 0 }); };
       list.forEach((m, idx) => {
         if (!m.a || !m.b) return;
-        const ra = rec(m.a), rb = rec(m.b); if (!ra || !rb) return;
+        let ra = rec(m.a), rb = rec(m.b); if (!ra && !rb) return;
+        // Si un rival juega solo o sin Ronin personal, igual cuenta para quien sí la tiene (el rival no suma nada)
+        const ghost = () => ({ ps: [], sW: 0, sL: 0, gW: 0, gL: 0, lW: 0, r1: 0, sweep: 0, ffW: 0, semi: false, fin: false, nod: false, lWonRound: 0, place: "", maxLR: 0 });
+        if (!ra) ra = ghost(); if (!rb) rb = ghost();
         const semiStage = t.size >= 6 && ((m.br === "W" && m.round >= k - 1) || (m.br === "L" && m.round >= 2 * (k - 1) - 1) || m.id === "GF");
         [ra, rb].forEach((r) => {
           if (semiStage) r.semi = true;
