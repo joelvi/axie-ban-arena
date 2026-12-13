@@ -131,7 +131,7 @@
         const a = norm((t.pw || {})[s]); if (!a) return [];
         const nm = ((t.players || {})[s] || {}).name || (kind === "solo" ? "Jugador " : "Duo ") + s;
         if (kind === "solo") return [get(a, nm)];
-        const b = norm((t.pw2 || {})[s]); if (kind === "dp" && (!b || b === a)) return [get(a, nm)]; /* juega solo en un duo: suma como persona */ if (!b || b === a) return [];
+        const b = norm((t.pw2 || {})[s]); if (kind === "dp" && (!b || b === a)) return [get(a, nm)]; /* juega solo en un duo: suma como persona */ if (!b || b === a) return kind === "team" ? [get(a, nm)] : [];
         if (kind === "team") { const q = get([a, b].sort().join("+"), nm); q.members = [a, b]; return [q]; }
         const parts = nm.split(" & "), n1 = parts.length === 2 ? parts[0] : nm, n2 = (t.pn2 || {})[s] || (parts.length === 2 ? parts[1] : nm);
         return [get(a, n1), get(b, n2)];
@@ -139,6 +139,8 @@
       const R = {}; // registro de este puesto en este torneo
       const rec = (s) => { if (R[s]) return R[s]; const ps = who(s); if (!ps.length) return null; return (R[s] = { ps, sW: 0, sL: 0, gW: 0, gL: 0, lW: 0, r1: 0, sweep: 0, ffW: 0, semi: false, fin: false, nod: false, lWonRound: 0, place: "", maxLR: 0 }); };
       list.forEach((m, idx) => {
+        // Quien ya espera en la Gran Final (aunque su rival aún no esté definido) ya cuenta como finalista
+        if (m.id === "GF" && (m.a || m.b) && !(m.a && m.b)) { const r0 = rec(m.a || m.b); if (r0) { r0.fin = true; r0.semi = true; } }
         if (!m.a || !m.b) return;
         let ra = rec(m.a), rb = rec(m.b); if (!ra && !rb) return;
         // Si un rival juega solo o sin Ronin personal, igual cuenta para quien sí la tiene (el rival no suma nada)
@@ -270,16 +272,23 @@
       const w = norm(wallet), w2 = norm(partner); if (!w) return;
       tours = tours || (await loadAll(db));
       const pk = w2 ? [w, w2].sort().join("+") : w;
-      const P = build(tours, w2 ? "team" : "solo").get(pk); if (!P) return;
-      const key = (w2 ? "axieLogrosD_" : "axieLogros_") + pk; let seen = {}; try { seen = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch (e) {}
-      const first = !Object.keys(seen).length, now = {}, news = [];
-      evaluate(P).forEach((r) => { if (!r.done) return; const val = r.a.cnt ? r.v : 1; now[r.a.id] = val; if (!(r.a.id in seen)) news.push([r.a, val, false]); else if (r.a.cnt && val > seen[r.a.id]) news.push([r.a, val, true]); });
-      try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) {}
+      // Quién se evalúa: el duo (si hay compañero) o la persona; quien juega solo dentro de un torneo de duos tiene su propia cuenta aparte
+      const cand = w2 ? [[build(tours, "team").get(pk), "axieLogrosD_" + pk]] : [[build(tours, "solo").get(w), "axieLogros_" + w], [build(tours, "team").get(w), "axieLogrosS_" + w]];
+      const out = { P: null, news: [], first: false }, news = [];
+      cand.forEach(([P, key]) => {
+        if (!P) return;
+        let seen = {}; try { seen = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch (e) {}
+        const first = !Object.keys(seen).length, now = {};
+        evaluate(P).forEach((r) => { if (!r.done) return; const val = r.a.cnt ? r.v : 1; now[r.a.id] = val; if (!(r.a.id in seen)) news.push([r.a, val, false]); else if (r.a.cnt && val > seen[r.a.id]) news.push([r.a, val, true]); });
+        try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) {}
+        if (!out.P) { out.P = P; out.first = first; }
+      });
+      if (!out.P) return;
       news.sort((x, y) => RAR[y[0].r].w - RAR[x[0].r].w);
       if (news.length) pushHist(w, news);
       news.slice(0, 3).forEach((n, i) => setTimeout(() => toast(n[0], n[1], n[2]), i * 1800));
       if (news.length > 3) setTimeout(() => { css(); const box = document.getElementById("lg-toasts"); const el = document.createElement("div"); el.className = "lg-toast"; el.style.setProperty("--rc", "#f2c14e"); el.innerHTML = `<div class="ic">${icon("star", "legendary")}</div><div><small>Y hay más</small><b>+${news.length - 3} logros</b><span>Míralos todos en la Sala de la Fama.</span></div>`; box.appendChild(el); el.addEventListener("click", () => (location.href = "hall.html")); setTimeout(() => el.remove(), 7000); }, 3 * 1800);
-      return { P, news, first };
+      out.news = news; return out;
     } catch (e) { /* sin permisos o sin red: no molesta */ }
   }
   // Para torneo.js: comprueba como mucho una vez por minuto, o cuando cambió el número de series terminadas
@@ -309,7 +318,7 @@
     try {
       const tours = await loadAll(db), ok = new Set(), P = build(tours).get(w);
       if (P) evaluate(P).forEach((r) => r.done && ok.add(r.a.id)); else { try { localStorage.removeItem("axieLogros_" + w); } catch (e) {} }
-      build(tours, "team").forEach((T) => { if (T.members && T.members.includes(w)) evaluate(T).forEach((r) => r.done && ok.add(r.a.id)); });
+      build(tours, "team").forEach((T) => { if ((T.members && T.members.includes(w)) || T.key === w) evaluate(T).forEach((r) => r.done && ok.add(r.a.id)); });
       const h = histOf(w), keep = h.filter((x) => ok.has(x.id) || (x.f && Date.now() - x.t < 3600000)); // los avisos de prueba duran 1 hora
       if (keep.length === h.length) return false;
       localStorage.setItem(HK(w), JSON.stringify(keep)); paintBell(); return true;

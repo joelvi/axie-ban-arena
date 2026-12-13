@@ -388,7 +388,7 @@ function renderNow() {
 }
 // Guarda mi wallet y, cuando cambian los resultados, revisa si desbloqueé un logro
 function trackLogros() {
-  const w = me.slot && !(T.meta && T.meta.test) && myPW(), w2 = isDuo() ? T.pw2[me.slot] : ""; if (!w || !window.Logros || (isDuo() && !w2)) return; // solo: tu Ronin personal; duos: la de la pareja
+  const w = me.slot && !(T.meta && T.meta.test) && myPW(), w2 = isDuo() ? T.pw2[me.slot] : ""; if (!w || !window.Logros) return; // tu Ronin personal; en duos, también la de la pareja (si juegas solo en un torneo de duos, cuentas como persona)
   Logros.maybe(db, w, (isDuo() ? "d" : "") + Object.values(T.bracket || {}).filter((m) => m.winner).length + ":" + ((T.meta && T.meta.status) || ""), w2);
 }
 document.querySelector(".t-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; window.vlog && vlog("torneo " + tab); renderNow(); } });

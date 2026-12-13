@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const { ACH, RAR, icon, build, evaluate, loadAll, norm, tierOf, esc } = window.Logros;
 let lastSig = "", db, tours = [], ALL = new Map(), ALLD = { team: new Map() }, filter = "all", rarF = "all", mine = "", timer, md = "solo";
+let rankAll = false;
 const kind = () => (md === "solo" ? "solo" : "team"); // qué se está mirando: individual, duos o jugadores en duos
 const cur = () => (md === "solo" ? ALL : ALLD.team); // tabla de perfiles del modo actual
 const counted = () => tours.filter((t) => (t.mode === "duo") === (md === "duo") && Object.keys(t.pw || {}).length); // torneos que sí cuentan (con Ronin personal)
@@ -62,9 +63,15 @@ function renderBoard() {
   }).join("");
   $("h-podium").querySelectorAll("i[data-n]").forEach((e) => count(e, +e.dataset.n, 1600));
   $("h-rank").innerHTML = rest.length ? `<div class="rk-head"><span>#</span><span>Jugador</span><span class="hide-s">Logros</span><span>Puntos</span><span class="hide-s">🏆</span><span class="hide-s">Series</span></div>` + rest.map((P, i) =>
-    `<button type="button" class="rk" data-k="${esc(P.key)}" style="--i:${i}"><span class="rk-n">${i + 4}</span><span class="rk-who">${avatar(P)}<span><b>${esc(P.name)}</b><small>${P.tournaments} torneo${P.tournaments === 1 ? "" : "s"}</small></span></span>
+    `<button type="button" class="rk${i >= 7 ? " more" : ""}" data-k="${esc(P.key)}" style="--i:${i}"><span class="rk-n">${i + 4}</span><span class="rk-who">${avatar(P)}<span><b>${esc(P.name)}</b><small>${P.tournaments} torneo${P.tournaments === 1 ? "" : "s"}</small></span></span>
       <span class="rk-ach hide-s">${best(P, 5).map((r) => `<span class="mini" title="${esc(r.a.name)}">${icon(r.a.g, r.a.r)}</span>`).join("")}</span>
       <span class="rk-pts">${P.points}</span><span class="hide-s">${P.titles}</span><span class="hide-s">${P.seriesW}-${P.seriesL}</span></button>`).join("") : "";
+  if (rest.length > 7) { // más de 10 en total: se muestran 10 y el resto se despliega
+    const box = $("h-rank"); box.classList.toggle("collapsed", !rankAll);
+    const b = document.createElement("button"); b.type = "button"; b.className = "rk-toggle";
+    const paint = () => { b.textContent = rankAll ? "▴ Ver menos" : `▾ Ver todos (${rest.length + 3})`; box.classList.toggle("collapsed", !rankAll); };
+    b.onclick = () => { rankAll = !rankAll; paint(); }; paint(); box.appendChild(b);
+  }
 }
 
 function renderChamps() {

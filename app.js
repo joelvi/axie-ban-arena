@@ -629,7 +629,7 @@ async function roomLogros() {
     const w = window.Perfil && Perfil.pw && Perfil.pw(); if (!w || !window.Logros || !TM || !TM.ps) return;
     const [m, s2, ts] = await Promise.all([`tlist/${TM.t}/mode`, `tourn/${TM.t}/pw2/${TM.ps}`, `tlist/${TM.t}/test`].map((p) => db.ref(p).once("value").then((x) => x.val())));
     if (ts) return; // los torneos de prueba no dan logros
-    const duo = m === "duo"; if (duo && !s2) return;
+    const duo = m === "duo";
     Logros.check(db, w, undefined, duo ? s2 : "");
   } catch (e) { /* sin permisos o sin red: no molesta */ }
 }

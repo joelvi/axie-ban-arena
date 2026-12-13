@@ -109,3 +109,7 @@ body.noscroll{overflow:hidden}
 :root[data-theme="light"] .pod-base{color:#fff}
 :root[data-theme="light"] .hero{border-color:rgba(168,105,12,.4)}
 @media (prefers-reduced-motion:reduce){.hero-rays,.hero-sparks i,.hero-trophy,.hero-title,.pod,.pod-crown,.rk,.ach-ic,.pa-ic{animation:none!important}}
+
+.rank.collapsed .rk.more{display:none}
+.rk-toggle{display:block;margin:10px auto 0;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel,#fff);color:var(--gold);font:700 .9rem/1 inherit;cursor:pointer}
+.rk-toggle:hover{background:rgba(242,193,78,.12)}
