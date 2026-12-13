@@ -623,12 +623,23 @@ $("match-body").addEventListener("click", (e) => {
   if (c) (navigator.clipboard ? navigator.clipboard.writeText(c.dataset.copyw) : Promise.reject()).then(() => { c.textContent = t("copied"); setTimeout(() => (c.textContent = t("copy")), 1500); }).catch(() => window.prompt("Copia la dirección:", c.dataset.copyw));
   if (e.target.id === "btn-back-t") location.replace("torneo.html?t=" + TM.t + "&back=1");
 });
+let logrosDone = false;
+async function roomLogros() {
+  try {
+    const w = window.Perfil && Perfil.pw && Perfil.pw(); if (!w || !window.Logros || !TM || !TM.ps) return;
+    const [m, s2, ts] = await Promise.all([`tlist/${TM.t}/mode`, `tourn/${TM.t}/pw2/${TM.ps}`, `tlist/${TM.t}/test`].map((p) => db.ref(p).once("value").then((x) => x.val())));
+    if (ts) return; // los torneos de prueba no dan logros
+    const duo = m === "duo"; if (duo && !s2) return;
+    Logros.check(db, w, undefined, duo ? s2 : "");
+  } catch (e) { /* sin permisos o sin red: no molesta */ }
+}
 function startTournamentMode() {
   updateLock();
   const base = `tourn/${TM.t}`;
   db.ref(`${base}/bracket/${TM.mid}`).on("value", (s) => {
     tm = s.val(); if (tm) tm.id = TM.mid;
     if (tm && tm.va && tm.vb) Series.apply(db, TM.t, TM.mid).catch(() => {});
+    if (tm && tm.winner && !logrosDone) { logrosDone = true; setTimeout(roomLogros, 1200); } // terminó la serie: avisa al momento de los logros ganados, sin esperar al final del torneo
     const vt = tm ? (tm.vt || 0) + (tm.dispute ? 10 : 0) + (tm.winner ? 100 : 0) + (tm.wa || 0) * 1000 + (tm.wb || 0) * 10000 : 0;
     if (tm && vt !== lastVt && state.phase === "COMPLETED") { if (matchShown || tm.winner || tm.vt) $("match-modal").classList.remove("hidden"); }
     lastVt = vt; renderMatch(); updateLock();
