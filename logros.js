@@ -162,8 +162,8 @@
         w.sW++; l.sL++;
         if (m.br === "L") { w.lW++; w.lWonRound = Math.max(w.lWonRound, m.round); }
         if (m.br === "W") w.wW++;
-        // Cada serie ganada vale más cuanto más lejos llegas: en Winners 10 + 5 por ronda, en Losers 10 + 2 por ronda, la Gran Final es el escalón más alto
-        w.sp += m.id === "GF" ? 10 + 5 * (k + 1) : m.br === "W" ? 10 + 5 * m.round : 10 + 2 * m.round;
+        // Cada serie ganada vale más cuanto más lejos llegas: en Winners 10 + 5 por ronda, en Losers siempre 10, la Gran Final es el escalón más alto
+        w.sp += m.id === "GF" ? 10 + 5 * (k + 1) : m.br === "W" ? 10 + 5 * m.round : 10;
         if (m.br === "W" && m.round === 1) w.r1++;
         if (m.ff) w.ffW++;
         else {
