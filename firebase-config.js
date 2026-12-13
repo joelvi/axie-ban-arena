@@ -7,3 +7,6 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "1070931615082",
   appId: "1:1070931615082:web:d05f3ee608179070e11913"
 };
+
+// App Check (reCAPTCHA v3). Pega aquí la CLAVE DEL SITIO (la pública, NO la secreta). Vacío = desactivado.
+const APPCHECK_SITE_KEY = "";
