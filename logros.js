@@ -114,7 +114,7 @@
 
   // ---------- Motor de estadísticas ----------
   const norm = (w) => String(w || "").trim().toLowerCase().replace(/^ronin:/, "0x");
-  const tierOf = (t) => (t.bo === 5 && t.size === 16 ? { k: "gran", n: "Gran Clásico", w: 3 } : t.bo === 5 && t.size === 8 ? { k: "clasico", n: "Clásico", w: 2 } : { k: "amistoso", n: "Amistoso", w: 1 });
+  const tierOf = (t) => (t.bo === 5 && t.size === 16 ? { k: "gran", n: "Gran Clásico", w: 1.5 } : t.bo === 5 && t.size === 8 ? { k: "clasico", n: "Clásico", w: 1 } : { k: "amistoso", n: "Amistoso", w: 1 });
   const blank = (key, name) => ({ key, name, tournaments: 0, seriesW: 0, seriesL: 0, gamesW: 0, gamesL: 0, lWins: 0, r1Wins: 0, sweeps: 0, semis: 0, semis16: 0, noRindas: 0, finals: 0, finals16: 0, titles: 0, titles16: 0, classicTitles: 0, abyssTitles: 0, unbeaten: 0, unbeaten16: 0, perfect: 0, streakMax: 0, streakNow: 0, points: 0, hist: [], ev: [], lastAt: 0 });
 
   // kind: "solo" (por defecto: torneos individuales, una persona = su Ronin personal),
@@ -196,9 +196,10 @@
           }
           if (r.sL > 0) p.abyssTitles++;
         }
-        const bonus = { campeon: 100, final: 60, "3": 40, "4": 25 }[place] || 0;
+        const bonus = { campeon: 100, final: 75, "3": 50, "4": 25 }[place] || 0;
         // Puntos de las series ganadas (suben con la ronda, ver arriba); sin ninguna derrota: +20; más el bonus del puesto
-        const pts = tier.w * (r.sp + r.gW * 2 + (r.sW > 0 && r.sL === 0 ? 20 : 0) + bonus); // cada partida ganada dentro de una serie suma 2 (también si perdiste la serie)
+        // Clásico: puntos normales; Gran Clásico: ×1,5; Amistoso: escala aparte y muy baja (2 por serie ganada, 1 por partida ganada, sin bonos)
+        const pts = tier.k === "amistoso" ? r.sW * 2 + r.gW : Math.round(tier.w * (r.sp + r.gW * 2 + (r.sW > 0 && r.sL === 0 ? 20 : 0) + bonus)); // cada partida ganada dentro de una serie suma 2 (también si perdiste la serie)
         p.points += pts;
         p.hist.push({ id: t.id, name: t.name, size: t.size, bo: t.bo, tier: tier.k, tierName: tier.n, place, sW: r.sW, sL: r.sL, created: t.created || 0, pts, status: t.status });
         });

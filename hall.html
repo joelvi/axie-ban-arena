@@ -4,22 +4,22 @@
   <script>try{var f=localStorage.axieSite,d=document.documentElement,sk=f==="autumn"||f==="winter",t=sk?"light":(f==="light"||f==="dark"?f:(localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")));d.dataset.theme=t;if(sk)d.dataset.skin=f;if(sk||f==="light"||f==="dark")d.dataset.forced="1"}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="favicon.ico?v=126" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=126" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=126" />
+  <link rel="icon" href="favicon.ico?v=127" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=127" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=127" />
   <title>Sala de la Fama – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=126" />
-  <link rel="stylesheet" href="torneo.css?v=126" />
-  <link rel="stylesheet" href="hall.css?v=126" />
-  <link rel="stylesheet" href="otono.css?v=126" />
-  <link rel="stylesheet" href="invierno.css?v=126" />
-  <link rel="stylesheet" href="mascota.css?v=126" />
+  <link rel="stylesheet" href="styles.css?v=127" />
+  <link rel="stylesheet" href="torneo.css?v=127" />
+  <link rel="stylesheet" href="hall.css?v=127" />
+  <link rel="stylesheet" href="otono.css?v=127" />
+  <link rel="stylesheet" href="invierno.css?v=127" />
+  <link rel="stylesheet" href="mascota.css?v=127" />
 </head>
 <body class="t-body hall-body">
   <header class="t-top">
     <a href="index.html" class="hud-btn">🏠 Menú principal</a>
-    <h1><img class="top-logo" src="favicon.png?v=126" alt="" /> <span>Sala de la Fama</span></h1>
+    <h1><img class="top-logo" src="favicon.png?v=127" alt="" /> <span>Sala de la Fama</span></h1>
     <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button></span>
   </header>
   <p id="h-error" class="t-error hidden"></p>
@@ -65,21 +65,23 @@
         <h3>4 · Bonus por puesto</h3>
         <p>Se suma en cuanto lo tienes asegurado, sin esperar a que termine el torneo:</p>
         <ul>
-          <li>Campeón <b>+100</b> · Finalista <b>+60</b> · 3.º <b>+40</b> · 4.º <b>+25</b></li>
+          <li>Campeón <b>+100</b> · 2.º (finalista) <b>+75</b> · 3.º <b>+50</b> · 4.º <b>+25</b></li>
           <li>Estar ya en la final de Winners o en la final de Losers asegura al menos el 3.º. Estar en la ronda anterior de Losers asegura al menos el 4.º.</li>
         </ul>
-        <h3>5 · Según el tipo de torneo, se multiplica</h3>
+        <h3>5 · Según el tipo de torneo</h3>
         <ul>
-          <li>🤝 Amistoso (otros formatos): <b>×1</b></li>
-          <li>⚔️ Clásico (8 participantes, mejor de 5): <b>×2</b></li>
-          <li>👑 Gran Clásico (16 participantes, mejor de 5): <b>×3</b></li>
+          <li>⚔️ <b>Clásico</b> (8 participantes, mejor de 5): puntos normales, como se explica arriba.</li>
+          <li>👑 <b>Gran Clásico</b> (16 participantes, mejor de 5, final mejor de 7): <b>×1,5</b>. Es el torneo más importante.</li>
+          <li>🤝 <b>Amistoso</b> (4 o 6 participantes, o series más cortas): puntos muy bajos y aparte. Serie ganada <b>2</b>, partida ganada <b>1</b>, sin bonos de puesto ni de invicto. Cuentan para el historial y los logros normales, pero nunca para los logros de <i>Invicto</i> ni <i>Perfección</i>.</li>
         </ul>
         <h3>Ejemplo</h3>
-        <p>En un Clásico de 8, un duo invicto que gana R1, semifinal y final de Winners y espera en la Gran Final suma: (15 + 20 + 25) de series + 20 sin derrotas + 60 de finalista = 140, más 2 por cada partida ganada (9 partidas = 18), total 158, ×2 = <b>316 puntos</b>.</p>
+        <p>En un Clásico de 8, un duo invicto que gana R1, semifinal y final de Winners y espera en la Gran Final suma: (15 + 20 + 25) de series + 20 sin derrotas + 75 de finalista = 155, más 2 por cada partida ganada (9 partidas = 18), total <b>173 puntos</b>.</p>
         <h3>Duos y requisitos</h3>
         <ul>
           <li>En duos los puntos y logros son de la pareja. Quien juega solo en un torneo de duos cuenta como un duo de una persona.</li>
           <li>Para sumar hace falta tener perfil con tu Ronin personal (en duos, los dos).</li>
+          <li>Cada persona se reconoce por su <b>Ronin personal</b>. Si juegas con una cuenta secundaria, tu progreso se queda en tu perfil, no en esa cuenta. Si cambias de compañero, empiezas un duo nuevo con su propio récord.</li>
+          <li>Los torneos de prueba o anteriores a los perfiles no cuentan.</li>
         </ul>
         <h3>Logros</h3>
         <p>Se desbloquean <b>durante</b> el torneo, al terminar la serie que los cumple, y te llega un aviso. Los que ya tienes no se repiten, salvo los que cuentan veces (×2, ×3…). Toca un logro en la campana 🔔 o en tu perfil para ver cómo se gana.</p>
@@ -101,18 +103,6 @@
       <div id="h-ach" class="ach-grid"></div>
     </section>
 
-    <section class="h-block how">
-      <h3 class="h-h3">📐 Cómo se cuentan los puntos</h3>
-      <ul>
-        <li><b>Gran Clásico</b> (16 jugadores, series al mejor de 5, final al mejor de 7): <b>×3</b>. Es el torneo más importante.</li>
-        <li><b>Clásico</b> (8 jugadores, mejor de 5): <b>×2</b>.</li>
-        <li><b>Amistoso</b> (4 o 6 jugadores, o series más cortas como 1 o 3 partidas): <b>×1</b>. Cuentan para el historial y los logros normales, pero nunca para los logros de <i>Invicto</i> ni <i>Perfección</i>.</li>
-        <li>Cada serie ganada vale 10, cada victoria en Losers suma 2 más, y por el puesto final: campeón 100, finalista 60, tercero 40, cuarto 25. Todo se multiplica por el factor del torneo.</li>
-        <li>Cada persona se reconoce por su <b>Ronin personal</b>, la que pusiste al crear tu perfil. Si juegas con una cuenta secundaria, tu progreso se queda en tu perfil, no en esa cuenta.</li>
-        <li><b>Duos:</b> cada duo de dos perfiles es una entrada. Si cambias de compañero, empiezas un duo nuevo con su propio récord. Los logros de los duos se ganan por duo.</li>
-        <li>Los torneos de prueba o anteriores a los perfiles no cuentan.</li>
-      </ul>
-    </section>
   </main>
 
   <div id="h-modal" class="overlay-modal hidden" role="dialog" aria-modal="true"><div class="pf" id="h-pf"></div></div>
@@ -121,15 +111,15 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="music.js?v=126"></script>
-  <script src="firebase-config.js?v=126"></script>
-  <script src="site.js?v=126"></script>
-  <script src="otono.js?v=126"></script>
-  <script src="invierno.js?v=126"></script>
-  <script src="mascota.js?v=126"></script>
-  <script src="perfil.js?v=126"></script>
-  <script src="sfx.js?v=126"></script>
-  <script src="logros.js?v=126"></script>
-  <script src="hall.js?v=126"></script>
+  <script src="music.js?v=127"></script>
+  <script src="firebase-config.js?v=127"></script>
+  <script src="site.js?v=127"></script>
+  <script src="otono.js?v=127"></script>
+  <script src="invierno.js?v=127"></script>
+  <script src="mascota.js?v=127"></script>
+  <script src="perfil.js?v=127"></script>
+  <script src="sfx.js?v=127"></script>
+  <script src="logros.js?v=127"></script>
+  <script src="hall.js?v=127"></script>
 </body>
 </html>
