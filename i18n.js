@@ -29,7 +29,7 @@
     enter: ["Entrar", "Enter", "Pumasok"],
     tSee: ["Ver torneos", "View tournaments", "Tingnan ang mga torneo"],
     sTitle: ["PVP con baneos en vivo", "PVP with live bans", "PVP na may live na ban"],
-    sDesc: ["Reta a un rival 1 contra 1 desde tu propio dispositivo. Los dos banean por turnos, el baneo oculto es secreto de verdad y cualquiera puede mirar el duelo en directo.", "Challenge a rival 1 vs 1 from your own device. Both of you ban in turns, the hidden ban is truly secret and anyone can watch the duel live.", "Hamunin ang kalaban 1 vs 1 mula sa sarili mong device. Salitan kayong magba-ban, tunay na lihim ang nakatagong ban at puwedeng manood ang sinuman nang live."],
+    sDesc: ["Reta a un rival 1 contra 1, cada uno desde su propio dispositivo. Los dos banean por turnos, el baneo oculto es secreto de verdad y cualquiera puede ver el duelo de baneos en directo.", "Challenge a rival 1 vs 1, each one from their own device. Both of you ban in turns, the hidden ban is truly secret and anyone can watch the ban duel live.", "Hamunin ang kalaban 1 vs 1, bawat isa mula sa sarili niyang device. Salitan kayong magba-ban, tunay na lihim ang nakatagong ban at puwedeng panoorin ng sinuman ang duelo ng ban nang live."],
     sPh: ["¿Tienes un código? Ej: K7M2P", "Have a code? E.g. K7M2P", "May code ka ba? Hal: K7M2P"],
     sCreate: ["Crear sala", "Create room", "Gumawa ng silid"],
     lTitle: ["Modo local", "Local mode", "Local mode"],
