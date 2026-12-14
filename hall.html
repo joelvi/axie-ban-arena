@@ -4,22 +4,22 @@
   <script>try{var f=localStorage.axieSite,d=document.documentElement,sk=f==="autumn"||f==="winter",t=sk?"light":(f==="light"||f==="dark"?f:(localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")));d.dataset.theme=t;if(sk)d.dataset.skin=f;if(sk||f==="light"||f==="dark")d.dataset.forced="1"}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="favicon.ico?v=125" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=125" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=125" />
+  <link rel="icon" href="favicon.ico?v=126" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=126" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=126" />
   <title>Sala de la Fama – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=125" />
-  <link rel="stylesheet" href="torneo.css?v=125" />
-  <link rel="stylesheet" href="hall.css?v=125" />
-  <link rel="stylesheet" href="otono.css?v=125" />
-  <link rel="stylesheet" href="invierno.css?v=125" />
-  <link rel="stylesheet" href="mascota.css?v=125" />
+  <link rel="stylesheet" href="styles.css?v=126" />
+  <link rel="stylesheet" href="torneo.css?v=126" />
+  <link rel="stylesheet" href="hall.css?v=126" />
+  <link rel="stylesheet" href="otono.css?v=126" />
+  <link rel="stylesheet" href="invierno.css?v=126" />
+  <link rel="stylesheet" href="mascota.css?v=126" />
 </head>
 <body class="t-body hall-body">
   <header class="t-top">
     <a href="index.html" class="hud-btn">🏠 Menú principal</a>
-    <h1><img class="top-logo" src="favicon.png?v=125" alt="" /> <span>Sala de la Fama</span></h1>
+    <h1><img class="top-logo" src="favicon.png?v=126" alt="" /> <span>Sala de la Fama</span></h1>
     <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button></span>
   </header>
   <p id="h-error" class="t-error hidden"></p>
@@ -58,22 +58,24 @@
           <li><b>Losers:</b> <b>10</b> por serie, sea la ronda que sea.</li>
           <li><b>Gran Final:</b> el escalón más alto: <b>30</b> en torneos de 8 y <b>35</b> en torneos de 16.</li>
         </ul>
-        <h3>2 · Sin derrotas, más puntos</h3>
+        <h3>2 · Cada partida ganada también suma</h3>
+        <p>Dentro de una serie, cada partida que ganas suma <b>+2</b>, aunque pierdas la serie. Así quien pelea y se lleva alguna partida también puntúa.</p>
+        <h3>3 · Sin derrotas, más puntos</h3>
         <p>Mientras no hayas perdido ninguna serie (y hayas ganado al menos una) sumas <b>+20</b>. Si pierdes una, ese bonus se quita.</p>
-        <h3>3 · Bonus por puesto</h3>
+        <h3>4 · Bonus por puesto</h3>
         <p>Se suma en cuanto lo tienes asegurado, sin esperar a que termine el torneo:</p>
         <ul>
           <li>Campeón <b>+100</b> · Finalista <b>+60</b> · 3.º <b>+40</b> · 4.º <b>+25</b></li>
           <li>Estar ya en la final de Winners o en la final de Losers asegura al menos el 3.º. Estar en la ronda anterior de Losers asegura al menos el 4.º.</li>
         </ul>
-        <h3>4 · Según el tipo de torneo, se multiplica</h3>
+        <h3>5 · Según el tipo de torneo, se multiplica</h3>
         <ul>
           <li>🤝 Amistoso (otros formatos): <b>×1</b></li>
           <li>⚔️ Clásico (8 participantes, mejor de 5): <b>×2</b></li>
           <li>👑 Gran Clásico (16 participantes, mejor de 5): <b>×3</b></li>
         </ul>
         <h3>Ejemplo</h3>
-        <p>En un Clásico de 8, un duo invicto que gana R1, semifinal y final de Winners y espera en la Gran Final suma: (15 + 20 + 25) + 20 sin derrotas + 60 de finalista = 140, ×2 = <b>280 puntos</b>.</p>
+        <p>En un Clásico de 8, un duo invicto que gana R1, semifinal y final de Winners y espera en la Gran Final suma: (15 + 20 + 25) de series + 20 sin derrotas + 60 de finalista = 140, más 2 por cada partida ganada (9 partidas = 18), total 158, ×2 = <b>316 puntos</b>.</p>
         <h3>Duos y requisitos</h3>
         <ul>
           <li>En duos los puntos y logros son de la pareja. Quien juega solo en un torneo de duos cuenta como un duo de una persona.</li>
@@ -119,15 +121,15 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="music.js?v=125"></script>
-  <script src="firebase-config.js?v=125"></script>
-  <script src="site.js?v=125"></script>
-  <script src="otono.js?v=125"></script>
-  <script src="invierno.js?v=125"></script>
-  <script src="mascota.js?v=125"></script>
-  <script src="perfil.js?v=125"></script>
-  <script src="sfx.js?v=125"></script>
-  <script src="logros.js?v=125"></script>
-  <script src="hall.js?v=125"></script>
+  <script src="music.js?v=126"></script>
+  <script src="firebase-config.js?v=126"></script>
+  <script src="site.js?v=126"></script>
+  <script src="otono.js?v=126"></script>
+  <script src="invierno.js?v=126"></script>
+  <script src="mascota.js?v=126"></script>
+  <script src="perfil.js?v=126"></script>
+  <script src="sfx.js?v=126"></script>
+  <script src="logros.js?v=126"></script>
+  <script src="hall.js?v=126"></script>
 </body>
 </html>

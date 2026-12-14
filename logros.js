@@ -198,7 +198,7 @@
         }
         const bonus = { campeon: 100, final: 60, "3": 40, "4": 25 }[place] || 0;
         // Puntos de las series ganadas (suben con la ronda, ver arriba); sin ninguna derrota: +20; más el bonus del puesto
-        const pts = tier.w * (r.sp + (r.sW > 0 && r.sL === 0 ? 20 : 0) + bonus);
+        const pts = tier.w * (r.sp + r.gW * 2 + (r.sW > 0 && r.sL === 0 ? 20 : 0) + bonus); // cada partida ganada dentro de una serie suma 2 (también si perdiste la serie)
         p.points += pts;
         p.hist.push({ id: t.id, name: t.name, size: t.size, bo: t.bo, tier: tier.k, tierName: tier.n, place, sW: r.sW, sL: r.sL, created: t.created || 0, pts, status: t.status });
         });
