@@ -331,3 +331,17 @@ body.lock-hit::after{content:"";position:fixed;inset:0;z-index:900;pointer-event
   .bkl{animation:none}
 }
 .vt td.trail{max-width:380px;white-space:normal;font-size:.8rem;line-height:1.5}
+
+/* v130 · Móvil: nada se sale de la pantalla ni se desliza de lado */
+html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
+img,svg,video,canvas{max-width:100%}
+@media (max-width:640px){
+  .home-top{flex-wrap:wrap;align-items:flex-start;gap:8px}
+  .home-top .brand{flex:1 1 100%;min-width:0}
+  .home-actions{flex:1 1 100%;flex-wrap:wrap;justify-content:flex-start;gap:6px;min-width:0}
+  .home-actions>*{flex:0 0 auto}
+  .brand-logo{height:44px}
+  .t-top{gap:8px}
+  .t-top .top-act,.t-top>div{flex-wrap:wrap;gap:6px;min-width:0;max-width:100%}
+  .hud-controls{flex-wrap:wrap;max-width:100%}
+}
