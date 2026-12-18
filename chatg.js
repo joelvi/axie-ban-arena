@@ -11,11 +11,19 @@
     if ($("gc-css")) return;
     const s = document.createElement("style"); s.id = "gc-css";
     s.textContent = `
-#gc-fab{position:fixed;right:14px;bottom:14px;z-index:900;width:64px;height:64px;border-radius:50%;border:2px solid var(--gold,#f2c14e);background:var(--surface,#121a2b);color:var(--text,#e8edf7);font-size:1.8rem;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);display:grid;place-items:center}
+#gc-fab{position:fixed;right:14px;bottom:14px;z-index:900;height:60px;padding:0 22px 0 16px;border-radius:999px;border:2px solid var(--gold,#f2c14e);background:var(--gold,#f2c14e);color:var(--on-gold,#0b0f1a);font:800 1.05rem Montserrat,sans-serif;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.4);display:flex;align-items:center;gap:10px}
+#gc-fab:hover{transform:translateY(-2px)}#gc-fab .gc-ic{font-size:1.6rem;line-height:1}#gc-fab .gc-lb{max-width:170px;overflow:hidden;white-space:nowrap;transition:max-width .25s,opacity .2s}
+#gc-fab.mini{padding:0;width:60px;justify-content:center}#gc-fab.mini .gc-lb{max-width:0;opacity:0}#gc-fab.mini:hover{width:auto;padding:0 22px 0 16px}#gc-fab.mini:hover .gc-lb{max-width:170px;opacity:1}
 .t-body #gc-fab{bottom:96px}
-#gc-fab .gc-n{position:absolute;top:-6px;right:-6px;min-width:26px;height:26px;padding:0 6px;border-radius:999px;background:#ef4444;color:#fff;font:800 .85rem Inter,sans-serif;display:grid;place-items:center;border:2px solid var(--bg,#0b0f1a)}
-#gc-fab .gc-n.hid{display:none}#gc-fab.ment{animation:gcp 1.2s infinite}#gc-fab.ment::after{content:"@";position:absolute;left:-6px;top:-6px;width:26px;height:26px;border-radius:50%;background:var(--gold,#f2c14e);color:#0b0f1a;font:900 .95rem Inter,sans-serif;display:grid;place-items:center}
-@keyframes gcp{50%{box-shadow:0 0 0 10px rgba(242,193,78,.25)}}
+.gc-n{position:absolute;top:-8px;right:-4px;min-width:26px;height:26px;padding:0 6px;border-radius:999px;background:#ef4444;color:#fff;font:800 .85rem Inter,sans-serif;display:grid;place-items:center;border:2px solid var(--bg,#0b0f1a)}
+.gc-n.hid{display:none}#gc-fab.new{animation:gcp 1.6s infinite}#gc-fab.ment::after{content:"@";position:absolute;left:-6px;top:-6px;width:26px;height:26px;border-radius:50%;background:#fff;color:#0b0f1a;font:900 .95rem Inter,sans-serif;display:grid;place-items:center;border:2px solid var(--gold,#f2c14e)}
+@keyframes gcp{50%{box-shadow:0 0 0 12px rgba(242,193,78,.3)}}
+.gc-top{position:relative;display:inline-flex;align-items:center;gap:6px;border-color:var(--gold,#f2c14e)!important}
+.gc-top .gc-n{top:-9px;right:-7px}.gc-top>span:not(.gc-n){display:none}
+.gc-last{margin:8px 0 0;padding:9px 12px;border-radius:12px;background:rgba(127,127,127,.14);font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.gc-last b{color:var(--gold,#f2c14e)}
+.chat-card .action-pill{position:relative}.chat-card .gc-n{top:-10px;right:-6px}
+@media (max-width:700px){.gc-top{display:none!important}#gc-fab{height:56px;padding:0 18px 0 14px;font-size:1rem}#gc-fab.mini{width:56px;padding:0}}
 #gc{position:fixed;right:14px;bottom:90px;z-index:1000;width:min(400px,calc(100vw - 20px));height:min(580px,calc(100vh - 110px));display:none;flex-direction:column;border-radius:20px;border:2px solid var(--gold,#f2c14e);background:var(--surface,#121a2b);color:var(--text,#e8edf7);box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden;font-family:Inter,system-ui,sans-serif}
 .t-body #gc{bottom:170px;height:min(540px,calc(100vh - 190px))}
 #gc.on{display:flex}
@@ -35,7 +43,7 @@
 #gc-login{padding:12px;border-top:1px solid var(--line-soft,rgba(255,255,255,.12));display:grid;gap:8px;font-size:.95rem;color:var(--muted,#9aa7c2)}
 #gc-note{padding:0 12px 8px;color:#fca5a5;font-size:.85rem;min-height:0}
 .gc-e{margin:auto;color:var(--muted,#9aa7c2);text-align:center}
-@media (prefers-reduced-motion:reduce){#gc-fab.ment{animation:none}}`;
+@media (prefers-reduced-motion:reduce){#gc-fab.new{animation:none}}`;
     document.head.appendChild(s);
   };
   const P = () => window.Perfil;
@@ -45,7 +53,7 @@
   const body = (text) => { const n = me(); let h = esc(text); h = h.replace(/(^|[^\w])@([A-Za-z0-9_]{3,16})/g, (m, a, w) => `${a}<span class="cmen${n && w.toLowerCase() === n.toLowerCase() ? " me" : ""}">@${w}</span>`); return h; };
 
   function render() {
-    const l = $("gc-list"); if (!l) return;
+    paintLast(); const l = $("gc-list"); if (!l) return;
     const near = l.scrollHeight - l.scrollTop - l.clientHeight < 80, n = me();
     const ids = Object.keys(msgs).sort();
     l.innerHTML = ids.length ? ids.map((id) => {
@@ -57,9 +65,26 @@
     const lg = $("gc-login"), fm = $("gc-form");
     if (lg) lg.style.display = n ? "none" : "grid"; if (fm) fm.style.display = n ? "flex" : "none";
   }
-  function badge() { const b = $("gc-fab"); if (!b) return; const c = b.querySelector(".gc-n"); c.textContent = unread > 99 ? "99+" : unread; c.classList.toggle("hid", !unread); b.classList.toggle("ment", ment); }
+  function badge() {
+    document.querySelectorAll("[data-gc-open] .gc-n").forEach((c) => { c.textContent = unread > 99 ? "99+" : unread; c.classList.toggle("hid", !unread); });
+    const b = $("gc-fab"); if (b) { b.classList.toggle("new", unread > 0); b.classList.toggle("ment", ment); }
+  }
+  // Último mensaje en la tarjeta del menú principal
+  function paintLast() {
+    const el = $("gc-last"); if (!el) return;
+    const ids = Object.keys(msgs).sort(), m = msgs[ids[ids.length - 1]];
+    el.innerHTML = m ? `💬 <b>${esc(m.n)}</b>: ${esc(String(m.x).slice(0, 90))}` : esc(tr("gcFirst", "Sé el primero en saludar 👋"));
+  }
+  // Botón «Chat» junto al botón de tema, en la barra de arriba (en pantallas grandes)
+  function topBtn() {
+    document.querySelectorAll("[data-theme-toggle]").forEach((tb) => {
+      if (tb.parentNode.querySelector(".gc-top")) return;
+      const k = document.createElement("button"); k.type = "button"; k.className = (tb.className || "hud-btn") + " gc-top"; k.setAttribute("data-gc-open", ""); k.title = tr("gcT", "Chat general");
+      k.innerHTML = `🌍 <span>${esc(tr("gcShort", "Chat"))}</span><span class="gc-n hid">0</span>`; tb.parentNode.insertBefore(k, tb);
+    });
+  }
   function setOpen(v) {
-    isOpen = v; $("gc").classList.toggle("on", v);
+    isOpen = v; const f = $("gc-fab"); if (f && v) f.classList.remove("mini"); $("gc").classList.toggle("on", v);
     if (v) { unread = 0; ment = false; badge(); const l = $("gc-list"); l.dataset.s = ""; render(); l.scrollTop = l.scrollHeight; }
   }
   function send() {
@@ -74,11 +99,12 @@
   function build() {
     css();
     const fab = document.createElement("button"); fab.type = "button"; fab.id = "gc-fab"; fab.setAttribute("aria-label", tr("gcT", "Chat general"));
-    fab.innerHTML = '🌐<span class="gc-n hid">0</span>'; document.body.appendChild(fab);
+    fab.setAttribute("data-gc-open", ""); fab.innerHTML = `<span class="gc-ic">🌍</span><span class="gc-lb">${esc(tr("gcT", "Chat general"))}</span><span class="gc-n hid">0</span>`; document.body.appendChild(fab); topBtn();
     const box = document.createElement("section"); box.id = "gc"; box.setAttribute("aria-label", tr("gcT", "Chat general"));
-    box.innerHTML = `<header><div><b>🌐 ${esc(tr("gcT", "Chat general"))}</b><small>${esc(tr("gcSub", "Toda la comunidad"))}</small></div><button type="button" id="gc-x" aria-label="${esc(tr("mnClose", "Cerrar"))}">✕</button></header><div id="gc-list"></div><p id="gc-note"></p><form id="gc-form" autocomplete="off"><input id="gc-in" maxlength="280" placeholder="${esc(tr("gcPh", "Escribe un mensaje…"))}" /><button type="submit">${esc(tr("gcSend", "Enviar"))}</button></form><div id="gc-login"><span>${esc(tr("gcLogin", "Para escribir necesitas tu perfil. Leer es libre."))}</span><button type="button" id="gc-prof">${esc(tr("gcProf", "Crear / abrir mi perfil"))}</button></div>`;
+    box.innerHTML = `<header><div><b>🌍 ${esc(tr("gcT", "Chat general"))}</b><small>${esc(tr("gcSub", "Toda la comunidad"))}</small></div><button type="button" id="gc-x" aria-label="${esc(tr("mnClose", "Cerrar"))}">✕</button></header><div id="gc-list"></div><p id="gc-note"></p><form id="gc-form" autocomplete="off"><input id="gc-in" maxlength="280" placeholder="${esc(tr("gcPh", "Escribe un mensaje…"))}" /><button type="submit">${esc(tr("gcSend", "Enviar"))}</button></form><div id="gc-login"><span>${esc(tr("gcLogin", "Para escribir necesitas tu perfil. Leer es libre."))}</span><button type="button" id="gc-prof">${esc(tr("gcProf", "Crear / abrir mi perfil"))}</button></div>`;
     document.body.appendChild(box);
-    fab.addEventListener("click", () => setOpen(!isOpen)); $("gc-x").addEventListener("click", () => setOpen(false));
+    const sc = (e) => { const x = e && e.target; if (x && x.nodeType === 1 && x.closest("#gc")) return; const y = x && x.nodeType === 1 ? x.scrollTop : window.scrollY; fab.classList.toggle("mini", y > 160 && !isOpen); }; document.addEventListener("scroll", sc, { capture: true, passive: true }); // la página principal se desplaza dentro de su propio contenedor
+    document.addEventListener("click", (e) => { if (e.target.closest("[data-gc-open]")) setOpen(!isOpen); }); $("gc-x").addEventListener("click", () => setOpen(false));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen && !document.querySelector(".pf-card, .mbox-card")) setOpen(false); });
     $("gc-form").addEventListener("submit", (e) => { e.preventDefault(); send(); });
     $("gc-prof").addEventListener("click", () => { if (P() && P().open) P().open(); });

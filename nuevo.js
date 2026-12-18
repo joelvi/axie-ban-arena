@@ -9,6 +9,7 @@
     { id: "asignar", pag: /torneo/, sel: "[data-assign-all]", t: "👥 Nuevo: asignar jugadores", x: "Elige jugadores ya registrados y se asignan solos a los puestos libres, sin pasar códigos. También puedes asignar uno por uno en cada puesto." },
     { id: "baneos-bracket", pag: /torneo/, sel: "[data-bans]", t: "🚫 Nuevo: baneos de cada serie", x: "Mira qué Axies se banearon en cada serie, la que está en juego o ya terminó." },
     { id: "mencion-chat", pag: /torneo/, sel: "#chat-in", t: "💬 Nuevo: menciones con @", x: "Escribe @ y el nombre de un jugador. Se resalta en el chat y a esa persona le llega un aviso de «mensaje mencionado»." },
+    { id: "chat-general", pag: /(index|torneo|hall)|\/$/, sel: "#gc-fab", t: "🌍 Chat general", x: "Aquí puedes hablar con toda la comunidad, en cualquier página. Leer es libre; para escribir necesitas tu perfil." },
     { id: "cara-cara", pag: /torneo/, sel: ".h2h-line[data-h2h]", t: "⚔️ Nuevo: cara a cara", x: "Debajo de cada serie ves el porcentaje de victorias histórico entre esos dos jugadores. Tócalo para ver todas sus series y con qué equipo ganó cada uno." },
     { id: "cara-cara-hall", pag: /hall/, sel: "#h-h2h", t: "⚔️ Nuevo: cara a cara", x: "Elige a dos jugadores y mira su historial: porcentaje, series ganadas y, al tocar una serie, el equipo con el que se ganó." },
     { id: "favoritos-baul", pag: /torneo/, sel: ".bl-s", t: "⭐ Nuevo: favoritos en el baúl", x: "Toca la estrella de un Axie para marcarlo como favorito. Los favoritos salen primero y puedes filtrar solo los favoritos." },
