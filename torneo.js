@@ -1297,8 +1297,11 @@ async function resetCode(slot, keep) {
   const isClaimed = claimed(slot);
   if (keep && isClaimed && !T.released) { await info({ icon: "🔐", title: "Ese puesto ya tiene dueño", body: "Sus Axies son privados y nadie puede conservarlos con otro código antes de la liberación. Si perdió su acceso, usa «Reiniciar código»: se borran sus datos y tendrá que registrarlos de nuevo." }); return; }
   if (!keep && T.meta.status !== "registro") return;
-  const p = T.players[slot] || {}, who = p.name ? `«${p.name}»` : "la persona";
-  const ok = await ask(keep
+  const p = T.players[slot] || {}, who = p.name ? `«${p.name}»` : "la persona", expel = !keep && (isClaimed || !!p.name || !!T.assign[slot]);
+  const oldUid = T.own[slot], asg = T.assign[slot];
+  const ok = await ask(expel
+    ? { icon: "🚪", title: `¿Expulsar a ${who} del torneo?`, body: "Perderá el acceso y se borrarán sus datos (nombre, wallet y Axies). El puesto " + slot + " quedará libre y se creará un código nuevo por si quieres dárselo a otra persona.", okLabel: "Sí, expulsar", danger: true }
+    : keep
     ? { icon: "🔑", title: `¿Generar un código nuevo para el puesto ${slot}?`, body: `El código anterior dejará de funcionar y recibirás uno nuevo para entregárselo a ${who}. Los datos que ya están cargados se conservan.`, okLabel: "Sí, generar código" }
     : { icon: "🔁", title: `¿Reiniciar el código del puesto ${slot}?`, body: (p.name ? `«${p.name}» perderá el acceso y se borrarán sus datos (nombre, wallet y Axies). ` : "") + "El código anterior dejará de funcionar y recibirás uno nuevo para dárselo a otra persona.", okLabel: "Sí, reiniciar código", danger: true });
   if (!ok) return;
@@ -1308,11 +1311,20 @@ async function resetCode(slot, keep) {
   up["codes/" + (await sha(`${tid}:${secret}`))] = { role: "player", slot, ss: String(slot) };
   if (keep) { if (isClaimed) up["owners/" + slot] = null; } // ya liberados: el dueño anterior pierde el puesto
   else ["players", "ids", "wallets", "pw", "pw2", "pn2", "owners", "grants"].forEach((k) => (up[`${k}/${slot}`] = null));
-  try { await db.ref(base()).update(up); } catch (e) { return showErr(e); }
+  try { await db.ref(base()).update(up); } catch (e) {
+    if (/permission|denied/i.test(String((e && e.message) || e))) return info({ icon: "🔒", title: "Firebase no dejó borrar sus datos", body: "Falta publicar la última versión de database.rules.json en Firebase (Realtime Database → Reglas → Publicar). Después vuelve a intentarlo." });
+    return showErr(e);
+  }
+  if (!keep) { // limpieza extra: asignación, aviso en su lista de torneos y permiso de resultados (si falla no importa)
+    const cl = {}; if (asg) cl[`${base()}/assign/${slot}`] = null;
+    [oldUid, asg && asg.uid].filter(Boolean).forEach((u) => { cl[`assignedTo/${u}/${tid}`] = null; });
+    if (oldUid) cl[`${base()}/uids/${oldUid}`] = null;
+    if (Object.keys(cl).length) await db.ref().update(cl).catch(() => {});
+  }
   const full = `${tid}-${secret}`, roles = JSON.parse(localStorage["axieRoles_" + tid] || "[]"), label = `Jugador ${slot}`, idx = roles.findIndex((r) => r.label === label);
   if (idx >= 0) roles[idx] = { label, code: full }; else roles.push({ label, code: full });
   localStorage["axieRoles_" + tid] = JSON.stringify(roles);
-  await window.modalBox({ icon: "🔑", title: "Código nuevo listo", html: true, body: (keep ? `Entrega este código a ${esc(who)} para que entre y continúe con los datos que ya están cargados.` : `Entrega este código a la nueva persona para el puesto ${slot}.`) + `<code>${esc(full)}</code>`, buttons: [{ label: "Copiar código", kind: "gold", keep: true, onClick: (b) => { copyText(full); b.textContent = "✅ Copiado"; } }, { label: "Listo", kind: "dark", value: true }] });
+  await window.modalBox({ icon: "🔑", title: expel ? "Jugador expulsado" : "Código nuevo listo", html: true, body: (keep ? `Entrega este código a ${esc(who)} para que entre y continúe con los datos que ya están cargados.` : (expel ? `${esc(who)} fue expulsado y el puesto ${slot} quedó libre. ` : "") + `Si quieres, entrega este código a la nueva persona para el puesto ${slot}.`) + `<code>${esc(full)}</code>`, buttons: [{ label: "Copiar código", kind: "gold", keep: true, onClick: (b) => { copyText(full); b.textContent = "✅ Copiado"; } }, { label: "Listo", kind: "dark", value: true }] });
   render();
 }
 // Permiso para que un jugador cambie UN Axie: queda anunciado a todos con el motivo
@@ -1398,7 +1410,7 @@ function renderAdmin() {
     h += `<div class="mrow2"><div class="who"><span class="num">★</span><div><strong>${label}</strong><small>${sub}</small></div></div>${codeBox(codeOf(label))}<div></div></div>`;
   });
   h += "</div></div>";
-  h += '<div class="t-card"><h3>👥 Participantes y códigos</h3><p class="muted"><b>Enlace de acceso:</b> el participante lo abre y entra directo, sin escribir nada. <b>Registrar datos:</b> llenas su inscripción. <b>Código nuevo:</b> entrega otro código conservando sus datos. <b>Reiniciar código:</b> expulsa al participante y borra sus datos (solo en inscripciones). Después del sorteo, usa el forfeit.</p><div class="mng">';
+  h += '<div class="t-card"><h3>👥 Participantes y códigos</h3><p class="muted"><b>Enlace de acceso:</b> el participante lo abre y entra directo, sin escribir nada. <b>Registrar datos:</b> llenas su inscripción. <b>Código nuevo:</b> entrega otro código conservando sus datos. <b>Expulsar / Reiniciar código:</b> saca al participante, borra sus datos y deja el puesto libre con un código nuevo (solo en inscripciones). Después del sorteo, usa el forfeit.</p><div class="mng">';
   if (m.status === "registro" && !T.released) h += `<div class="btn-row"><button type="button" class="hud-btn gold" data-assign-all>👥 Asignar jugadores registrados (${freeSlots().length} puestos libres)</button></div>`;
   const lines = [];
   for (let i = 1; i <= n; i++) {
@@ -1406,7 +1418,7 @@ function renderAdmin() {
     if (code) lines.push(`#${i} ${p && p.name ? p.name : "(sin nombre)"}: ${code}`);
     h += `<div class="mrow2"><div class="who"><span class="num">${i}</span><div><strong>${p && p.name ? esc(p.name) : "Sin nombre"}</strong><small>${st}${own ? " · 🔐 Axies privados" : on ? " · cargado por la administración" : ""}${T.grants[i] ? " · ⏳ permiso de edición activo" : ""}</small></div></div>${codeBox(code)}<div class="mng-btns">`;
     if (m.status === "registro" && !T.released && !own) h += T.assign[i] ? `<span class="muted">👤 Asignado a <b>${esc(T.assign[i].u)}</b> · esperando que entre</span><button type="button" class="hud-btn" data-unassign="${i}">↩️ Quitar</button>` : `<button type="button" class="hud-btn" data-assign="${i}">👤 Asignar jugador</button>`;
-    if (m.status === "registro" && !T.released) h += `${own ? "" : `<button type="button" class="hud-btn" data-edit="${i}">✏️ Registrar datos</button><button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>`}<button type="button" class="hud-btn" data-resetcode="${i}">🔁 Reiniciar código${own ? " (borra sus datos)" : ""}</button>`;
+    if (m.status === "registro" && !T.released) h += `${own ? "" : `<button type="button" class="hud-btn" data-edit="${i}">✏️ Registrar datos</button><button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>`}<button type="button" class="hud-btn danger" data-resetcode="${i}">${own || on || T.assign[i] ? "🚪 Expulsar del torneo (borra sus datos)" : "🔁 Reiniciar código"}</button>`;
     if (own && p && p.ready && !T.grants[i] && m.status !== "final") h += `<button type="button" class="hud-btn" data-grant="${i}">✏️ Permitir cambiar un Axie</button>`;
     if (T.grants[i]) h += `<button type="button" class="hud-btn danger" data-revoke="${i}">🚫 Cancelar permiso</button>`;
     if (m.status === "progreso") h += `<button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>` + (p && p.ff ? `<button type="button" class="hud-btn" data-unff="${i}">↩ Perdonar</button>` : `<button type="button" class="hud-btn danger" data-ff="${i}">🏳️ Forfeit</button>`);

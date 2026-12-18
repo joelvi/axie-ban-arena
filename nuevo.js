@@ -9,6 +9,7 @@
     { id: "asignar", pag: /torneo/, sel: "[data-assign-all]", t: "👥 Nuevo: asignar jugadores", x: "Elige jugadores ya registrados y se asignan solos a los puestos libres, sin pasar códigos. También puedes asignar uno por uno en cada puesto." },
     { id: "baneos-bracket", pag: /torneo/, sel: "[data-bans]", t: "🚫 Nuevo: baneos de cada serie", x: "Mira qué Axies se banearon en cada serie, la que está en juego o ya terminó." },
     { id: "mencion-chat", pag: /torneo/, sel: "#chat-in", t: "💬 Nuevo: menciones con @", x: "Escribe @ y el nombre de un jugador. Se resalta en el chat y a esa persona le llega un aviso de «mensaje mencionado»." },
+    { id: "expulsar", pag: /torneo/, sel: "[data-resetcode]", t: "🚪 Expulsar jugadores", x: "Este botón saca al jugador del torneo (en inscripciones), borra sus datos y deja el puesto libre con un código nuevo." },
     { id: "fotos-lista", pag: /torneo/, sel: ".pnav .mav, .pcard header .mav", t: "🖼️ Fotos de perfil", x: "Los jugadores con foto ahora se ven con ella en la lista, los brackets, las partidas y el chat." },
     { id: "marcar-res", pag: /index/, sel: "#btn-start-games:not(.hidden)", t: "📝 Nuevo: Marcar resultados", x: "Al terminar los baneos se quedan aquí. Cuando acaben de jugar, pulsa este botón y marca quién ganó." }
   ];
