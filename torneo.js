@@ -66,7 +66,7 @@ function seedLayout(n) { let s = [1]; while (s.length < n) { const t = s.length 
 
 let db, offset = 0, tid = null, tab = "players", playedAt = 0, seen = {}, pendingSave = {}, playersLoaded = false, raf, saveTimer;
 let me = { admin: false, helper: false, slot: 0 };
-const T = { rg: {}, meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, pw: {}, pw2: {}, pn2: {}, tc: {}, grants: {}, sec: {} };
+const T = { bans: {}, rg: {}, meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, pw: {}, pw2: {}, pn2: {}, tc: {}, grants: {}, sec: {} };
 const TS = () => firebase.database.ServerValue.TIMESTAMP;
 const isDuo = () => !!T.meta && T.meta.mode === "duo";
 const NMAX = () => (isDuo() ? 40 : 20); // un duo se llama «A & B»
@@ -287,6 +287,7 @@ function syncPrivate() {
   if (T.released) listen("ids", db.ref(`${base()}/ids`), (s) => { T.idsAll = s.val() || {}; render(); });
   else if (mine) listen("ids", db.ref(`${base()}/ids/${mine}`), (s) => { T.myIds = lst((s.val() || {}).l); render(); });
   else { unlisten("ids"); T.myIds = []; }
+  listen("bans", db.ref(`${base()}/bans`), (s) => { T.bans = s.val() || {}; if (tab === "bracket") render(); }); // baneos guardados de cada serie
   listen("wal", db.ref(`${base()}/wallets`), (s) => { T.wallets = s.val() || {}; render(); }); // las wallets son públicas
   listen("pw", db.ref(`${base()}/pw`), (s) => { T.pw = s.val() || {}; render(); }); // Ronin personal (Sala de la Fama)
   listen("pw2", db.ref(`${base()}/pw2`), (s) => { T.pw2 = s.val() || {}; render(); }); // duos: Ronin personal del compañero
@@ -1006,6 +1007,24 @@ function openRoom(id) {
   try { sessionStorage.axieBack = JSON.stringify({ t: tid, tab, y: window.scrollY }); } catch (e) { /* sin almacenamiento */ }
   location.href = "index.html?sala=" + roomCode(m) + q; // misma pestaña
 }
+
+// ---------- Baneos de cada serie (guardados): se ven en los brackets, en curso o terminadas ----------
+async function showBans(mid) {
+  const m = T.bracket && T.bracket[mid]; if (!m) return;
+  let rec = T.bans[mid], live = false;
+  if (!rec) { // series anteriores a esta función: se intenta leer de la sala si aún existe
+    try {
+      const g = (await db.ref("rooms/" + roomCode(m) + "/game").once("value")).val();
+      if (g && /^(SEQ_DRAFT|COMPLETED)/.test(g.phase || "")) { const pick = (s) => ((g["p" + s + "Axies"] || []).filter((x) => x.banned).map((x) => x.id)).join(","); rec = { a: pick(seatOf(m, m.a)), b: pick(seatOf(m, m.b)), d: g.phase === "COMPLETED" }; live = true; }
+    } catch (e) { /* sin permisos */ }
+  }
+  const side = (s, key) => {
+    const ids = idsOf(s), bn = rec && rec[key] ? rec[key].split(",").filter(Boolean) : [];
+    return `<div class="bsd"><h4>${pn(s)} <small>${bn.length ? "· 🚫 " + bn.length + " baneados" : ""}</small></h4>${ids.length ? `<div class="acards">${thumbs(ids, bn)}</div>` : '<p class="muted">Sin Axies visibles.</p>'}</div>`;
+  };
+  const state = !rec ? "Todavía no hay baneos guardados de esta serie." : m.winner ? "Serie terminada." : rec.d ? "Baneos completos; la serie está en juego." : "Baneos en curso…";
+  await ask({ icon: "🚫", title: "Baneos de la serie", html: true, body: `<p class="muted">${state}${live ? " (leído de la sala)" : ""}</p>${rec ? '<div class="bans-two">' + side(m.a, "a") + side(m.b, "b") + "</div>" : ""}`, okLabel: "Cerrar", cancelLabel: "Volver" });
+}
 function matchCard(m, num) {
   const row = (s, w, side) => {
     const won = m.winner && m.winner === s, lost = m.winner && m.winner !== s;
@@ -1017,7 +1036,7 @@ function matchCard(m, num) {
   const started = m.id === "GF" ? m.wa > 1 || m.wb : m.wa || m.wb;
   const cls = (m.id === "GF" ? " gf" : "") + (m.a && m.b && !m.winner ? " live" : "") + (me.slot && (me.slot === m.a || me.slot === m.b) ? " mine" : "");
   const isSrc = bkSel && lastFeed[bkSel.k] && lastFeed[bkSel.k].from === m.id;
-  return `<div class="mcard${cls}${isSrc ? " src" : ""}" data-mid="${m.id}"><i class="mno-b">${num}</i>${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">${fighter && (me.slot === m.a || me.slot === m.b) ? window.t("rBans") : window.t("rSpecBtn")}</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}${m.dispute && !m.winner ? '<span class="dsp">⚠️ Disputa</span>' : ""}${staff() && m.a && m.b && !m.winner ? `<button type="button" data-reset="${m.id}" title="Reiniciar baneos y marcador">🔄 Reiniciar</button>` : ""}${canRevert(m) ? `<button type="button" data-revert="${m.id}" title="Revertir resultado (primeras 24 h)">↩️ Revertir</button>` : ""}</div></div>`;
+  return `<div class="mcard${cls}${isSrc ? " src" : ""}" data-mid="${m.id}"><i class="mno-b">${num}</i>${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${T.released && m.a && m.b ? `<button type="button" data-bans="${m.id}" title="Ver los baneos de esta serie">🚫 Baneos${T.bans[m.id] ? "" : ""}</button>` : ""}${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">${fighter && (me.slot === m.a || me.slot === m.b) ? window.t("rBans") : window.t("rSpecBtn")}</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}${m.dispute && !m.winner ? '<span class="dsp">⚠️ Disputa</span>' : ""}${staff() && m.a && m.b && !m.winner ? `<button type="button" data-reset="${m.id}" title="Reiniciar baneos y marcador">🔄 Reiniciar</button>` : ""}${canRevert(m) ? `<button type="button" data-revert="${m.id}" title="Revertir resultado (primeras 24 h)">↩️ Revertir</button>` : ""}</div></div>`;
 }
 const tt = (k, v) => (window.t ? window.t(k, v) : k);
 let bkSel = null, lastFeed = {};
@@ -1121,6 +1140,7 @@ $("bracket").addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tbd]"); if (tb) { const k = tb.dataset.tbd; bkSel = bkSel && bkSel.k === k ? null : { k }; renderBracket(); focusBk(); return; }
   if (e.target.closest("[data-bkx]")) { bkSel = null; renderBracket(); return; }
   const g = e.target.closest("[data-g]"); if (g) { const [id, side, d] = g.dataset.g.split("|"); addGame(id, side, +d); }
+  const bn = e.target.closest("[data-bans]"); if (bn) { showBans(bn.dataset.bans); return; }
   const r = e.target.closest("[data-room]"); if (r) openRoom(r.dataset.room);
   const rs = e.target.closest("[data-reset]"); if (rs) resetMatchRoom(rs.dataset.reset);
   const rv = e.target.closest("[data-revert]"); if (rv) revertMatch(rv.dataset.revert);

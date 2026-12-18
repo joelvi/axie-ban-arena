@@ -4,17 +4,17 @@
   <script>try{var f=localStorage.axieSite,d=document.documentElement,sk=f==="autumn"||f==="winter",t=sk?"light":(f==="light"||f==="dark"?f:(localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")));d.dataset.theme=t;if(sk)d.dataset.skin=f;if(sk||f==="light"||f==="dark")d.dataset.forced="1"}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="favicon.ico?v=135" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=135" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=135" />
+    <link rel="icon" href="favicon.ico?v=136" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=136" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=136" />
   <title>Axie Classic - Arena de Baneos 10v10</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=135" />
-  <link rel="stylesheet" href="otono.css?v=135" />
-  <link rel="stylesheet" href="invierno.css?v=135" />
-  <link rel="stylesheet" href="mascota.css?v=135" />
+  <link rel="stylesheet" href="styles.css?v=136" />
+  <link rel="stylesheet" href="otono.css?v=136" />
+  <link rel="stylesheet" href="invierno.css?v=136" />
+  <link rel="stylesheet" href="mascota.css?v=136" />
 </head>
 <body>
   <div id="arena-app" class="arena-wrapper">
@@ -56,7 +56,7 @@
 
       <!-- Controles Rápidos -->
       <div class="hud-controls">
-        <button type="button" id="btn-start-games" class="hud-btn gold hidden" title="Registrar el resultado de cada partida" data-i18n="hStart">▶ Iniciar partidas</button>
+        <button type="button" id="btn-start-games" class="hud-btn gold hidden" title="Marca quién ganó cuando terminen de jugar" data-i18n="hStart">📝 Marcar resultados</button>
         <button type="button" id="btn-undo" class="hud-btn hidden" title="Deshacer último baneo" data-i18n="hUndo">↩ Deshacer</button>
         <button type="button" id="btn-reset" class="hud-btn" title="Reiniciar partida" data-i18n="hReset">🔄 Reiniciar</button>
         <button type="button" class="hud-btn" data-theme-toggle>☀️</button>
@@ -98,7 +98,7 @@
             </div>
           </div>
           <div id="coin-choice-controls" class="coin-controls">
-            <p class="coin-sub"><strong id="coin-caller-name">Jugador 1</strong> elige cara:</p>
+            <p class="coin-sub"><strong id="coin-caller-name">Jugador 1</strong>, elige el lado de la moneda que crees que saldrá:</p>
             <div class="btn-row">
               <button type="button" class="action-pill gold" data-call="CARA">🟡 Cara</button>
               <button type="button" class="action-pill silver" data-call="CRUZ">⚪ Cruz</button>
@@ -173,7 +173,8 @@
     <!-- Torneo: iniciar partidas y confirmar quién ganó cada una -->
     <div id="match-modal" class="overlay-modal hidden">
       <div class="modal-card wide-modal match-card">
-        <div class="modal-header"><h3>▶ Iniciar partidas</h3><button type="button" id="btn-close-match" class="close-x" aria-label="Cerrar">✕</button></div>
+        <div class="modal-header"><h3>📝 Marcar resultados</h3><button type="button" id="btn-close-match" class="hud-btn" aria-label="Regresar">← Regresar</button></div>
+        <div class="center" style="margin:6px 0 2px"><button type="button" id="btn-match-draft" class="mini-btn">👁 Ver draft</button></div>
         <div id="match-body"></div>
       </div>
     </div>
@@ -182,7 +183,7 @@
       <div class="modal-card wide-modal">
         <div class="modal-header">
           <h3 data-i18n="sumTitle">⚔️ Draft restante de cada jugador</h3>
-          <button type="button" id="btn-close-summary" class="close-x">✕</button>
+          <button type="button" id="btn-close-summary" class="hud-btn" aria-label="Regresar">← Regresar</button>
         </div>
 
         <div class="summary-grid">
@@ -199,7 +200,7 @@
         </div>
 
         <div class="modal-footer">
-          <button type="button" id="btn-summary-play" class="action-pill gold hidden">▶ Iniciar partidas</button>
+          <button type="button" id="btn-summary-play" class="action-pill gold hidden" data-i18n="hStart">📝 Marcar resultados</button>
           <button type="button" id="btn-new-match" class="action-pill gold">🔄 Nueva Partida</button>
         </div>
       </div>
@@ -211,7 +212,7 @@
       <p id="lobby-error" class="coin-result-msg hidden"></p>
       <div id="lobby-home" class="menu home">
         <header class="home-top">
-          <div class="brand"><img class="brand-logo" src="logo.png?v=135" alt="Axie Infinity" /><div><b>CLASSIC</b><small data-i18n="brandSub">Arena de baneos y torneos</small></div></div>
+          <div class="brand"><img class="brand-logo" src="logo.png?v=136" alt="Axie Infinity" /><div><b>CLASSIC</b><small data-i18n="brandSub">Arena de baneos y torneos</small></div></div>
           <div class="home-actions"><button type="button" class="theme-btn" data-theme-toggle aria-label="Cambiar tema">☀️</button></div>
         </header>
         <section class="home-hero">
@@ -294,18 +295,18 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="i18n.js?v=135"></script>
-  <script src="music.js?v=135"></script>
-  <script src="logros.js?v=135"></script>
-  <script src="firebase-config.js?v=135"></script>
-  <script src="site.js?v=135"></script>
-  <script src="otono.js?v=135"></script>
-  <script src="invierno.js?v=135"></script>
-  <script src="mascota.js?v=135"></script>
-  <script src="perfil.js?v=135"></script>
-  <script src="series.js?v=135"></script>
-  <script src="fiesta.js?v=135"></script>
-  <script src="sfx.js?v=135"></script>
-  <script src="app.js?v=135"></script>
+  <script src="i18n.js?v=136"></script>
+  <script src="music.js?v=136"></script>
+  <script src="logros.js?v=136"></script>
+  <script src="firebase-config.js?v=136"></script>
+  <script src="site.js?v=136"></script>
+  <script src="otono.js?v=136"></script>
+  <script src="invierno.js?v=136"></script>
+  <script src="mascota.js?v=136"></script>
+  <script src="perfil.js?v=136"></script>
+  <script src="series.js?v=136"></script>
+  <script src="fiesta.js?v=136"></script>
+  <script src="sfx.js?v=136"></script>
+  <script src="app.js?v=136"></script>
 </body>
 </html>

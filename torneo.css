@@ -523,3 +523,9 @@ body.tab-bk{--wmax:2400px}
 .bl-x:hover{background:#dc2626}
 .bl-empty{grid-column:1/-1;text-align:center;padding:14px 0}
 @media (max-width:480px){.bl-grid{grid-template-columns:repeat(3,1fr)}}
+
+/* v136 · baneos de cada serie */
+.bans-two{display:grid;grid-template-columns:1fr;gap:14px;text-align:left}.bsd h4{margin:0 0 6px;font-size:.95rem}.bsd .acards{grid-template-columns:repeat(5,1fr);gap:5px}
+.bsd .acard figcaption{font-size:.62rem}.bsd .acard.banned::after{font-size:2rem}
+.mfoot [data-bans]{font-size:.7rem}
+

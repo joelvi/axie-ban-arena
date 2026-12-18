@@ -161,7 +161,7 @@ function phaseInfo() {
     const a = state.seqQueue[state.seqStep], tt = state.seqQueue.length, k = state.seqStep + 1;
     return [t("phSeq", { k, t: tt, l: k === tt ? t("phLast") : "", n: n(a) }), `BAN ${k}/${tt}`, n(a)];
   }
-  return [t("phDone"), t("phDoneBtn"), t("phDoneSub")];
+  return [t(TMODE ? "phDoneT" : "phDone"), t("phDoneBtn"), t("phDoneSub")];
 }
 
 function updateHUD() {
@@ -199,7 +199,7 @@ function updateHUD() {
   $("btn-main-play").classList.toggle("ready-to-play", done);
   $("btn-main-play").disabled = !done;
   if (!done) $("summary-modal").classList.add("hidden");
-  if (TMODE && done && !matchShown) { matchShown = true; setTimeout(() => { $("match-modal").classList.remove("hidden"); if (window.SFX) SFX.open(); }, 600); renderMatch(); }
+  if (TMODE && done) renderMatch(); // al terminar los baneos nadie ve resultados todavía: se quedan en la sala y marcan el resultado cuando terminen de jugar
   updateLock();
 }
 const refresh = () => { updateHUD(); renderGrids(); };
@@ -364,6 +364,19 @@ function applyGame(g) {
   onStateChanged();
 }
 
+
+// Baneos de la serie: se guardan aparte para verlos en los brackets (en curso y ya terminadas)
+let bansSig = "", bansTimer = null;
+function saveBans() {
+  if (!TMODE || !tm || tm.winner || !/^(SEQ_DRAFT|COMPLETED)$/.test(state.phase)) return;
+  const seatA = tm.a === TM.ps ? AUTO : other(AUTO), seatB = other(seatA);
+  const ids = (s) => teamOf(s).filter((x) => x.banned).map((x) => x.id).join(",");
+  const rec = { a: ids(seatA), b: ids(seatB), d: state.phase === "COMPLETED" }, sig = JSON.stringify(rec);
+  if (sig === bansSig) return; bansSig = sig;
+  clearTimeout(bansTimer);
+  bansTimer = setTimeout(() => db.ref(`tourn/${TM.t}/bans/${TM.mid}`).set({ ...rec, at: firebase.database.ServerValue.TIMESTAMP }).catch(() => { bansSig = ""; }), 400);
+}
+
 function onStateChanged() {
   const prev = prevPhase;
   if (state.phase === "COIN_CALL" && prev !== "COIN_CALL") { setHero(1, state.p1Axies[0]); setHero(2, state.p2Axies[0]); clearSelection(); }
@@ -376,6 +389,7 @@ function onStateChanged() {
   prevPhase = state.phase;
   if (window.Music) window.Music.room(/^(COIN_|BLIND|SEQ_DRAFT|COMPLETED)/.test(state.phase));
   if (state.phase === "COIN_FLIP" && state.coinNonce !== lastNonce) { lastNonce = state.coinNonce; animateCoin(); }
+  saveBans();
 }
 
 let idsTimer, wantSpec = false, flipPending = false;
@@ -586,10 +600,11 @@ function updateLock() {
   $("btn-summary-play").classList.toggle("hidden", !TMODE);
 }
 window.addEventListener("beforeunload", (e) => { if (tmLocked()) { e.preventDefault(); e.returnValue = ""; } });
-const openMatch = () => { $("summary-modal").classList.add("hidden"); $("match-modal").classList.remove("hidden"); renderMatch(); };
+const openMatch = () => { matchShown = true; $("summary-modal").classList.add("hidden"); $("match-modal").classList.remove("hidden"); renderMatch(); };
 $("btn-start-games").addEventListener("click", openMatch);
 $("btn-summary-play").addEventListener("click", openMatch);
 $("btn-close-match").addEventListener("click", () => $("match-modal").classList.add("hidden"));
+$("btn-match-draft") && $("btn-match-draft").addEventListener("click", () => { $("match-modal").classList.add("hidden"); $("btn-main-play").click(); });
 function renderMatch() {
   const body = $("match-body");
   if (!TMODE || !tm) { if (body) body.innerHTML = `<p class="muted">${t("mLoading")}</p>`; return; }
@@ -641,7 +656,7 @@ function startTournamentMode() {
     if (tm && tm.va && tm.vb) Series.apply(db, TM.t, TM.mid).catch(() => {});
     if (tm && tm.winner && !logrosDone) { logrosDone = true; setTimeout(roomLogros, 1200); } // terminó la serie: avisa al momento de los logros ganados, sin esperar al final del torneo
     const vt = tm ? (tm.vt || 0) + (tm.dispute ? 10 : 0) + (tm.winner ? 100 : 0) + (tm.wa || 0) * 1000 + (tm.wb || 0) * 10000 : 0;
-    if (tm && vt !== lastVt && state.phase === "COMPLETED") { if (matchShown || tm.winner || tm.vt) $("match-modal").classList.remove("hidden"); }
+    if (tm && vt !== lastVt && state.phase === "COMPLETED" && lastVt !== 0 && matchShown) $("match-modal").classList.remove("hidden"); // solo se reabre si ya estabas marcando resultados
     lastVt = vt; renderMatch(); updateLock();
   }, dbErr);
   db.ref(`${base}/players`).on("value", (s) => { tnames = {}; Object.entries(s.val() || {}).forEach(([k, p]) => (tnames[k] = p.name || "")); renderMatch(); });
