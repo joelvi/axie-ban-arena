@@ -361,3 +361,7 @@ img,svg,video,canvas{max-width:100%}
 .t-card .action-pill,.pf-card .action-pill,#me-form .action-pill,.btn-row .action-pill,.mbox-btns .action-pill{min-height:62px;padding:16px 30px;font-size:1.15rem}
 .paste-row .text-input,.t-card .text-input,.pf-card .text-input,.mbox-card .text-input{min-height:58px;font-size:1.1rem}
 .mbox-card{width:min(560px,100%)}
+
+/* v146 · fotos de perfil junto al nombre */
+.hud-av:empty{display:none}.hud-av .mav{width:30px;height:30px;margin-right:6px}.mscore .mav{width:34px;height:34px;display:block;margin:4px auto}.menu-hello{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pf-btn .mav{width:30px;height:30px;display:block}.pf-btn[data-av]{padding:4px}

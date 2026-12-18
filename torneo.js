@@ -66,7 +66,7 @@ function seedLayout(n) { let s = [1]; while (s.length < n) { const t = s.length 
 
 let db, offset = 0, tid = null, tab = "players", playedAt = 0, seen = {}, pendingSave = {}, playersLoaded = false, raf, saveTimer;
 let me = { admin: false, helper: false, slot: 0 };
-const T = { assign: {}, bans: {}, rg: {}, meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, pw: {}, pw2: {}, pn2: {}, tc: {}, grants: {}, sec: {} };
+const T = { avm: {}, assign: {}, bans: {}, rg: {}, meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, pw: {}, pw2: {}, pn2: {}, tc: {}, grants: {}, sec: {} };
 const TS = () => firebase.database.ServerValue.TIMESTAMP;
 const isDuo = () => !!T.meta && T.meta.mode === "duo";
 const NMAX = () => (isDuo() ? 40 : 20); // un duo se llama «A & B»
@@ -82,6 +82,7 @@ const rawName = (s) => `#${s} ${(T.players[s] || {}).name || "sin nombre"}`;
 const psd = (s) => (s ? `<span class="pnum">${rankOf(s)}</span> ${pn(s)}` : "Por definir"); // sembrado + nombre
 const pl = (s) => (s ? `<span class="pnum">#${s}</span> ${pn(s)}` : "Por definir"); // número + nombre, en todos lados
 const now = () => Date.now() + offset;
+const avOf = (s, cls = "") => { const P = window.Perfil; if (!P || !P.avBubble || !s) return ""; return P.avBubble(P.avFor(T.pw[s]) || P.avFor(T.pw2[s]), cls); };
 const pn = (s) => (s ? esc((T.players[s] || {}).name || "Jugador " + s) : "Por definir");
 const readyCount = () => Object.values(T.players).filter((p) => p && p.ready).length;
 const allReady = () => T.meta && readyCount() === T.meta.size;
@@ -799,7 +800,7 @@ function renderPlayers() {
   const card = (i, cls, extra, bans) => {
     let h = "";
     const p = T.players[i], st = !p || !(p.joined || p.name) ? "vac" : p.ready ? "ok" : "wip", own = i === me.slot;
-    h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}${cls}"><header><span class="num">${i}</span><h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>${own ? "Tú" : claimed(i) ? "🔐" : ""}</small></header>`;
+    h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}${cls}"><header><span class="num">${i}</span>${avOf(i, "md")}<h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>${own ? "Tú" : claimed(i) ? "🔐" : ""}</small></header>`;
     h += extra;
     if (isDuo() && T.pn2[i]) h += `<p class="duo-with">👥 Duo</p>`;
     else if (isDuo() && p && p.ready) h += `<p class="duo-with">🙋 Juega solo</p>`;
@@ -1133,7 +1134,7 @@ function matchCard(m, num) {
     const won = m.winner && m.winner === s, lost = m.winner && m.winner !== s;
     const fd = !s && lastFeed[m.id + "|" + side], sel = !s && bkSel && bkSel.k === m.id + "|" + side;
     const from = fd && lastNums[fd.from] ? `<small class="jtag from" title="${fd.kind === "win" ? "Viene del ganador" : "Viene del perdedor"} de la partida #${lastNums[fd.from]}">${fd.kind === "win" ? tt("bkWin") : tt("bkLose")} #${lastNums[fd.from]}</small>` : "";
-    return `<div class="mrow ${won ? "win" : ""} ${lost ? "lose" : ""}${!s ? " tbd" : ""}${sel ? " tbd-sel" : ""}" data-side="${side}"${!s && fd ? ` data-tbd="${m.id}|${side}" role="button" tabindex="0" title="${esc(tt("bkTap"))}"` : ""}><i class="seed">${s ? rankOf(s) : "·"}</i><span class="nm">${pn(s)}</span>${from}${m.ff && m.ff === s ? '<small class="jtag ff">FF</small>' : ""}${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}<b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
+    return `<div class="mrow ${won ? "win" : ""} ${lost ? "lose" : ""}${!s ? " tbd" : ""}${sel ? " tbd-sel" : ""}" data-side="${side}"${!s && fd ? ` data-tbd="${m.id}|${side}" role="button" tabindex="0" title="${esc(tt("bkTap"))}"` : ""}><i class="seed">${s ? rankOf(s) : "·"}</i>${avOf(s)}<span class="nm">${pn(s)}</span>${from}${m.ff && m.ff === s ? '<small class="jtag ff">FF</small>' : ""}${m.a && m.b ? `<small class="jtag">J${seatOf(m, s)}</small>` : ""}<b>${w}</b>${staff() && m.a && m.b && !m.winner ? `<button type="button" data-g="${m.id}|${side}|1">+</button>` : ""}</div>`;
   };
   const play = m.a && m.b && !m.winner && !closed(), fighter = staff() || me.slot === m.a || me.slot === m.b; // todos pueden entrar: quien no se enfrenta entra como espectador
   const started = m.id === "GF" ? m.wa > 1 || m.wb : m.wa || m.wb;
@@ -1450,7 +1451,7 @@ function renderHistory() {
   $("hist-count").textContent = done.length ? `${done.length} partida${done.length === 1 ? "" : "s"}` : "";
   const side = (s, m, right) => {
     const win = m.winner === s, tag = win ? "VICTORIA" : m.ff === s ? "FORFEIT" : "DERROTA";
-    return `<div class="hside ${right ? "r " : ""}${win ? "win" : "lose"}"><span class="hname" title="${esc((T.players[s] || {}).name || "")}">${pn(s)}</span><span class="htag">${tag}</span></div>`;
+    return `<div class="hside ${right ? "r " : ""}${win ? "win" : "lose"}"><span class="hname" title="${esc((T.players[s] || {}).name || "")}">${avOf(s)} ${pn(s)}</span><span class="htag">${tag}</span></div>`;
   };
   $("hist-list").innerHTML = done.length ? done.map((m) =>
     `<article class="hcard"><div class="hhead"><span>⚔️ ${esc(roundName(m, k))} · #${lastNums[m.id] || "—"}</span>${m.at ? `<time>${agoTxt(m.at)}</time>` : ""}</div><div class="hbody">${side(m.a, m, false)}<div class="hvs"><b>VS</b><span class="hscore">${m.wa || 0} – ${m.wb || 0}</span></div>${side(m.b, m, true)}</div></article>`).join("")
@@ -1609,6 +1610,7 @@ async function autoOpen(id, explicit, ownerP) {
   db.ref(".info/serverTimeOffset").on("value", (s) => (offset = s.val() || 0));
   loadOrg();
   db.ref("tlist").on("value", renderList, showErr);
+  const loadAv = (f) => { if (window.Perfil && Perfil.avLoad) Perfil.avLoad(f).then(() => { if (tid) render(); }).catch(() => {}); }; loadAv(); setInterval(() => !document.hidden && loadAv(true), 90000);
   db.ref("assignedTo/" + uid).on("value", (s) => { myAssignedDb = s.val() || {}; myAssigned = { ...scanned, ...myAssignedDb }; drawList(); }, () => {}); // puestos que la administración me asignó
   const qs = new URLSearchParams(location.search), qc = qs.get("code"), saved = qs.get("t") || localStorage.axieTid;
   let pend = ""; try { pend = sessionStorage.axiePendingCode || ""; sessionStorage.removeItem("axiePendingCode"); } catch (e) { /* sigue */ }

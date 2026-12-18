@@ -613,7 +613,7 @@ function renderMatch() {
   const L = sideOf(1), R = sideOf(2), nmOf = (side) => esc(tnames[tm[side]] || "Jugador " + tm[side]);
   const sc = (side) => tm["w" + side] || 0, need = Series.need(tm), g = Series.gameNo(tm);
   const wallet = twallet[tm[opp]] || "", mine = tm[mySide === "a" ? "va" : "vb"];
-  let h = `<div class="mscore"><div class="mp"><small>${t("mP1")}</small><b>${nmOf(L)}</b></div><div class="mnum">${sc(L)} – ${sc(R)}</div><div class="mp r"><small>${t("mP2")}</small><b>${nmOf(R)}</b></div></div><p class="muted center">${t("mBo", { bo: tm.bo, need })}${tm.id === "GF" ? t("mGfNote") : ""}</p>`;
+  let h = `<div class="mscore"><div class="mp"><small>${t("mP1")}</small>${avSeat(1)}<b>${nmOf(L)}</b></div><div class="mnum">${sc(L)} – ${sc(R)}</div><div class="mp r"><small>${t("mP2")}</small>${avSeat(2)}<b>${nmOf(R)}</b></div></div><p class="muted center">${t("mBo", { bo: tm.bo, need })}${tm.id === "GF" ? t("mGfNote") : ""}</p>`;
   if (tm.winner) {
     h += `<div class="mdone"><h4>${t("mDoneH")}</h4><p>${t("mDoneP", { w: nmOf(tm.winner === tm.a ? "a" : "b"), a: sc(L), b: sc(R) })}</p><button type="button" class="action-pill gold" id="btn-back-t">${t("mBack")}</button></div>`;
   } else {
@@ -717,3 +717,17 @@ document.addEventListener("langchange", () => { try { renderLobby(); refresh(); 
 
 // Menú principal: abrir el baúl de Axies (pide perfil si aún no lo tienes)
 (() => { const b = document.getElementById("home-baul"); if (b) b.addEventListener("click", () => (window.Baul ? Baul.open() : window.Perfil && Perfil.open())); })();
+
+// Foto de perfil junto al nombre de cada jugador (sala, partidas de torneo y ventana de resultados)
+var AVALL = {};
+function avSeat(n) { return window.Perfil && Perfil.avBubble && seats[n] && seats[n].uid ? Perfil.avBubble(AVALL[seats[n].uid], "") : ""; }
+function paintAvs() {
+  [1, 2].forEach((n) => {
+    const nm = $(`p${n}-name-display`); if (!nm) return;
+    let el = nm.parentNode.querySelector(".hud-av");
+    if (!el) { el = document.createElement("span"); el.className = "hud-av"; nm.parentNode.insertBefore(el, nm); }
+    const h = avSeat(n); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+  });
+}
+var loadAvs = () => { if (window.Perfil && Perfil.avatars) Perfil.avatars(true).then((m) => { AVALL = m || {}; paintAvs(); try { renderMatch(); } catch (e) { /* aún no */ } }).catch(() => {}); };
+loadAvs(); setInterval(() => !document.hidden && loadAvs(), 90000); setInterval(paintAvs, 1500);

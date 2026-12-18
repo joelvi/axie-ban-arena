@@ -65,6 +65,16 @@
     if (!id) { await D().ref("avatars/" + S.user.uid).remove(); delete AV[S.user.uid]; } else { await D().ref("avatars/" + S.user.uid).set(id); AV[S.user.uid] = id; }
     paint(); return id;
   }
+  // Burbuja redonda con la foto (HTML) a partir del valor guardado, o "" si no hay foto
+  const avBubble = (v, cls = "") => (avParse(v) ? `<span class="mav ${cls}">${avHtml(v)}</span>` : "");
+  let avmCache = { t: 0, m: {}, p: null };
+  // Mapa Ronin -> foto, con memoria de 60 s (para brackets, partidas y Sala de la Fama)
+  function avLoad(force) {
+    if (!force && avmCache.p && Date.now() - avmCache.t < 60000) return avmCache.p;
+    avmCache.t = Date.now(); avmCache.p = avatarMap().then((m) => { avmCache.m = m; return m; }).catch(() => avmCache.m);
+    return avmCache.p;
+  }
+  const avFor = (wallet) => avmCache.m[norm(wallet)] || "";
   // Mapa Ronin -> ID del Axie de su foto (para la Sala de la Fama)
   async function avatarMap() {
     const [l, av] = await Promise.all([list(), avatars(true)]), m = {};
@@ -128,6 +138,7 @@
 .pf-card .mbox-form small{color:var(--muted,#9aa7c2);font-size:.8rem;line-height:1.4;font-weight:400}.pf-err{color:#f87171;min-height:1.3em;font-size:.9rem}.pf-ok{color:#34d399;font-size:.9rem}
 .pf-or{text-align:center;color:var(--muted,#9aa7c2);font-size:.82rem}.pf-card .linkbtn{background:none;border:0;color:var(--gold,#f2c14e);text-decoration:underline;font-size:.85rem;text-align:left;padding:0}
 .pf-av{display:flex;align-items:center;gap:12px}.pf-av .avbox{position:relative;overflow:hidden;width:76px;height:76px;border-radius:50%;background:rgba(127,127,127,.15);display:grid;place-items:center;font-size:2rem;box-shadow:0 0 0 2px var(--line,rgba(242,193,78,.4))}.avimg{position:absolute;inset:0;background-repeat:no-repeat}
+.mav{position:relative;display:inline-block;overflow:hidden;vertical-align:middle;width:1.7em;height:1.7em;border-radius:50%;background:rgba(127,127,127,.22);box-shadow:0 0 0 1.5px rgba(242,193,78,.6);flex:none}.mav.sm{width:30px;height:30px}.mav.md{width:36px;height:36px}.mav .avimg{position:absolute;inset:0;background-repeat:no-repeat}
 .pf-me{display:grid;gap:8px}.pf-me .row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 11px;border-radius:10px;background:rgba(127,127,127,.12)}.pf-me code{word-break:break-all;font-size:.82rem}
 .pf-tip{position:fixed;left:14px;bottom:14px;z-index:900;width:min(330px,calc(100vw - 28px));padding:14px;border-radius:16px;background:var(--surface,#121a2b);color:var(--text,#e8edf7);border:1px solid var(--line,rgba(242,193,78,.3));box-shadow:0 14px 40px rgba(0,0,0,.45);display:grid;gap:8px;animation:pfIn .5s both}
 .pf-tip p{font-size:.88rem;line-height:1.45}.pf-tip .b{display:flex;gap:8px}@keyframes pfIn{from{transform:translateY(20px);opacity:0}}`;
@@ -203,9 +214,9 @@
     // Saludo del menú: tu usuario es tu nombre en el sitio
     document.querySelectorAll("[data-hello]").forEach((el) => {
       el.classList.toggle("hidden", !has());
-      if (has()) el.innerHTML = esc(window.t ? window.t("helloLbl") : "Hola,") + " <b>" + esc(S.prof.u) + "</b> 👋";
+      if (has()) el.innerHTML = (myAvatar() ? avBubble(myAvatar(), "md") + " " : "") + esc(window.t ? window.t("helloLbl") : "Hola,") + " <b>" + esc(S.prof.u) + "</b> 👋";
     });
-    document.querySelectorAll("[data-perfil]").forEach((b) => { b.classList.toggle("ok", has()); b.title = has() ? "Mi perfil · " + S.prof.u : "Crear perfil / Entrar"; b.setAttribute("aria-label", b.title); });
+    document.querySelectorAll("[data-perfil]").forEach((b) => { b.classList.toggle("ok", has()); b.title = has() ? "Mi perfil · " + S.prof.u : "Crear perfil / Entrar"; b.setAttribute("aria-label", b.title); const a = has() && myAvatar(); if (a) { b.innerHTML = avBubble(a, "sm"); b.dataset.av = "1"; } else if (b.dataset.av) { b.textContent = "👤"; delete b.dataset.av; } });
   }
   function initBtn() {
     css();
@@ -236,5 +247,5 @@
     }, 3500);
   });
 
-  window.Perfil = { ready, has, open, lookup, list, norm, avatars, avatarMap, axieImg, myAvatar, setAvatar, avParse, avStyle, avHtml, pw: () => (has() ? S.prof.pw : ""), name: () => (has() ? S.prof.u : ""), uid: () => (S.user ? S.user.uid : "") };
+  window.Perfil = { ready, has, open, lookup, list, norm, avatars, avatarMap, axieImg, myAvatar, setAvatar, avParse, avStyle, avHtml, avBubble, avLoad, avFor, pw: () => (has() ? S.prof.pw : ""), name: () => (has() ? S.prof.u : ""), uid: () => (S.user ? S.user.uid : "") };
 })();

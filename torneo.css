@@ -536,3 +536,5 @@ body.tab-bk{--wmax:2400px}
 .as-u b{min-width:34px;text-align:center;border-radius:8px;padding:2px 6px;background:rgba(var(--wh),.1)}.as-u.on{border-color:var(--gold);background:rgba(242,193,78,.14)}.as-u.on b{background:var(--gold);color:var(--on-gold)}
 
 .t-assigned{margin-bottom:12px;padding:10px;border-radius:16px;border:2px solid var(--gold);background:rgba(242,193,78,.1)}.t-assigned h4{margin:0 0 8px}
+
+.mrow .mav{width:22px;height:22px;margin-right:6px}.pcard header .mav{margin-right:6px}.hname .mav{width:20px;height:20px;margin-right:4px}.pcard header{align-items:center}
