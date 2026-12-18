@@ -714,3 +714,6 @@ document.addEventListener("langchange", () => { try { renderLobby(); refresh(); 
   };
   place(); (mq.addEventListener ? mq.addEventListener("change", place) : mq.addListener(place));
 })();
+
+// Menú principal: abrir el baúl de Axies (pide perfil si aún no lo tienes)
+(() => { const b = document.getElementById("home-baul"); if (b) b.addEventListener("click", () => (window.Baul ? Baul.open() : window.Perfil && Perfil.open())); })();

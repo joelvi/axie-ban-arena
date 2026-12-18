@@ -2,7 +2,8 @@
 // Para agregar un aviso nuevo: añade una línea a LISTA (id único, página, elemento que señala, título y texto).
 (() => {
   const LISTA = [
-    { id: "baul-menu", pag: /(index|torneo|hall)|\/$/, sel: "[data-perfil]", si: () => window.Perfil && Perfil.has && Perfil.has(), t: "🧰 Nuevo: tu baúl de Axies", x: "Entra a tu perfil y pulsa «Mi baúl de Axies». Guarda tus IDs una sola vez y úsalos en todos los torneos, sin buscarlos de nuevo." },
+    { id: "baul-home", pag: /index|\/$/, sel: "#home-baul", t: "🧰 Nuevo: Mi baúl de Axies", x: "Guarda tus Axies aquí una sola vez y úsalos en todos los torneos, sin buscar sus IDs de nuevo. Solo tú puedes verlos." },
+    { id: "baul-menu", pag: /(torneo|hall)/, sel: "[data-perfil]", si: () => window.Perfil && Perfil.has && Perfil.has(), t: "🧰 Nuevo: tu baúl de Axies", x: "Entra a tu perfil y pulsa «Mi baúl de Axies». Guarda tus IDs una sola vez y úsalos en todos los torneos, sin buscarlos de nuevo." },
     { id: "baul-insc", pag: /torneo/, sel: "#baul:not(.hidden) summary", t: "🧰 Tu baúl está aquí", x: "Abre el baúl y toca un Axie para ponerlo en tu equipo. Puedes buscar por ID y quitar los que ya no uses." },
     { id: "asignar", pag: /torneo/, sel: "[data-assign-all]", t: "👥 Nuevo: asignar jugadores", x: "Elige jugadores ya registrados y se asignan solos a los puestos libres, sin pasar códigos. También puedes asignar uno por uno en cada puesto." },
     { id: "baneos-bracket", pag: /torneo/, sel: "[data-bans]", t: "🚫 Nuevo: baneos de cada serie", x: "Mira qué Axies se banearon en cada serie, la que está en juego o ya terminó." },
@@ -19,7 +20,7 @@
 @keyframes nvIn{from{opacity:0;transform:translateY(8px)}}@keyframes nvPulse{50%{box-shadow:0 0 0 8px rgba(242,193,78,.25)}}`;
   let activo = null;
   const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; };
-  const bloqueado = () => document.querySelector("#lg-toasts > *, #vt-gate, .overlay-modal:not(.hidden), .mbox-ov, .bq-ov, .pf-ov, [role=dialog]");
+  const bloqueado = () => document.querySelector("#lg-toasts > *, #vt-gate, .overlay-modal:not(.hidden):not(#lobby), .mbox-ov, .bq-ov, .pf-ov, [role=dialog]");
   function mostrar(item, el) {
     if (!document.getElementById("nv-css")) { const s = document.createElement("style"); s.id = "nv-css"; s.textContent = css; document.head.appendChild(s); }
     el.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -29,7 +30,7 @@
     const ring = document.createElement("div"); ring.className = "nv-ring";
     document.body.append(ring, box);
     const pos = () => {
-      const r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, vw = innerWidth, vh = innerHeight;
+      const r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight;
       ring.style.cssText = `left:${r.left - 4}px;top:${r.top - 4}px;width:${r.width + 8}px;height:${r.height + 8}px`;
       const abajo = r.bottom + h + 22 < vh, top = abajo ? r.bottom + 16 : Math.max(8, r.top - h - 16);
       const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), vw - w - 8);
@@ -50,7 +51,7 @@
     for (const it of LISTA) {
       if (v.includes(it.id) || !it.pag.test(path)) continue;
       if (it.si && !it.si()) continue;
-      const el = document.querySelector(it.sel); if (el && visible(el)) { mostrar(it, el); return; }
+      const el = [...document.querySelectorAll(it.sel)].find(visible); if (el) { mostrar(it, el); return; }
     }
   }
   window.Nuevo = { revisar, lista: LISTA, reset: () => { try { localStorage.removeItem(KEY); } catch (e) { /* nada */ } } };
