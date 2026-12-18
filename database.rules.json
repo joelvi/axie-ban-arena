@@ -570,6 +570,13 @@
           ".validate": "$id.matches(/^[0-9]{1,10}$/) && newData.isNumber()"
         }
       }
+    },
+    "avatars": {
+      ".read": "auth != null",
+      "$u": {
+        ".write": "auth != null && auth.uid === $u",
+        ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,10}$/)"
+      }
     }
   }
 }

@@ -7,7 +7,8 @@ const cur = () => (md === "solo" ? ALL : ALLD.team); // tabla de perfiles del mo
 const counted = () => tours.filter((t) => (t.mode === "duo") === (md === "duo") && Object.keys(t.pw || {}).length); // torneos que sí cuentan (con Ronin personal)
 
 const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-const avatar = (P, cls = "") => `<span class="av ${cls}" style="--h:${hue(P.key)}">${esc((P.name || "?").trim().slice(0, 1).toUpperCase())}</span>`;
+let AVM = {}; // Ronin -> ID del Axie de la foto de perfil
+const avatar = (P, cls = "") => { const id = AVM[P.key] || (P.members || []).map((m) => AVM[m]).find(Boolean); return `<span class="av ${cls}${id ? " pic" : ""}" style="--h:${hue(P.key)}">${id ? `<img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="" loading="lazy" onerror="this.parentNode.classList.remove('pic');this.remove()">` : ""}${esc((P.name || "?").trim().slice(0, 1).toUpperCase())}</span>`; };
 const short = (w) => (w.length > 14 ? w.slice(0, 8) + "…" + w.slice(-6) : w);
 const fmtDate = (ts) => (ts ? new Date(ts).toLocaleDateString("es", { day: "2-digit", month: "short", year: "numeric" }) : "");
 const PLACE = { campeon: "🏆 Campeón", final: "🥈 Finalista", 3: "🥉 3.º puesto", 4: "4.º puesto" };
@@ -134,6 +135,7 @@ function sparks() {
   $("sparks").innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--s:${4 + (i % 5)}px;--t:${6 + (i % 7)}s;--d:${(i % 9) * 0.7}s"></i>`).join("");
 }
 
+const loadAvatars = () => { if (window.Perfil && Perfil.avatarMap) Perfil.avatarMap().then((m) => { AVM = m; renderAll(); }).catch(() => {}); };
 function renderAll() { renderStats(); renderBoard(); renderChamps(); renderAchievements(); }
 async function load(first) {
   try {
@@ -147,5 +149,5 @@ async function load(first) {
 }
 
 sparks();
-Promise.all([window.authReady, window.Perfil ? Perfil.ready : null]).then(() => { try { mine = norm(localStorage.axieWallet || ""); } catch (e) {} db = firebase.database(); load(true); timer = setInterval(() => !document.hidden && load(false), 60000); })
+Promise.all([window.authReady, window.Perfil ? Perfil.ready : null]).then(() => { try { mine = norm(localStorage.axieWallet || ""); } catch (e) {} db = firebase.database(); load(true); loadAvatars(); timer = setInterval(() => !document.hidden && load(false), 60000); })
   .catch((e) => { $("h-error").textContent = "Falta conectar con Firebase: " + (e && e.message ? e.message : ""); $("h-error").classList.remove("hidden"); });

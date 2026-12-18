@@ -59,5 +59,33 @@
     $("bq-q").addEventListener("input", () => { q = $("bq-q").value; paint(); });
     document.addEventListener("keydown", function esc1(e) { if (e.key === "Escape" && document.body.contains(ov)) { close(); document.removeEventListener("keydown", esc1); } });
   }
-  window.Baul = { open };
+
+  // Elegir la foto de perfil: un Axie de tu baúl o un ID escrito a mano
+  async function pickAvatar() {
+    const P = window.Perfil, uid = P && P.uid && P.uid();
+    if (!uid || !P.has()) { if (P && P.open) P.open({ why: "Para tener foto de perfil necesitas tu perfil." }); return; }
+    if (!document.getElementById("bq-css")) { const s = document.createElement("style"); s.id = "bq-css"; s.textContent = css; document.head.appendChild(s); }
+    const db = firebase.database(); await P.avatars();
+    let chest = {}; try { chest = (await db.ref("chests/" + uid).once("value")).val() || {}; } catch (e) { /* sin baúl */ }
+    const ov = document.createElement("div"); ov.className = "bq-ov";
+    const cur = P.myAvatar();
+    const ids = Object.keys(chest).sort((a, b) => (chest[b] || 0) - (chest[a] || 0));
+    ov.innerHTML = `<div class="bq-card" role="dialog" aria-label="Foto de perfil"><button type="button" class="hud-btn bq-x" data-k="x">← Regresar</button>
+      <h3>🖼️ Foto de perfil</h3>
+      <p class="muted">Tu foto es un Axie. Se verá en la Sala de la Fama y en tu perfil. Elige uno de tu baúl o escribe su ID.</p>
+      <div class="bq-row"><input id="av-id" class="text-input" inputmode="numeric" placeholder="ID del Axie (ej: 1234567)" value="${esc(cur)}" autocomplete="off"><button type="button" class="mini-btn" data-k="use">Usar este ID</button>${cur ? '<button type="button" class="mini-btn" data-k="rm">Quitar foto</button>' : ""}</div>
+      <p id="av-err" class="muted"></p>
+      <div id="av-grid" class="bq-grid">${ids.length ? ids.map((i) => `<figure class="acard${i === cur ? " ok" : ""}" data-pick="${esc(i)}" style="cursor:pointer"><img src="https://axiecdn.axieinfinity.com/axies/${esc(i)}/axie/axie-full-transparent.png" alt="Axie ${esc(i)}" loading="lazy" onerror="this.style.opacity=.3"><figcaption>#${esc(i)}</figcaption></figure>`).join("") : '<p class="muted" style="grid-column:1/-1">Tu baúl está vacío. Escribe un ID arriba.</p>'}</div></div>`;
+    document.body.appendChild(ov);
+    const close = () => ov.remove(), err = (m) => (ov.querySelector("#av-err").textContent = m);
+    const save = async (id) => { try { await P.setAvatar(id); close(); } catch (e) { err("No se pudo guardar: " + (e.message || e)); } };
+    ov.addEventListener("click", (e) => {
+      if (e.target === ov) return close();
+      const c = e.target.closest("[data-pick]"); if (c) return save(c.dataset.pick);
+      const k = e.target.closest("[data-k]"); if (!k) return;
+      if (k.dataset.k === "x") close(); else if (k.dataset.k === "rm") save("");
+      else if (k.dataset.k === "use") { const id = ov.querySelector("#av-id").value.replace(/\D/g, ""); if (!id) return err("Escribe el ID de un Axie."); save(id); }
+    });
+  }
+  window.Baul = { open, pickAvatar };
 })();
