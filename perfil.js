@@ -52,11 +52,15 @@
   // Foto de perfil: el ID de un Axie (guardado en avatars/<uid>, visible para todos los registrados)
   let AV = null;
   async function avatars(force) { if (AV && !force) return AV; try { AV = (await D().ref("avatars").once("value")).val() || {}; } catch (e) { AV = AV || {}; } return AV; }
+  // Foto: "ID" = Axie completo; "ID:x:y:z" = primer plano (x e y en %, z = zoom en décimas, 22 = 2,2×)
+  const avParse = (v) => { const m = String(v || "").match(/^(\d{1,10})(?::(\d{1,3}):(\d{1,3}):(\d{2,3}))?$/); return m ? { id: m[1], close: m[2] !== undefined, x: +m[2] || 50, y: +m[3] || 30, z: (+m[4] || 22) / 10 } : null; };
+  const avStyle = (v) => { const a = avParse(v); if (!a) return ""; const u = "https://axiecdn.axieinfinity.com/axies/" + a.id + "/axie/axie-full-transparent.png"; return a.close ? `background-image:url(${u});background-size:${a.z * 100}%;background-position:${a.x}% ${a.y}%` : `background-image:url(${u});background-size:86%;background-position:center`; };
+  const avHtml = (v) => (avParse(v) ? `<i class="avimg" style="${avStyle(v)}"></i>` : "");
   const axieImg = (id) => "https://axiecdn.axieinfinity.com/axies/" + String(id).replace(/\D/g, "") + "/axie/axie-full-transparent.png";
   const myAvatar = () => (AV && S.user && AV[S.user.uid]) || "";
   async function setAvatar(id) {
     if (!S.user || !has()) throw new Error("Necesitas tu perfil.");
-    id = String(id || "").replace(/\D/g, "").slice(0, 10);
+    id = avParse(id) ? String(id) : "";
     await avatars();
     if (!id) { await D().ref("avatars/" + S.user.uid).remove(); delete AV[S.user.uid]; } else { await D().ref("avatars/" + S.user.uid).set(id); AV[S.user.uid] = id; }
     paint(); return id;
@@ -123,7 +127,7 @@
 .pf-tabs button.on{background:var(--gold,#f2c14e);color:var(--on-gold,#0b0f1a)}
 .pf-card .mbox-form small{color:var(--muted,#9aa7c2);font-size:.8rem;line-height:1.4;font-weight:400}.pf-err{color:#f87171;min-height:1.3em;font-size:.9rem}.pf-ok{color:#34d399;font-size:.9rem}
 .pf-or{text-align:center;color:var(--muted,#9aa7c2);font-size:.82rem}.pf-card .linkbtn{background:none;border:0;color:var(--gold,#f2c14e);text-decoration:underline;font-size:.85rem;text-align:left;padding:0}
-.pf-av{display:flex;align-items:center;gap:12px}.pf-av img,.pf-av span{width:72px;height:72px;border-radius:50%;object-fit:contain;background:rgba(127,127,127,.15);display:grid;place-items:center;font-size:2rem;padding:4px;box-shadow:0 0 0 2px var(--line,rgba(242,193,78,.4))}
+.pf-av{display:flex;align-items:center;gap:12px}.pf-av .avbox{position:relative;overflow:hidden;width:76px;height:76px;border-radius:50%;background:rgba(127,127,127,.15);display:grid;place-items:center;font-size:2rem;box-shadow:0 0 0 2px var(--line,rgba(242,193,78,.4))}.avimg{position:absolute;inset:0;background-repeat:no-repeat}
 .pf-me{display:grid;gap:8px}.pf-me .row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 11px;border-radius:10px;background:rgba(127,127,127,.12)}.pf-me code{word-break:break-all;font-size:.82rem}
 .pf-tip{position:fixed;left:14px;bottom:14px;z-index:900;width:min(330px,calc(100vw - 28px));padding:14px;border-radius:16px;background:var(--surface,#121a2b);color:var(--text,#e8edf7);border:1px solid var(--line,rgba(242,193,78,.3));box-shadow:0 14px 40px rgba(0,0,0,.45);display:grid;gap:8px;animation:pfIn .5s both}
 .pf-tip p{font-size:.88rem;line-height:1.45}.pf-tip .b{display:flex;gap:8px}@keyframes pfIn{from{transform:translateY(20px);opacity:0}}`;
@@ -149,7 +153,7 @@
       const googleBtn = '<div class="pf-or">o</div><button type="button" class="action-pill dark" data-a="g">🔵 Continuar con Google</button>';
       const view = () => {
         if (mode === "me") {
-          return wrap(`<h3>👤 ${esc(S.prof.u)}</h3><div class="pf-av">${myAvatar() ? `<img src="${axieImg(myAvatar())}" alt="Tu foto" onerror="this.style.opacity=.3">` : "<span>👤</span>"}<button type="button" class="mini-btn" data-a="avatar">🖼️ ${myAvatar() ? "Cambiar mi foto" : "Poner foto de perfil"}</button></div><div class="pf-me"><div class="row"><span><small>Tu Ronin personal</small><br><code>${esc(S.prof.pw)}</code></span><button type="button" class="mini-btn" data-a="cp">Copiar</button></div><p class="muted" style="font-size:.85rem;line-height:1.45">Tu progreso en la Sala de la Fama se guarda con esta Ronin, juegues con la cuenta que juegues. Si necesitas cambiarla, pídeselo al administrador supremo.</p></div><button type="button" class="action-pill gold" data-a="baul" id="pf-baul">🧰 Mi baúl de Axies</button><a class="action-pill gold" style="text-align:center;text-decoration:none" href="hall.html">🏛️ Ver mi Sala de la Fama</a><button type="button" class="action-pill dark" data-a="out">Cerrar sesión</button><p id="pf-err" class="pf-err"></p>`);
+          return wrap(`<h3>👤 ${esc(S.prof.u)}</h3><div class="pf-av"><span class="avbox">${myAvatar() ? avHtml(myAvatar()) : "👤"}</span><button type="button" class="action-pill gold" data-a="avatar">🖼️ ${myAvatar() ? "Cambiar mi foto" : "Poner foto de perfil"}</button></div><div class="pf-me"><div class="row"><span><small>Tu Ronin personal</small><br><code>${esc(S.prof.pw)}</code></span><button type="button" class="mini-btn" data-a="cp">Copiar</button></div><p class="muted" style="font-size:.85rem;line-height:1.45">Tu progreso en la Sala de la Fama se guarda con esta Ronin, juegues con la cuenta que juegues. Si necesitas cambiarla, pídeselo al administrador supremo.</p></div><button type="button" class="action-pill gold" data-a="baul" id="pf-baul">🧰 Mi baúl de Axies</button><a class="action-pill gold" style="text-align:center;text-decoration:none" href="hall.html">🏛️ Ver mi Sala de la Fama</a><button type="button" class="action-pill dark" data-a="out">Cerrar sesión</button><p id="pf-err" class="pf-err"></p>`);
         }
         if (mode === "done") { // sesión iniciada (p. ej. con Google) pero sin usuario ni Ronin
           return wrap(`<h3>✨ Un último paso</h3>${why ? `<p class="pf-why">${esc(why)}</p>` : ""}<div class="mbox-form"><label for="pf-u">Elige tu usuario</label><input id="pf-u" class="text-input" maxlength="16" autocomplete="username" value="${val("u")}" placeholder="Tu usuario"><small>3 a 16 caracteres: letras, números o _. Es el nombre con el que te encuentra tu compañero en los duos.</small><label for="pf-r">Tu Ronin personal</label><input id="pf-r" class="text-input" autocomplete="off" value="${val("r")}" placeholder="ronin:0x…"><small>Tu cuenta real: ahí se guarda tu progreso en la Sala de la Fama, aunque juegues con una cuenta secundaria. No se puede cambiar después.</small><div id="pf-err" class="pf-err"></div></div><button type="button" class="action-pill gold" data-a="fin">Guardar mi perfil</button><button type="button" class="linkbtn" data-a="out">Cerrar sesión</button>`);
@@ -169,7 +173,6 @@
       };
       ov.addEventListener("click", async (e) => {
         const b = e.target.closest("[data-a]");
-        if (e.target === ov) return close(false);
         if (!b) return;
         keep(); const a = b.dataset.a;
         if (a === "x") return close(false);
@@ -233,5 +236,5 @@
     }, 3500);
   });
 
-  window.Perfil = { ready, has, open, lookup, list, norm, avatars, avatarMap, axieImg, myAvatar, setAvatar, pw: () => (has() ? S.prof.pw : ""), name: () => (has() ? S.prof.u : ""), uid: () => (S.user ? S.user.uid : "") };
+  window.Perfil = { ready, has, open, lookup, list, norm, avatars, avatarMap, axieImg, myAvatar, setAvatar, avParse, avStyle, avHtml, pw: () => (has() ? S.prof.pw : ""), name: () => (has() ? S.prof.u : ""), uid: () => (S.user ? S.user.uid : "") };
 })();

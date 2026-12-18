@@ -345,3 +345,19 @@ img,svg,video,canvas{max-width:100%}
   .t-top .top-act,.t-top>div{flex-wrap:wrap;gap:6px;min-width:0;max-width:100%}
   .hud-controls{flex-wrap:wrap;max-width:100%}
 }
+
+/* v142 · botones más grandes y cómodos de tocar (formularios, baúl, ventanas y asignación) */
+.t-card .mini-btn,.bl-body .mini-btn,.bq-card .mini-btn,.mbox-card .mini-btn,.pf-card .mini-btn,.paste-row .mini-btn{min-height:50px;padding:0 22px;font-size:1.02rem;font-weight:800;border-radius:12px}
+.t-card .hud-btn,.bq-card .hud-btn,.mbox-card .hud-btn,.pf-card .hud-btn,.mng-btns .hud-btn{min-height:46px;padding:10px 16px;font-size:.98rem;border-radius:12px}
+.t-card .action-pill,.bq-card .action-pill,.pf-card .action-pill,#me-form .action-pill,.btn-row .action-pill{min-height:54px;padding:14px 26px;font-size:1.05rem}
+.mbox-btns .action-pill{min-height:54px;font-size:1.05rem}
+.bl-tools .mini-btn,.bq-row .mini-btn{flex:1 1 auto}
+.paste-row .text-input,.bq-row .text-input{min-height:50px;font-size:1rem}
+@media (max-width:640px){.btn-row{flex-direction:column;align-items:stretch}.btn-row .action-pill,.btn-row .hud-btn{width:100%;justify-content:center}.paste-row{flex-wrap:wrap}.paste-row .mini-btn{flex:1 1 100%}}
+
+/* v144 · botones aún más grandes */
+.t-card .mini-btn,.bl-body .mini-btn,.mbox-card .mini-btn,.pf-card .mini-btn,.paste-row .mini-btn,.bl-tools .mini-btn{min-height:58px;padding:0 26px;font-size:1.12rem;border-radius:14px}
+.t-card .hud-btn,.mbox-card .hud-btn,.pf-card .hud-btn,.mng-btns .hud-btn{min-height:52px;padding:12px 20px;font-size:1.05rem}
+.t-card .action-pill,.pf-card .action-pill,#me-form .action-pill,.btn-row .action-pill,.mbox-btns .action-pill{min-height:62px;padding:16px 30px;font-size:1.15rem}
+.paste-row .text-input,.t-card .text-input,.pf-card .text-input,.mbox-card .text-input{min-height:58px;font-size:1.1rem}
+.mbox-card{width:min(560px,100%)}
