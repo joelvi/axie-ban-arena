@@ -627,6 +627,13 @@ $("bl-grid").addEventListener("click", (e) => {
 $("bl-q").addEventListener("input", () => { baulQ = $("bl-q").value; baulPaint(); });
 $("bl-addb").addEventListener("click", async () => { const n = await baulAdd(baulParse($("bl-add").value)); $("bl-add").value = ""; if (n) baulQ = "", $("bl-q").value = ""; });
 $("bl-add").addEventListener("keydown", (e) => { if (e.key === "Enter") $("bl-addb").click(); });
+$("bl-ron").addEventListener("click", async () => {
+  const w = window.Perfil && Perfil.pw && Perfil.pw(), b = $("bl-ron"); if (!w) return showErr("Tu perfil no tiene Ronin.");
+  b.disabled = true; b.textContent = "⏳ Buscando…";
+  try { const l = await Perfil.ownedAxies(w), n = await baulAdd(l); showErr(l.length ? `Se encontraron ${l.length} Axies en tu Ronin (${n} nuevos en el baúl).` : "Tu Ronin no tiene Axies."); }
+  catch (e) { showErr(e.message); }
+  b.disabled = false; b.textContent = "🔗 Traer mis Axies desde mi Ronin";
+});
 $("bl-team").addEventListener("click", () => baulAdd(parseIds($("f-ids").value)));
 $("bl-bulk").addEventListener("click", () => { baulBulk = !baulBulk; baulMarks.clear(); baulPaint(); });
 $("bl-del").addEventListener("click", () => baulRemove([...baulMarks]).then(() => { baulBulk = false; baulPaint(); }));

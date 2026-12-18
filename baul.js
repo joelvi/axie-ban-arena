@@ -33,6 +33,7 @@
       <h3>🧰 Mi baúl de Axies <span class="bq-n" id="bq-n">0</span></h3>
       <p class="muted">Guarda aquí tus Axies para usarlos en cualquier torneo sin buscar sus IDs otra vez. Solo tú puedes verlos. En la inscripción de un torneo los tocas y entran a tu equipo.</p>
       <div class="bq-row"><input id="bq-add" class="text-input" inputmode="numeric" placeholder="Añadir IDs (separados por espacios)" autocomplete="off"><button type="button" class="mini-btn" data-k="add">Añadir</button></div>
+      <div class="bq-row"><button type="button" class="mini-btn" data-k="ron" id="bq-ron">🔗 Traer mis Axies desde mi Ronin</button></div>
       <div class="bq-row"><input id="bq-q" class="text-input" inputmode="numeric" placeholder="🔎 Buscar un Axie por su ID…" autocomplete="off"><button type="button" class="mini-btn" data-k="bulk" id="bq-bulk">🗑️ Quitar varios</button><button type="button" class="mini-btn hidden" data-k="del" id="bq-del">Quitar marcados (0)</button></div>
       <div id="bq-grid" class="bq-grid"></div><p id="bq-err" class="muted"></p></div>`;
     document.body.appendChild(ov);
@@ -63,6 +64,11 @@
       const c = e.target.closest("[data-id]"); if (c && bulk) { const i = c.dataset.id; marks.has(i) ? marks.delete(i) : marks.add(i); return paint(); }
       const k = e.target.closest("[data-k]"); if (!k) return;
       if (k.dataset.k === "x") close(); else if (k.dataset.k === "add") add();
+      else if (k.dataset.k === "ron") {
+        const btn = $("bq-ron"), w = P.pw && P.pw(); if (!w) { $("bq-err").textContent = "Tu perfil no tiene Ronin."; return; }
+        btn.disabled = true; btn.textContent = "⏳ Buscando…"; $("bq-err").textContent = "";
+        P.ownedAxies(w).then((l) => { $("bq-add").value = l.join(" "); add(); $("bq-err").textContent = l.length ? `Se encontraron ${l.length} Axies en tu Ronin.` : "Tu Ronin no tiene Axies."; }).catch((er) => ($("bq-err").textContent = er.message)).finally(() => { btn.disabled = false; btn.textContent = "🔗 Traer mis Axies desde mi Ronin"; });
+      }
       else if (k.dataset.k === "bulk") { bulk = !bulk; marks.clear(); paint(); } else if (k.dataset.k === "del") remove([...marks]);
     });
     $("bq-add").addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });

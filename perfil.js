@@ -260,5 +260,14 @@
     }, 3500);
   });
 
-  window.Perfil = { ready, has, open, lookup, list, norm, avatars, avatarMap, axieImg, myAvatar, setAvatar, avParse, avStyle, avHtml, avBubble, avLoad, avFor, avByUid, avErr: () => avErrMsg, pw: () => (has() ? S.prof.pw : ""), name: () => (has() ? S.prof.u : ""), uid: () => (S.user ? S.user.uid : "") };
+  // Axies de una Ronin (vía el Worker de Cloudflare; la llave nunca está en la página)
+  async function ownedAxies(wallet) {
+    const base = typeof AXIE_PROXY === "string" ? AXIE_PROXY.replace(/\/$/, "") : "";
+    if (!base) throw new Error("Falta poner la dirección del servicio en AXIE_PROXY (archivo firebase-config.js).");
+    const r = await fetch(base + "/axies?owner=" + encodeURIComponent(norm(wallet)));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ids) throw new Error(j.error || "No se pudo consultar la Ronin.");
+    return j.ids;
+  }
+  window.Perfil = { ownedAxies, ready, has, open, lookup, list, norm, avatars, avatarMap, axieImg, myAvatar, setAvatar, avParse, avStyle, avHtml, avBubble, avLoad, avFor, avByUid, avErr: () => avErrMsg, pw: () => (has() ? S.prof.pw : ""), name: () => (has() ? S.prof.u : ""), uid: () => (S.user ? S.user.uid : "") };
 })();

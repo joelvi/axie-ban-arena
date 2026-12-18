@@ -10,3 +10,6 @@ const FIREBASE_CONFIG = {
 
 // App Check (reCAPTCHA v3). Pega aquí la CLAVE DEL SITIO (la pública, NO la secreta). Vacío = desactivado.
 const APPCHECK_SITE_KEY = "6LfkykYuAAAAAFIWK_t1EW9KLJyMy-9a4p1zJqZ-";
+
+// Dirección de tu Worker de Cloudflare que trae los Axies de una Ronin (ver «Cloudflare - Cargar Axies por Ronin.md»). Vacío = función apagada.
+const AXIE_PROXY = "";
