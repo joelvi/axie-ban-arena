@@ -11,13 +11,13 @@ window.H2H = (() => {
     if (document.getElementById("h2h-css")) return;
     const s = document.createElement("style"); s.id = "h2h-css";
     s.textContent = `
-.h2h-line{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;border-top:1px solid var(--line-soft,rgba(255,255,255,.1));background:rgba(242,193,78,.06);color:var(--text,#e8edf7);font:700 .76rem Inter,sans-serif;cursor:pointer;text-align:left}
+.h2h-line{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 8px;width:100%;padding:7px 10px;border:0;border-top:1px solid var(--line-soft,rgba(255,255,255,.1));background:rgba(242,193,78,.06);color:var(--text,#e8edf7);font:700 .76rem Inter,sans-serif;cursor:pointer;text-align:left}
 .h2h-line:hover,.h2h-line:focus-visible{background:rgba(242,193,78,.16);outline:0}
 .h2h-line.none{cursor:default;grid-template-columns:1fr;color:var(--muted,#9aa7c2);font-weight:600;background:transparent}.h2h-line.none:hover{background:transparent}
 .h2h-line .pc{min-width:34px;font-weight:800}.h2h-line .pc.r{text-align:right}
 .h2h-line .bar,.h2h-bar{position:relative;display:block;height:8px;border-radius:999px;background:#ef4444;overflow:hidden}
 .h2h-line .bar u,.h2h-bar u{position:absolute;left:0;top:0;bottom:0;border-radius:999px 0 0 999px;background:var(--gold,#f2c14e);text-decoration:none}
-.h2h-line .mid{display:grid;gap:3px}.h2h-line .mid small{font-size:.7rem;color:var(--muted,#9aa7c2);text-align:center;font-weight:700}
+.h2h-line .mid{display:grid;gap:3px}.h2h-line .mid small{font-size:.68rem;line-height:1.2;color:var(--muted,#9aa7c2);text-align:center;font-weight:700}
 .h2h{display:grid;gap:14px;text-align:left}
 .h2h-head{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
 .h2h-side{display:grid;justify-items:center;gap:4px;text-align:center;min-width:0}.h2h-side b{font:800 1.05rem Montserrat,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -42,6 +42,10 @@ window.H2H = (() => {
 .h2h-t{margin:0;display:grid;justify-items:center;gap:2px;padding:4px;border-radius:10px;background:rgba(15,23,42,.55)}.h2h-t img{width:100%;aspect-ratio:1;object-fit:contain}.h2h-t figcaption{font-size:.62rem;color:#cbd5e1;font-weight:700}
 .h2h-bnrow{display:grid;gap:4px}.h2h-bnrow small{font-weight:700;color:var(--muted,#9aa7c2)}
 .h2h-empty{padding:18px 12px;text-align:center;color:var(--muted,#9aa7c2);border:1px dashed var(--line-soft,rgba(255,255,255,.2));border-radius:14px}
+.h2h-side small{font-size:.72rem;color:var(--muted,#9aa7c2);font-weight:700;margin-top:-2px}.h2h-side .pc2{font:800 1.05rem Montserrat,sans-serif;opacity:.9}.h2h-side.b .pc2{color:#f87171}.h2h-side.a .pc2{color:var(--gold,#f2c14e)}
+.h2h-bars{display:grid;gap:8px}.h2h-brow{display:grid;grid-template-columns:96px 54px 1fr;gap:10px;align-items:center;font-size:.86rem}.h2h-brow .l{font-weight:700;color:var(--muted,#9aa7c2)}.h2h-brow b{font:800 .98rem Montserrat,sans-serif}
+.h2h-hint{margin:0;font-size:.8rem;color:var(--muted,#9aa7c2)}
+.h2h-ser .tg.tt{background:#f97316;color:#fff}.h2h-ser .tg.sw{background:#6366f1;color:#fff}
 @media (max-width:560px){.h2h-head{grid-template-columns:1fr 1fr}.h2h-score{grid-column:1/-1;order:-1}.h2h-teams{grid-template-columns:1fr}.h2h-ser>summary{grid-template-columns:1fr auto 20px;padding:12px}}
 .h2h-pick{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end;margin:10px 0}
 .h2h-pick label{display:grid;gap:4px;font-size:.82rem;font-weight:700;color:var(--muted,#9aa7c2)}.h2h-pick select{min-height:54px;font-size:1.05rem;font-weight:700;width:100%}
@@ -65,23 +69,27 @@ window.H2H = (() => {
   // Línea compacta para la casilla de una serie del bracket (botón que abre el detalle)
   function line(vs, mid) {
     css();
-    if (!vs.n) return `<div class="h2h-line none">⚔️ ${esc(L("h2hFirst", "Primer duelo entre ellos"))}</div>`;
-    return `<button type="button" class="h2h-line" data-h2h="${esc(mid)}" title="${esc(L("h2hOpen", "Ver el cara a cara"))}"><span class="pc">${vs.pa}%</span><span class="mid"><i class="bar"><u style="width:${vs.pa}%"></u></i><small>⚔️ ${vs.aw}–${vs.bw}</small></span><span class="pc r">${vs.pb}%</span></button>`;
+    if (!vs.n) return `<div class="h2h-line none">⚔️ ${esc(L("h2hFirst", "Primer duelo"))}</div>`;
+    const row = (p1, p2, txt) => `<span class="pc">${p1}%</span><span class="mid"><i class="bar"><u style="width:${p1}%"></u></i><small>${txt}</small></span><span class="pc r">${p2}%</span>`;
+    return `<button type="button" class="h2h-line" data-h2h="${esc(mid)}" title="${esc(L("h2hOpen", "Ver el cara a cara"))}">${row(vs.pa, vs.pb, `⚔️ ${vs.aw}–${vs.bw} ${esc(L("h2hSerS", "series"))}`)}${row(vs.pga, vs.pgb, `🎮 ${vs.ag}–${vs.bg} ${esc(L("h2hParS", "partidas"))}`)}</button>`;
   }
 
   // Cabecera: quién va ganando, porcentaje y marcador global. o.av(key) → HTML de la foto; o.name(key) → nombre
   function head(vs, o) {
     css(); o = o || {};
     const nm = (k) => esc((o.name && o.name(k)) || vs.names[k] || "—"), av = (k) => (o.av ? o.av(k) : ""), lead = vs.aw === vs.bw ? "" : vs.aw > vs.bw ? "a" : "b";
-    return `<div class="h2h-head">
-      <div class="h2h-side a${lead === "a" ? " lead" : ""}"><span class="h2h-av">${av(vs.a)}</span><b>${nm(vs.a)}</b><span class="pc">${vs.pa}%</span></div>
+    const brow = (ico, lbl, x, y, p) => `<div class="h2h-brow"><span class="l">${ico} ${esc(lbl)}</span><b>${x}–${y}</b><span class="h2h-bar" role="img" aria-label="${p}% – ${100 - p}%"><u style="width:${p}%"></u></span></div>`;
+    const side = (k, c, ps, pg) => `<div class="h2h-side ${c}${lead === c ? " lead" : ""}"><span class="h2h-av">${av(k)}</span><b>${nm(k)}</b><span class="pc">${ps}%</span><small>⚔️ ${esc(L("h2hSerS", "series"))}</small><span class="pc2">${pg}%</span><small>🎮 ${esc(L("h2hParS", "partidas"))}</small></div>`;
+    return `<div class="h2h-head">${side(vs.a, "a", vs.pa, vs.pga)}
       <div class="h2h-score"><strong>${vs.aw}<i>–</i>${vs.bw}</strong><small>${esc(L("h2hSeries", "{n} series jugadas", { n: vs.n }))}</small></div>
-      <div class="h2h-side b${lead === "b" ? " lead" : ""}"><span class="h2h-av">${av(vs.b)}</span><b>${nm(vs.b)}</b><span class="pc">${vs.pb}%</span></div></div>
-    <span class="h2h-bar" role="img" aria-label="${vs.pa}% – ${vs.pb}%"><u style="width:${vs.pa}%"></u></span>
-    <div class="h2h-nums"><div><b>${vs.ag}–${vs.bg}</b><small>${esc(L("h2hGames", "Partidas ganadas"))}</small></div><div><b>${vs.aw}–${vs.bw}</b><small>${esc(L("h2hWins", "Series ganadas"))}</small></div><div><b>${vs.n ? Math.round(((vs.ag + vs.bg) / vs.n) * 10) / 10 : 0}</b><small>${esc(L("h2hAvg", "Partidas por serie"))}</small></div></div>`;
+      ${side(vs.b, "b", vs.pb, vs.pgb)}</div>
+    <div class="h2h-bars">${brow("⚔️", L("h2hSerC", "Series"), vs.aw, vs.bw, vs.pa)}${brow("🎮", L("h2hParC", "Partidas"), vs.ag, vs.bg, vs.pga)}</div>
+    <p class="h2h-hint">${esc(L("h2hHint", "El porcentaje de partidas muestra qué tan reñidas fueron las series: ganar 3–2 no es lo mismo que 3–0."))}</p>`;
   }
 
   // Lista de series; cada una se despliega y muestra el equipo con el que se ganó (se carga al abrir)
+  // Etiqueta según qué tan pareja fue la serie (se mide con las partidas, sin contar la ventaja de la Gran Final)
+  const tag = (x) => { if (x.ga == null || x.bo < 3) return ""; const w = x.w === x.ka ? x.ga : x.gb, l = x.w === x.ka ? x.gb : x.ga; return l === 0 ? `<span class="tg sw">💥 ${esc(L("h2hSweep", "Barrida"))}</span>` : w - l === 1 ? `<span class="tg tt">🔥 ${esc(L("h2hTight", "Reñida"))}</span>` : ""; };
   function list(vs, o) {
     css(); o = o || {};
     if (!vs.n) return `<div class="h2h-empty">${esc(L("h2hNone", "Todavía no se han enfrentado."))}</div>`;
@@ -89,7 +97,7 @@ window.H2H = (() => {
     return `<h4 class="h2h-h">📜 ${esc(L("h2hHist", "Series jugadas"))} · ${esc(L("h2hTap", "toca una para ver los equipos"))}</h4><div class="h2h-list">${vs.list.map((x) => {
       const sc = x.ff ? "FF" : x.w === x.ka ? `${x.ra}–${x.rb}` : `${x.rb}–${x.ra}`; // el marcador siempre empieza por el ganador
       return `<details class="h2h-ser" data-tid="${esc(x.tid)}" data-mid="${esc(x.mid)}" data-sa="${esc(x.sa)}" data-sb="${esc(x.sb)}" data-wside="${x.w === x.ka ? "a" : "b"}" data-na="${esc(vs.names[x.ka] || x.na)}" data-nb="${esc(vs.names[x.kb] || x.nb)}">
-        <summary><span class="w">🏆 ${nm(x.w)}${x.ff ? '<span class="tg">FF</span>' : ""}</span><b class="sc">${sc}</b><i class="chev">▾</i><span class="meta">${esc(x.tn)} · ${esc(x.tierName)} · ${round(x)} · ${fmt(x.at || x.created)}</span></summary>
+        <summary><span class="w">🏆 ${nm(x.w)}${x.ff ? '<span class="tg">FF</span>' : tag(x)}</span><b class="sc">${sc}</b><i class="chev">▾</i><span class="meta">${esc(x.tn)} · ${esc(x.tierName)} · ${round(x)} · ${fmt(x.at || x.created)}</span></summary>
         <div class="h2h-teams"><p class="h2h-nt">${esc(L("h2hLoad", "Cargando equipos…"))}</p></div></details>`;
     }).join("")}</div>`;
   }

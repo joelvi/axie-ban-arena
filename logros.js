@@ -395,7 +395,8 @@
     let aw = 0, bw = 0, ag = 0, bg = 0;
     list.slice().reverse().forEach((x) => { names[x.ka] = x.na; names[x.kb] = x.nb; x.w === a ? aw++ : bw++; if (x.ga != null) { ag += x.ka === a ? x.ga : x.gb; bg += x.ka === a ? x.gb : x.ga; } });
     const n = list.length, pa = n ? Math.round((aw / n) * 100) : 0;
-    return { a, b, aw, bw, ag, bg, n, pa, pb: n ? 100 - pa : 0, list, names };
+    const gt = ag + bg, pga = gt ? Math.round((ag / gt) * 100) : 0;
+    return { a, b, aw, bw, ag, bg, n, pa, pb: n ? 100 - pa : 0, pga, pgb: gt ? 100 - pga : 0, list, names };
   }
   // Rivales de una persona/duo: [{ key, n }] del que más se ha enfrentado al que menos
   function h2hRivals(M, key) { const out = []; M.forEach((r) => { if (r.k.includes(key)) out.push({ key: r.k[0] === key ? r.k[1] : r.k[0], n: r.list.length }); }); return out.sort((x, y) => y.n - x.n); }
