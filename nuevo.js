@@ -4,10 +4,12 @@
   const LISTA = [
     { id: "baul-home", pag: /index|\/$/, sel: "#home-baul", t: "🧰 Nuevo: Mi baúl de Axies", x: "Guarda tus Axies aquí una sola vez y úsalos en todos los torneos, sin buscar sus IDs de nuevo. Solo tú puedes verlos." },
     { id: "baul-menu", pag: /(torneo|hall)/, sel: "[data-perfil]", si: () => window.Perfil && Perfil.has && Perfil.has(), t: "🧰 Nuevo: tu baúl de Axies", x: "Entra a tu perfil y pulsa «Mi baúl de Axies». Guarda tus IDs una sola vez y úsalos en todos los torneos, sin buscarlos de nuevo." },
-    { id: "foto-perfil", pag: /(index|torneo|hall)|\/$/, sel: "[data-perfil]", si: () => window.Perfil && Perfil.has && Perfil.has(), t: "🖼️ Nuevo: foto de perfil", x: "Entra a tu perfil y pulsa «Poner foto de perfil». Elige uno de tus Axies como tu foto: se verá en la Sala de la Fama." },
+    { id: "foto-perfil2", pag: /(index|torneo|hall)|\/$/, sel: "[data-perfil]", si: () => window.Perfil && Perfil.has && Perfil.has(), t: "🖼️ Nuevo: foto de perfil", x: "Entra a tu perfil y pulsa «Poner foto de perfil». Elige un Axie y decide si se ve completo o en primer plano de la cara. Se verá en la Sala de la Fama." },
     { id: "baul-insc", pag: /torneo/, sel: "#baul:not(.hidden) summary", t: "🧰 Tu baúl está aquí", x: "Abre el baúl y toca un Axie para ponerlo en tu equipo. Puedes buscar por ID y quitar los que ya no uses." },
     { id: "asignar", pag: /torneo/, sel: "[data-assign-all]", t: "👥 Nuevo: asignar jugadores", x: "Elige jugadores ya registrados y se asignan solos a los puestos libres, sin pasar códigos. También puedes asignar uno por uno en cada puesto." },
     { id: "baneos-bracket", pag: /torneo/, sel: "[data-bans]", t: "🚫 Nuevo: baneos de cada serie", x: "Mira qué Axies se banearon en cada serie, la que está en juego o ya terminó." },
+    { id: "mencion-chat", pag: /torneo/, sel: "#chat-in", t: "💬 Nuevo: menciones con @", x: "Escribe @ y el nombre de un jugador. Se resalta en el chat y a esa persona le llega un aviso de «mensaje mencionado»." },
+    { id: "fotos-lista", pag: /torneo/, sel: ".pnav .mav, .pcard header .mav", t: "🖼️ Fotos de perfil", x: "Los jugadores con foto ahora se ven con ella en la lista, los brackets, las partidas y el chat." },
     { id: "marcar-res", pag: /index/, sel: "#btn-start-games:not(.hidden)", t: "📝 Nuevo: Marcar resultados", x: "Al terminar los baneos se quedan aquí. Cuando acaben de jugar, pulsa este botón y marca quién ganó." }
   ];
   const KEY = "axieNuevo";

@@ -79,10 +79,14 @@ const closed = () => !!T.meta && (T.meta.status === "cancelado" || T.meta.status
 const staff = () => (me.admin || me.helper || isOwner) && !closed();
 const manager = () => (me.admin || isOwner) && !!T.meta && !closed() && T.meta.status !== "final";
 const rawName = (s) => `#${s} ${(T.players[s] || {}).name || "sin nombre"}`;
-const psd = (s) => (s ? `<span class="pnum">${rankOf(s)}</span> ${pn(s)}` : "Por definir"); // sembrado + nombre
+const psd = (s) => (s ? `<span class="pnum">${rankOf(s)}</span> ${avOf(s, "xs")}${pn(s)}` : "Por definir"); // sembrado + nombre
 const pl = (s) => (s ? `<span class="pnum">#${s}</span> ${pn(s)}` : "Por definir"); // número + nombre, en todos lados
 const now = () => Date.now() + offset;
-const avOf = (s, cls = "") => { const P = window.Perfil; if (!P || !P.avBubble || !s) return ""; return P.avBubble(P.avFor(T.pw[s]) || P.avFor(T.pw2[s]), cls); };
+const avOf = (s, cls = "") => { // foto del jugador: primero por su usuario (quien tomó el puesto), si no por su Ronin; en duos, las dos
+  const P = window.Perfil; if (!P || !P.avBubble || !s) return "";
+  const a = [P.avByUid(T.own[s]) || P.avFor(T.pw[s]), T.pw2 && T.pw2[s] ? P.avFor(T.pw2[s]) : ""].filter((v, n, r) => v && r.indexOf(v) === n);
+  return a.length > 1 ? `<span class="mavs">${a.map((v) => P.avBubble(v, cls)).join("")}</span>` : a.length ? P.avBubble(a[0], cls) : "";
+};
 const pn = (s) => (s ? esc((T.players[s] || {}).name || "Jugador " + s) : "Por definir");
 const readyCount = () => Object.values(T.players).filter((p) => p && p.ready).length;
 const allReady = () => T.meta && readyCount() === T.meta.size;
@@ -795,7 +799,7 @@ function renderPlayers() {
   const act = activeMatches(), inFight = new Set(), out = eliminated();
   act.forEach((m) => { inFight.add(m.a); inFight.add(m.b); });
   let h = renderRelease() + '<nav class="pnav" aria-label="Ir a un jugador">';
-  for (let i = 1; i <= n; i++) { const p = T.players[i]; h += `<a href="#pl-${i}" class="${p && p.ready ? "ok" : ""}${out.has(i) ? " out" : ""}"><b>${i}</b> ${p && p.name ? esc(p.name) : "Vacante"}</a>`; }
+  for (let i = 1; i <= n; i++) { const p = T.players[i]; h += `<a href="#pl-${i}" class="${p && p.ready ? "ok" : ""}${out.has(i) ? " out" : ""}"><b>${i}</b> ${avOf(i, "xs")}${p && p.name ? esc(p.name) : "Vacante"}</a>`; }
   h += "</nav>";
   const card = (i, cls, extra, bans) => {
     let h = "";
@@ -1468,22 +1472,102 @@ const nearEnd = () => { const b = $("chat-list"); return b.scrollHeight - b.scro
 function applyDock() { document.body.classList.toggle("chat-min", chatMin); document.body.classList.toggle("hist-min", histMin); requestAnimationFrame(() => window.dispatchEvent(new Event("resize"))); } // avisa a la mascota para que se acomode al instante
 function setTitle() { const n = chatUnread + chatNew; document.title = document.hidden && n ? `(${n}) ${baseTitle}` : baseTitle; }
 function showNew() { const p = $("chat-new"), n = chatNew; p.classList.toggle("hidden", !n); if (n) p.textContent = tt(n === 1 ? "cNew1" : "cNewN", { n }); }
-function toBottom(smooth) { const b = $("chat-list"); b.scrollTo({ top: b.scrollHeight, behavior: smooth ? "smooth" : "instant" }); chatNew = 0; showNew(); setTitle(); }
+function toBottom(smooth) { if (typeof markMen === "function") markMen(); const b = $("chat-list"); b.scrollTo({ top: b.scrollHeight, behavior: smooth ? "smooth" : "instant" }); chatNew = 0; showNew(); setTitle(); }
 const canMod = () => !!(me.admin || me.helper || isOwner);
 const chatRole = () => (isOwner ? "owner" : me.admin ? "admin" : me.helper ? "helper" : me.slot ? "player" : "spec");
 const chatName = () => String((me.slot && (T.players[me.slot] || {}).name) || (me.admin && T.meta && T.meta.adminName) || (window.Perfil && Perfil.name()) || localStorage.axieVisitorName || "Visitante").slice(0, 30);
 const RX = { like: "👍", love: "❤️", laugh: "😂", wow: "😮", fire: "🔥", clap: "👏" };
 let chatRx = {}, replyTo = null, pickFor = "";
+// ---------- Menciones @ en el chat ----------
+const rxEsc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const nkey = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+const GENERIC = /^(jugador \d+|vacante|visitante|ayudante|admin)$/i;
+function chatNames() { // nombres que se pueden mencionar (jugadores, administración y quienes escribieron)
+  const set = new Map(), add = (n) => { n = String(n || "").trim(); if (n.length >= 2 && n.length <= 30 && !GENERIC.test(n)) set.set(nkey(n), n); };
+  Object.values(T.players || {}).forEach((p) => p && add(p.name));
+  if (T.meta) add(T.meta.adminName);
+  Object.values(chatMsgs).forEach((m) => m && add(m.n));
+  Object.values(T.presence || {}).forEach((p) => p && add(p.n || p.name));
+  return [...set.values()].sort((a, b) => b.length - a.length);
+}
+const myHandles = () => [...new Set([chatName(), window.Perfil && Perfil.name(), me.slot && (T.players[me.slot] || {}).name, me.admin && T.meta && T.meta.adminName].map(nkey).filter((n) => n.length >= 2 && !GENERIC.test(n)))];
+function menRx(names) {
+  const alt = names.map(rxEsc).join("|");
+  return new RegExp("(^|[^\\p{L}\\p{N}_])@(?:" + (alt ? "(" + alt + ")(?![\\p{L}\\p{N}_])|" : "()") + "([\\p{L}\\p{N}_]{2,30}))", "giu");
+}
+function chatScan(text, rx, mine) { // texto con las @menciones resaltadas + quiénes se mencionan
+  const s = String(text || ""); let out = "", last = 0, m; const who = []; let me2 = false; rx.lastIndex = 0;
+  while ((m = rx.exec(s))) {
+    const at = m.index + m[1].length, raw = s.slice(at, m.index + m[0].length), h = nkey(m[2] || m[3] || ""), isMe = mine.includes(h);
+    out += esc(s.slice(last, at)) + `<span class="cmen${isMe ? " me" : ""}">${esc(raw)}</span>`; last = m.index + m[0].length;
+    if (isMe) me2 = true; else if (m[2] && !who.includes(raw.slice(1))) who.push(raw.slice(1));
+  }
+  return { html: out + esc(s.slice(last)), who, me: me2 };
+}
+const mentionsMe = (m) => !!m && m.uid !== uid && chatScan(m.x, menRx(chatNames()), myHandles()).me;
+let menNew = 0, menTimer = 0;
+const menKey = () => "axieMen_" + tid;
+function markMen() { // el chat se está viendo: lo mencionado ya se leyó
+  menNew = 0; const f = $("chat-fab"); if (f) f.classList.remove("has-mention"); const el = $("men-toast"); if (el) el.classList.remove("show");
+  try { const t = Math.max(0, ...Object.values(chatMsgs).map((m) => m.t || 0)); if (t) localStorage.setItem(menKey(), String(t)); } catch (e) { /* sin almacenamiento */ }
+}
+function menToast(title, text, id) {
+  let el = $("men-toast"); if (!el) { el = document.createElement("div"); el.id = "men-toast"; el.className = "men-toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.innerHTML = `<b>${esc(title)}</b><p>${esc(text)}</p><div class="men-btns"><button type="button" class="action-pill" data-men-go="${esc(id || "")}">${esc(tt("mnSee"))}</button><button type="button" class="mini-btn" data-men-x>${esc(tt("mnClose"))}</button></div>`;
+  el.classList.add("show"); clearTimeout(menTimer); menTimer = setTimeout(() => el.classList.remove("show"), 12000);
+}
+function mentionAlert(id, m) {
+  const f = $("chat-fab"); try { window.SFX && SFX.open && SFX.open(); } catch (e) { /* sin sonido */ }
+  if (chatVisible() && !document.hidden) return; // ya lo estás viendo: solo se resalta en el chat
+  menNew++; if (f) f.classList.add("has-mention");
+  menToast(tt("mnT"), tt("mnBy", { n: m.n, x: String(m.x).slice(0, 90) }), id);
+}
+function checkMissed() { // menciones recibidas mientras no estabas
+  let last = 0; try { last = +localStorage.getItem(menKey()) || 0; } catch (e) { /* sigue */ }
+  const miss = Object.entries(chatMsgs).filter(([, m]) => (m.t || 0) > last && mentionsMe(m));
+  if (!miss.length) return;
+  if (chatVisible() && !document.hidden) { markMen(); return; }
+  menNew = miss.length; const f = $("chat-fab"); if (f) f.classList.add("has-mention");
+  menToast(tt("mnT"), tt(miss.length === 1 ? "mnMiss1" : "mnMissN", { c: miss.length }), miss[miss.length - 1][0]);
+}
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-men-go]"), x = e.target.closest("[data-men-x]");
+  if (x) { const el = $("men-toast"); if (el) el.classList.remove("show"); return; }
+  if (!g) return;
+  const id = g.dataset.menGo; (isSmall() ? setChatOpen(true) : setChatMin(false));
+  const el = $("men-toast"); if (el) el.classList.remove("show");
+  setTimeout(() => { const c = id && $("cm-" + id); if (c) { c.scrollIntoView({ block: "center", behavior: "smooth" }); c.classList.remove("cflash"); void c.offsetWidth; c.classList.add("cflash"); } }, 350);
+});
+// Sugerencias al escribir «@»
+function acUpdate() {
+  const inp = $("chat-in"), box = $("chat-ac"); if (!inp || !box) return;
+  const pos = inp.selectionStart == null ? inp.value.length : inp.selectionStart, m = /(^|\s)@([^\s@]{0,20})$/u.exec(inp.value.slice(0, pos));
+  const names = chatNames(), mine = myHandles(), note = $("chat-note");
+  if (m) {
+    const f = nkey(m[2]).replace(/\s/g, ""), list = names.filter((n) => !mine.includes(nkey(n)) && (!f || nkey(n).replace(/\s/g, "").includes(f))).slice(0, 6);
+    box.innerHTML = list.map((n) => `<button type="button" class="cac" data-ac="${esc(n)}">@${esc(n)}</button>`).join(""); box.classList.toggle("hidden", !list.length); box.dataset.from = String(pos - m[2].length - 1);
+  } else box.classList.add("hidden");
+  const who = chatScan(inp.value, menRx(names), mine).who; // a quién estás mencionando (se avisa antes de enviar)
+  if (who.length) { note.textContent = tt("mnHint", { n: who.join(", ") }); note.dataset.hint = "1"; } else if (note.dataset.hint) { note.textContent = ""; delete note.dataset.hint; }
+}
+function acPick(name) {
+  const inp = $("chat-in"), box = $("chat-ac"), from = +box.dataset.from, pos = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+  inp.value = inp.value.slice(0, from) + "@" + name + " " + inp.value.slice(pos); const c = from + name.length + 2; inp.focus(); try { inp.setSelectionRange(c, c); } catch (e) { /* sigue */ }
+  box.classList.add("hidden"); acUpdate();
+}
 function renderChat() {
   const box = $("chat-list"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 90, mod = canMod();
   const tag = (m) => (m.r === "owner" ? "👑" : m.r === "admin" ? "ADMIN" : m.r === "helper" ? "AYUDANTE" : m.r === "player" ? "#" + (m.s || "") : "");
   const items = Object.entries(chatMsgs).sort((a, b) => (a[1].t || Infinity) - (b[1].t || Infinity) || (a[0] < b[0] ? -1 : 1));
+  const names = chatNames(), mine = myHandles(), mrx = menRx(names);
   box.innerHTML = items.length ? items.map(([id, m]) => {
+    const sc = chatScan(m.x, mrx, mine), mi = m.uid !== uid && sc.me, pic = window.Perfil && Perfil.avBubble ? Perfil.avBubble(Perfil.avByUid(m.uid), "xs") : "";
+    const info = m.uid === uid ? (sc.who.length ? `<div class="cmeninfo">${esc(tt("mnTo", { n: sc.who.map((w) => "@" + w).join(", ") }))}</div>` : "") : mi ? `<div class="cmeninfo me">${esc(tt("mnYou"))}</div>` : "";
     const time = m.t ? new Date(m.t).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) : "";
     const rp = m.rp ? `<button type="button" class="cquote" data-cgo="${esc(m.rp.i || "")}"><b>${esc(m.rp.n || "")}</b><span>${esc(m.rp.x || "")}</span></button>` : "";
     const rx = chatRx[id] || {}, chips = Object.keys(RX).filter((k) => rx[k] && Object.keys(rx[k]).length).map((k) => { const n = Object.keys(rx[k]).length; return `<button type="button" class="crx${rx[k][uid] ? " mine" : ""}" data-crx="${id}|${k}">${RX[k]} <b>${n}</b></button>`; }).join("");
     const picker = pickFor === id ? `<div class="cpick">${Object.keys(RX).map((k) => `<button type="button" data-crx="${id}|${k}" aria-label="${k}">${RX[k]}</button>`).join("")}</div>` : "";
-    return `<div class="cmsg${m.uid === uid ? " me" : ""}" id="cm-${esc(id)}"><div class="chead"><span class="cname r-${esc(m.r)}">${esc(m.n)}</span>${tag(m) ? `<span class="ctag">${esc(tag(m))}</span>` : ""}<time>${time}</time>${mod ? `<button type="button" class="cdel" data-cdel="${esc(id)}" title="Borrar mensaje">✕</button>` : ""}</div>${rp}<div class="ctext">${esc(m.x)}</div><div class="cacts">${chips}<button type="button" class="cact" data-cpick="${esc(id)}" title="${esc(tt("cReact"))}">😊</button><button type="button" class="cact" data-creply="${esc(id)}">${esc(tt("cReply"))}</button></div>${picker}</div>`;
+    return `<div class="cmsg${m.uid === uid ? " me" : ""}${mi ? " ment" : ""}" id="cm-${esc(id)}"><div class="chead">${pic}<span class="cname r-${esc(m.r)}">${esc(m.n)}</span>${tag(m) ? `<span class="ctag">${esc(tag(m))}</span>` : ""}<time>${time}</time>${mod ? `<button type="button" class="cdel" data-cdel="${esc(id)}" title="Borrar mensaje">✕</button>` : ""}</div>${rp}<div class="ctext">${sc.html}</div>${info}<div class="cacts">${chips}<button type="button" class="cact" data-cpick="${esc(id)}" title="${esc(tt("cReact"))}">😊</button><button type="button" class="cact" data-creply="${esc(id)}">${esc(tt("cReply"))}</button></div>${picker}</div>`;
   }).join("") : '<p class="muted">Aún no hay mensajes. ¡Rompe el hielo! 👋</p>';
   if (near) box.scrollTo({ top: box.scrollHeight, behavior: "instant" }); // sin animación, para no contar como «lejos» al llegar otro mensaje
 }
@@ -1525,6 +1609,7 @@ function onChat(id, isNew) {
   const near = nearEnd();
   renderChat();
   if (!isNew || Date.now() - chatStart < 1500 || chatMsgs[id].uid === uid) return;
+  if (mentionsMe(chatMsgs[id])) mentionAlert(id, chatMsgs[id]);
   if (!chatVisible()) { chatUnread++; setBadge(); return; } // chat cerrado o minimizado: círculo con el número
   if (!near) { chatNew++; showNew(); } // lo estás leyendo más arriba: aviso para bajar
   const c = $("chat"); c.classList.remove("ping"); void c.offsetWidth; c.classList.add("ping"); // destello del panel
@@ -1558,7 +1643,7 @@ function updateChatUI() {
 }
 function startChat() {
   if (chatOn) return;
-  chatOn = true; chatStart = Date.now();
+  chatOn = true; chatStart = Date.now(); setTimeout(checkMissed, 2400);
   $("chat").classList.remove("hidden"); $("histbox").classList.remove("hidden"); $("chat-fab").classList.remove("hidden"); $("hist-fab").classList.remove("hidden"); document.body.classList.add("has-chat", "has-hist");
   applyDock();
   db.ref(`${base()}/chatrx`).on("value", (s) => { chatRx = s.val() || {}; renderChat(); }, () => {});
@@ -1569,6 +1654,12 @@ function startChat() {
   renderChat(); updateChatUI();
 }
 $("chat-form").addEventListener("submit", (e) => { e.preventDefault(); sendChat(); });
+$("chat-in").addEventListener("input", acUpdate);
+$("chat-in").addEventListener("click", acUpdate);
+$("chat-in").addEventListener("keydown", (e) => { if (e.key === "Escape") $("chat-ac").classList.add("hidden"); });
+$("chat-ac").addEventListener("mousedown", (e) => e.preventDefault()); // no le quita el teclado al campo
+$("chat-ac").addEventListener("click", (e) => { const b = e.target.closest("[data-ac]"); if (b) acPick(b.dataset.ac); });
+$("chat-form").addEventListener("submit", () => { $("chat-ac").classList.add("hidden"); const n = $("chat-note"); if (n.dataset.hint) { n.textContent = ""; delete n.dataset.hint; } });
 $("chat-fab").addEventListener("click", () => (isSmall() ? setChatOpen(!chatOpen) : setChatMin(false)));
 $("chat-min").addEventListener("click", () => setChatMin(true));
 $("hist-min").addEventListener("click", () => setHistMin(true));
@@ -1610,7 +1701,7 @@ async function autoOpen(id, explicit, ownerP) {
   db.ref(".info/serverTimeOffset").on("value", (s) => (offset = s.val() || 0));
   loadOrg();
   db.ref("tlist").on("value", renderList, showErr);
-  const loadAv = (f) => { if (window.Perfil && Perfil.avLoad) Perfil.avLoad(f).then(() => { if (tid) render(); }).catch(() => {}); }; loadAv(); setInterval(() => !document.hidden && loadAv(true), 90000);
+  const loadAv = (f) => { if (window.Perfil && Perfil.avLoad) Perfil.avLoad(f).then(() => { if (tid) render(); if (chatOn) renderChat(); }).catch(() => {}); }; loadAv(); setInterval(() => !document.hidden && loadAv(true), 90000);
   db.ref("assignedTo/" + uid).on("value", (s) => { myAssignedDb = s.val() || {}; myAssigned = { ...scanned, ...myAssignedDb }; drawList(); }, () => {}); // puestos que la administración me asignó
   const qs = new URLSearchParams(location.search), qc = qs.get("code"), saved = qs.get("t") || localStorage.axieTid;
   let pend = ""; try { pend = sessionStorage.axiePendingCode || ""; sessionStorage.removeItem("axiePendingCode"); } catch (e) { /* sigue */ }

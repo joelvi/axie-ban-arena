@@ -538,3 +538,23 @@ body.tab-bk{--wmax:2400px}
 .t-assigned{margin-bottom:12px;padding:10px;border-radius:16px;border:2px solid var(--gold);background:rgba(242,193,78,.1)}.t-assigned h4{margin:0 0 8px}
 
 .mrow .mav{width:22px;height:22px;margin-right:6px}.pcard header .mav{margin-right:6px}.hname .mav{width:20px;height:20px;margin-right:4px}.pcard header{align-items:center}
+
+/* v147 · menciones @ en el chat y fotos */
+.pnav a .mav{width:20px;height:20px;margin-right:4px}.chip .mav{width:20px;height:20px;margin-right:4px}.chead .mav{width:22px;height:22px;margin-right:2px}
+.cmen{font-weight:800;color:var(--gold);background:rgba(242,193,78,.15);border-radius:6px;padding:0 4px}
+.cmen.me{background:var(--gold);color:var(--on-gold,#0b0f1a)}
+.cmsg.ment{border:1px solid var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.2)}
+.cmeninfo{margin-top:3px;font-size:.78rem;font-weight:700;color:var(--muted)}.cmeninfo.me{color:var(--gold)}
+.cmsg.cflash{animation:cflash 1.6s ease}@keyframes cflash{0%,70%{box-shadow:0 0 0 7px rgba(242,193,78,.55)}}
+.chat-ac{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;border-top:1px solid var(--line,rgba(242,193,78,.25))}
+.chat-ac.hidden{display:none}
+.cac{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--gold);background:rgba(242,193,78,.12);color:var(--text);font-weight:800;font-size:.95rem;cursor:pointer}
+.cac:hover,.cac:focus-visible{background:var(--gold);color:var(--on-gold,#0b0f1a)}
+.chat-fab.has-mention::after{content:"@";position:absolute;left:-6px;top:-6px;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#0b0f1a;font:900 1rem Montserrat,sans-serif;display:grid;place-items:center;border:2px solid var(--bg)}
+.chat-fab.has-mention{animation:pulse 1.2s infinite}
+.men-toast{position:fixed;z-index:1150;right:12px;bottom:104px;width:min(340px,calc(100vw - 24px));padding:14px 14px 12px;border-radius:18px;background:var(--surface,#121a2b);color:var(--text,#e8edf7);border:2px solid var(--gold,#f2c14e);box-shadow:0 12px 34px rgba(0,0,0,.4),0 0 0 4px rgba(242,193,78,.18);transform:translateY(20px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.men-toast.show{transform:none;opacity:1;pointer-events:auto}
+.men-toast b{display:block;font:800 1rem Montserrat,sans-serif;margin-bottom:4px}.men-toast p{margin:0 0 10px;font-size:.9rem;line-height:1.4;color:var(--muted,#9aa7c2);overflow-wrap:anywhere}
+.men-btns{display:flex;gap:8px;flex-wrap:wrap}.men-btns button{min-height:46px;padding:8px 18px;font-size:1rem}
+@media (prefers-reduced-motion:reduce){.chat-fab.has-mention{animation:none}.cmsg.cflash{animation:none}}
+.chat-note[data-hint]{color:var(--gold,#f2c14e);font-weight:700}

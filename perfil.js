@@ -55,7 +55,7 @@
   // Foto: "ID" = Axie completo; "ID:x:y:z" = primer plano (x e y en %, z = zoom en décimas, 22 = 2,2×)
   const avParse = (v) => { const m = String(v || "").match(/^(\d{1,10})(?::(\d{1,3}):(\d{1,3}):(\d{2,3}))?$/); return m ? { id: m[1], close: m[2] !== undefined, x: +m[2] || 50, y: +m[3] || 30, z: (+m[4] || 22) / 10 } : null; };
   const avStyle = (v) => { const a = avParse(v); if (!a) return ""; const u = "https://axiecdn.axieinfinity.com/axies/" + a.id + "/axie/axie-full-transparent.png"; return a.close ? `background-image:url(${u});background-size:${a.z * 100}%;background-position:${a.x}% ${a.y}%` : `background-image:url(${u});background-size:86%;background-position:center`; };
-  const avHtml = (v) => (avParse(v) ? `<i class="avimg" style="${avStyle(v)}"></i>` : "");
+  const avHtml = (v) => { if (!avParse(v)) return ""; css(); return `<i class="avimg" style="${avStyle(v)}"></i>`; };
   const axieImg = (id) => "https://axiecdn.axieinfinity.com/axies/" + String(id).replace(/\D/g, "") + "/axie/axie-full-transparent.png";
   const myAvatar = () => (AV && S.user && AV[S.user.uid]) || "";
   async function setAvatar(id) {
@@ -71,9 +71,11 @@
   // Mapa Ronin -> foto, con memoria de 60 s (para brackets, partidas y Sala de la Fama)
   function avLoad(force) {
     if (!force && avmCache.p && Date.now() - avmCache.t < 60000) return avmCache.p;
-    avmCache.t = Date.now(); avmCache.p = avatarMap().then((m) => { avmCache.m = m; return m; }).catch(() => avmCache.m);
+    avmCache.t = Date.now();
+    avmCache.p = Promise.all([avatars(true), list().catch(() => [])]).then(([av, l]) => { const m = {}; l.forEach((x) => { if (av[x.uid]) m[norm(x.pw)] = av[x.uid]; }); avmCache.m = m; return m; }).catch(() => avmCache.m);
     return avmCache.p;
   }
+  const avByUid = (u) => (u && AV && AV[u]) || "";
   const avFor = (wallet) => avmCache.m[norm(wallet)] || "";
   // Mapa Ronin -> ID del Axie de su foto (para la Sala de la Fama)
   async function avatarMap() {
@@ -138,6 +140,7 @@
 .pf-card .mbox-form small{color:var(--muted,#9aa7c2);font-size:.8rem;line-height:1.4;font-weight:400}.pf-err{color:#f87171;min-height:1.3em;font-size:.9rem}.pf-ok{color:#34d399;font-size:.9rem}
 .pf-or{text-align:center;color:var(--muted,#9aa7c2);font-size:.82rem}.pf-card .linkbtn{background:none;border:0;color:var(--gold,#f2c14e);text-decoration:underline;font-size:.85rem;text-align:left;padding:0}
 .pf-av{display:flex;align-items:center;gap:12px}.pf-av .avbox{position:relative;overflow:hidden;width:76px;height:76px;border-radius:50%;background:rgba(127,127,127,.15);display:grid;place-items:center;font-size:2rem;box-shadow:0 0 0 2px var(--line,rgba(242,193,78,.4))}.avimg{position:absolute;inset:0;background-repeat:no-repeat}
+.avimg{position:absolute;inset:0;background-repeat:no-repeat}.mav.xs{width:20px;height:20px}.mavs{display:inline-flex;align-items:center;vertical-align:middle}.mavs .mav+.mav{margin-left:-8px}
 .mav{position:relative;display:inline-block;overflow:hidden;vertical-align:middle;width:1.7em;height:1.7em;border-radius:50%;background:rgba(127,127,127,.22);box-shadow:0 0 0 1.5px rgba(242,193,78,.6);flex:none}.mav.sm{width:30px;height:30px}.mav.md{width:36px;height:36px}.mav .avimg{position:absolute;inset:0;background-repeat:no-repeat}
 .pf-me{display:grid;gap:8px}.pf-me .row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 11px;border-radius:10px;background:rgba(127,127,127,.12)}.pf-me code{word-break:break-all;font-size:.82rem}
 .pf-tip{position:fixed;left:14px;bottom:14px;z-index:900;width:min(330px,calc(100vw - 28px));padding:14px;border-radius:16px;background:var(--surface,#121a2b);color:var(--text,#e8edf7);border:1px solid var(--line,rgba(242,193,78,.3));box-shadow:0 14px 40px rgba(0,0,0,.45);display:grid;gap:8px;animation:pfIn .5s both}
@@ -247,5 +250,5 @@
     }, 3500);
   });
 
-  window.Perfil = { ready, has, open, lookup, list, norm, avatars, avatarMap, axieImg, myAvatar, setAvatar, avParse, avStyle, avHtml, avBubble, avLoad, avFor, pw: () => (has() ? S.prof.pw : ""), name: () => (has() ? S.prof.u : ""), uid: () => (S.user ? S.user.uid : "") };
+  window.Perfil = { ready, has, open, lookup, list, norm, avatars, avatarMap, axieImg, myAvatar, setAvatar, avParse, avStyle, avHtml, avBubble, avLoad, avFor, avByUid, pw: () => (has() ? S.prof.pw : ""), name: () => (has() ? S.prof.u : ""), uid: () => (S.user ? S.user.uid : "") };
 })();
