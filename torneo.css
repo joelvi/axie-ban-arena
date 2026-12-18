@@ -558,3 +558,59 @@ body.tab-bk{--wmax:2400px}
 .men-btns{display:flex;gap:8px;flex-wrap:wrap}.men-btns button{min-height:46px;padding:8px 18px;font-size:1rem}
 @media (prefers-reduced-motion:reduce){.chat-fab.has-mention{animation:none}.cmsg.cflash{animation:none}}
 .chat-note[data-hint]{color:var(--gold,#f2c14e);font-weight:700}
+
+/* v150 · menú del torneo más grande y fácil de leer */
+body{--wmax:1040px}
+.t-top{padding:14px clamp(14px,3vw,28px);gap:14px}
+.t-top h1{font-size:clamp(1.05rem,3vw,1.4rem)}
+.t-top .hud-btn,.t-top .lang-sel,.t-top button,.t-top select{min-height:50px;font-size:1.02rem;border-radius:14px}
+.t-top .hud-btn,.t-top .lang-sel{padding:10px 18px}
+.t-top .hud-btn[data-theme-toggle],.t-top [data-music],.t-top .pf-btn{min-width:50px;padding:10px 12px}
+.t-top .pf-btn .mav{width:40px;height:40px}
+.t-card{border-radius:20px;padding:clamp(18px,3.4vw,30px);gap:16px}
+.t-card h2{font-size:clamp(1.7rem,5vw,2.3rem);line-height:1.1}
+.t-card p{font-size:1.02rem;line-height:1.55}
+.t-card .muted{font-size:1rem}
+#t-sub{display:flex;flex-wrap:wrap;gap:10px;margin:0}
+#t-sub .chip,.t-card .chip{font-size:1rem;font-weight:600;padding:9px 18px;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+#t-me{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:1.05rem}
+.role{font-size:1.05rem;font-weight:600;padding:7px 7px 7px 18px;min-height:52px;border-width:2px}.role.solo{padding-right:18px}
+.role .rbtn{min-height:40px;padding:6px 18px;font-size:.98rem;font-weight:800;border-radius:999px}
+.field-label{font-size:1.02rem;font-weight:700;color:var(--text)}
+.t-tabs{gap:10px;padding:12px 0}
+.t-tabs button{min-height:58px;padding:12px 30px;font-size:1.12rem;font-weight:800;border-width:2px;color:var(--text)}
+.t-tabs button.on{color:var(--on-gold)}
+.pnav{gap:10px;padding:2px 2px 10px}
+.pnav a{min-height:54px;display:inline-flex;align-items:center;gap:8px;padding:10px 22px;font-size:1.08rem;font-weight:700;border-width:2px}
+.pnav a .mav{width:32px;height:32px;margin-right:0}
+.pcard{border-radius:20px}
+.pcard header{gap:14px}
+.pcard header h3{font-size:1.45rem}
+.pcard header .mav{width:52px;height:52px}
+.pcard .pill,.pill{font-size:1rem;font-weight:700;padding:8px 16px}
+.pcard header small{font-size:.98rem}
+.chat-form .text-input{min-height:54px;font-size:1.05rem}.chat-form .mini-btn{min-height:54px;padding:0 22px;font-size:1.05rem}
+.cname{font-size:1rem}.ctext{font-size:1.02rem}.cacts button{min-height:40px;font-size:.95rem}
+@media (max-width:640px){
+  .t-top .hud-btn,.t-top .lang-sel{padding:10px 14px}
+  .t-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .t-tabs button{padding:12px 10px;font-size:1.05rem}
+  .pcard header .mav{width:44px;height:44px}
+  #t-sub .chip,.t-card .chip{padding:8px 14px}
+}
+/* v150 · barra de arriba ordenada */
+.t-top{flex-wrap:nowrap}
+.t-top h1{flex:1 1 auto;min-width:0;text-align:center;white-space:nowrap}
+.t-top .top-act{flex:none;display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+.t-top .hud-btn,.t-top .lang-sel{padding:10px 14px}
+.t-top>.hud-btn{flex:none}
+@media (max-width:1180px){.t-top h1 span{display:none}.t-top h1{text-align:left}}
+@media (max-width:640px){
+  .t-top{flex-wrap:wrap;gap:8px}
+  .t-top>.hud-btn{order:1}.t-top h1{order:2;flex:1 1 0;text-align:right;font-size:.8rem;letter-spacing:.04em}.t-top h1 span{display:inline}
+  .t-top .top-act,.t-top>div{order:3;flex:1 1 100%;flex-wrap:wrap}
+  .t-top .hud-btn[data-theme-toggle],.t-top [data-music],.t-top .pf-btn{min-width:46px;padding:8px 10px}
+  .t-top button,.t-top select,.t-top .hud-btn,.t-top .lang-sel{min-height:48px}
+}
+.pnav{flex-wrap:wrap;overflow:visible}
+@media (max-width:640px){.t-top .top-act{justify-content:flex-start}.t-top #t-home{flex:1 1 100%}}
