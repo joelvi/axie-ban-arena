@@ -615,3 +615,21 @@ body{--wmax:1040px}
 .pnav{flex-wrap:wrap;overflow:visible}
 @media (max-width:640px){.t-top .top-act{justify-content:flex-start}.t-top #t-home{flex:1 1 100%}}
 .an{position:relative}.an-x{position:absolute;top:6px;right:6px;min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line-soft);background:transparent;cursor:pointer;font-size:1.1rem}.an-x:hover{border-color:#ef4444}.an{padding-right:60px}
+
+/* v154 · formulario de crear torneo ordenado */
+.cf{display:grid;gap:18px}
+.cf-sec{display:grid;gap:12px;padding:18px;border-radius:18px;background:rgba(var(--wh),.035);border:1px solid var(--line-soft)}
+.cf-sec h4{display:flex;align-items:center;gap:10px;font:800 1.1rem Montserrat,sans-serif}
+.cf-sec h4 i{font-style:normal;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--gold);color:var(--on-gold);font-size:.95rem}
+.cf-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.cf-row>div{display:flex;flex-direction:column;gap:6px}
+.seg-src{display:none}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.seg-b{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-height:84px;padding:14px 16px;border-radius:16px;border:2px solid var(--line-soft);background:rgba(var(--wh),.04);color:var(--text);cursor:pointer;transition:border-color .15s,transform .15s,background .15s}
+.seg-b:hover{border-color:var(--gold);transform:translateY(-1px)}
+.seg-b .seg-i{font:800 1.5rem Montserrat,sans-serif;line-height:1}
+.seg-b b{font-size:1.05rem}.seg-b small{color:var(--muted);font-size:.88rem;line-height:1.3}
+.seg-b.on{border-color:var(--gold);background:rgba(242,193,78,.16);box-shadow:0 0 0 3px rgba(242,193,78,.2)}
+.seg-b.on b{color:var(--gold)}
+.cf-go{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.cf-go .action-pill{flex:1 1 240px}

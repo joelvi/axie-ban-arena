@@ -4,21 +4,21 @@
   <script>try{var f=localStorage.axieSite,d=document.documentElement,sk=f==="autumn"||f==="winter",t=sk?"light":(f==="light"||f==="dark"?f:(localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")));d.dataset.theme=t;if(sk)d.dataset.skin=f;if(sk||f==="light"||f==="dark")d.dataset.forced="1"}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="favicon.ico?v=153" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=153" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=153" />
+    <link rel="icon" href="favicon.ico?v=154" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=154" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=154" />
   <title>Torneos – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=153" />
-  <link rel="stylesheet" href="torneo.css?v=153" />
-  <link rel="stylesheet" href="otono.css?v=153" />
-  <link rel="stylesheet" href="invierno.css?v=153" />
-  <link rel="stylesheet" href="mascota.css?v=153" />
+  <link rel="stylesheet" href="styles.css?v=154" />
+  <link rel="stylesheet" href="torneo.css?v=154" />
+  <link rel="stylesheet" href="otono.css?v=154" />
+  <link rel="stylesheet" href="invierno.css?v=154" />
+  <link rel="stylesheet" href="mascota.css?v=154" />
 </head>
 <body class="t-body">
   <header class="t-top">
     <a href="index.html" class="hud-btn" data-i18n="pArena">🏠 Menú principal</a>
-    <h1><img class="top-logo" src="favicon.png?v=153" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
+    <h1><img class="top-logo" src="favicon.png?v=154" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
     <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button><button type="button" id="t-home" class="hud-btn hidden" data-i18n="pAll">← Todos los torneos</button></span>
   </header>
   <p id="t-error" class="t-error hidden"></p>
@@ -44,15 +44,18 @@
       </div>
       <div id="create-form" class="hidden">
         <p class="muted"><b id="create-who"></b> · Recibirás un código de acceso para cada jugador y otro para un ayudante. <button type="button" id="btn-org-out" class="linkbtn">Quitar mi acceso en este navegador</button></p>
-        <div class="form-grid">
-          <div><label class="field-label" for="c-admin" data-i18n="pAdminName">Nombre del administrador del torneo</label><input id="c-admin" class="text-input" maxlength="20" /></div>
-          <div><label class="field-label" for="c-name" data-i18n="pTName">Nombre del torneo</label><input id="c-name" class="text-input" maxlength="40" /></div>
-          <div><label class="field-label" for="c-mode">Modalidad</label><select id="c-mode" class="text-input"><option value="solo">Individual (cada jugador con su cuenta)</option><option value="duo">Duos (2 jugadores comparten una cuenta y 10 Axies)</option></select></div>
-          <div><label class="field-label" for="c-size" data-i18n="pPlayers">Participantes</label><select id="c-size" class="text-input"><option value="4" data-i18n="p4">4 jugadores</option><option value="6" data-i18n="p6">6 jugadores</option><option value="8" data-i18n="p8">8 jugadores</option><option value="16" data-i18n="p16">16 jugadores</option></select></div>
-          <div><label class="field-label" for="c-format" data-i18n="pFormat">Formato de las series</label><select id="c-format" class="text-input"><option value="5-7" data-i18n="pF5">Series mejor de 5 (ganar 3) · Gran Final mejor de 7</option><option value="3-5" data-i18n="pF3">Series mejor de 3 (ganar 2) · Gran Final mejor de 5</option><option value="1-3" data-i18n="pF1">Series de 1 partida · Gran Final mejor de 3</option></select></div>
+        <div class="cf">
+          <div class="cf-sec"><h4><i>1</i> Datos del torneo</h4>
+            <div class="cf-row">
+              <div><label class="field-label" for="c-name" data-i18n="pTName">Nombre del torneo</label><input id="c-name" class="text-input" maxlength="40" placeholder="Ej: Copa de invierno" /></div>
+              <div><label class="field-label" for="c-admin" data-i18n="pAdminName">Nombre del administrador del torneo</label><input id="c-admin" class="text-input" maxlength="20" /></div>
+            </div></div>
+          <div class="cf-sec"><h4><i>2</i> Modalidad</h4><select id="c-mode" class="text-input"><option value="solo">Individual (cada jugador con su cuenta)</option><option value="duo">Duos (2 jugadores comparten una cuenta y 10 Axies)</option></select></div>
+          <div class="cf-sec"><h4><i>3</i> <span data-i18n="pPlayers">Participantes</span></h4><select id="c-size" class="text-input"><option value="4" data-i18n="p4">4 jugadores</option><option value="6" data-i18n="p6">6 jugadores</option><option value="8" data-i18n="p8">8 jugadores</option><option value="16" data-i18n="p16">16 jugadores</option></select></div>
+          <div class="cf-sec"><h4><i>4</i> <span data-i18n="pFormat">Formato de las series</span></h4><select id="c-format" class="text-input"><option value="5-7" data-i18n="pF5">Series mejor de 5 (ganar 3) · Gran Final mejor de 7</option><option value="3-5" data-i18n="pF3">Series mejor de 3 (ganar 2) · Gran Final mejor de 5</option><option value="1-3" data-i18n="pF1">Series de 1 partida · Gran Final mejor de 3</option></select></div>
         </div>
-        <button type="button" id="btn-create" class="action-pill gold" data-i18n="pCreate">Crear torneo</button>
-        <button type="button" id="btn-create-test" class="action-pill dark hidden" title="Solo el administrador supremo: crea el torneo con jugadores de prueba ya listos">🧪 Crear torneo de PRUEBA (datos automáticos)</button>
+        <div class="cf-go"><button type="button" id="btn-create" class="action-pill gold" data-i18n="pCreate">Crear torneo</button>
+        <button type="button" id="btn-create-test" class="action-pill dark hidden" title="Solo el administrador supremo: crea el torneo con jugadores de prueba ya listos">🧪 Crear torneo de PRUEBA (datos automáticos)</button></div>
       </div>
     </section>
   </main>
@@ -158,22 +161,22 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="i18n.js?v=153"></script>
-  <script src="music.js?v=153"></script>
-  <script src="firebase-config.js?v=153"></script>
-  <script src="site.js?v=153"></script>
-  <script src="otono.js?v=153"></script>
-  <script src="invierno.js?v=153"></script>
-  <script src="mascota.js?v=153"></script>
+  <script src="i18n.js?v=154"></script>
+  <script src="music.js?v=154"></script>
+  <script src="firebase-config.js?v=154"></script>
+  <script src="site.js?v=154"></script>
+  <script src="otono.js?v=154"></script>
+  <script src="invierno.js?v=154"></script>
+  <script src="mascota.js?v=154"></script>
   <script>window.SFX_NOCLICK = true;</script>
-  <script src="sfx.js?v=153"></script>
-  <script src="logros.js?v=153"></script>
-  <script src="perfil.js?v=153"></script>
-  <script src="baul.js?v=153"></script>
-  <script src="nuevo.js?v=153"></script>
-  <script src="chatg.js?v=153"></script>
-  <script src="series.js?v=153"></script>
-  <script src="fiesta.js?v=153"></script>
-  <script src="torneo.js?v=153"></script>
+  <script src="sfx.js?v=154"></script>
+  <script src="logros.js?v=154"></script>
+  <script src="perfil.js?v=154"></script>
+  <script src="baul.js?v=154"></script>
+  <script src="nuevo.js?v=154"></script>
+  <script src="chatg.js?v=154"></script>
+  <script src="series.js?v=154"></script>
+  <script src="fiesta.js?v=154"></script>
+  <script src="torneo.js?v=154"></script>
 </body>
 </html>

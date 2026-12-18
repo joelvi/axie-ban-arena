@@ -365,3 +365,19 @@ img,svg,video,canvas{max-width:100%}
 /* v146 · fotos de perfil junto al nombre */
 .hud-av:empty{display:none}.hud-av .mav{width:30px;height:30px;margin-right:6px}.mscore .mav{width:34px;height:34px;display:block;margin:4px auto}.menu-hello{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pf-btn .mav{width:36px;height:36px;display:block}.hud-btn.pf-btn .mav{width:32px;height:32px}.pf-btn[data-av]{padding:3px}
+
+/* v154 · fondos con más vida (modo oscuro y claro) */
+:root:not([data-skin]) body{background:
+  radial-gradient(900px 520px at 8% -8%,rgba(242,193,78,.10),transparent 62%),
+  radial-gradient(800px 520px at 100% 0%,rgba(99,102,241,.14),transparent 60%),
+  radial-gradient(700px 500px at 50% 110%,rgba(16,185,129,.07),transparent 60%),
+  var(--bg);background-attachment:fixed}
+:root:not([data-skin]) body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(rgba(var(--wh),.07) 1px,transparent 1.2px);background-size:26px 26px;-webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 85%)}
+:root[data-theme="light"]:not([data-skin]) body{background:
+  radial-gradient(900px 520px at 8% -8%,rgba(245,176,65,.22),transparent 62%),
+  radial-gradient(800px 520px at 100% 0%,rgba(99,102,241,.16),transparent 60%),
+  radial-gradient(700px 500px at 50% 110%,rgba(16,185,129,.12),transparent 60%),
+  var(--bg);background-attachment:fixed}
+.t-card,.menu-card{background:linear-gradient(180deg,rgba(var(--wh),.045),rgba(var(--wh),0) 55%),var(--surface);border-top:2px solid rgba(242,193,78,.5)}
+:root[data-theme="light"] .t-card,:root[data-theme="light"] .menu-card{border-top-color:rgba(168,105,12,.55);box-shadow:0 12px 34px rgba(15,23,42,.10)}
+.t-card:hover,.menu-card:hover{border-top-color:var(--gold)}

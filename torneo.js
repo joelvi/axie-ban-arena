@@ -1735,3 +1735,25 @@ async function autoOpen(id, explicit, ownerP) {
   initMsg = window.authMsg ? authMsg(e) : "Faltan archivos en GitHub: sube site.js y las versiones nuevas de torneo.html y torneo.js (todos en la raíz) y recarga con Ctrl+Shift+R.";
   showErr(initMsg);
 });
+
+// ---------- Formulario de crear torneo: opciones en tarjetas grandes (los selectores siguen debajo, ocultos) ----------
+(function segs() {
+  const ICON = { solo: "🧑", duo: "👥", "4": "4", "6": "6", "8": "8", "16": "16", "5-7": "🏆", "3-5": "⚔️", "1-3": "⚡" };
+  const build = (sel) => {
+    let box = sel.nextElementSibling && sel.nextElementSibling.classList.contains("seg") ? sel.nextElementSibling : null;
+    if (!box) { box = document.createElement("div"); box.className = "seg"; box.setAttribute("role", "radiogroup"); sel.after(box); sel.classList.add("seg-src"); }
+    box.innerHTML = [...sel.options].map((o) => {
+      const t = o.textContent.trim(), m = /^(.*?)\s*(?:\(|·)\s*(.*)$/.exec(t), title = m ? m[1] : t, sub = m ? t.slice(title.length).replace(/^\s*[(·]\s*/, "").replace(/\)\s*$/, "").replace(/\)\s*·/, " ·") : "";
+      return `<button type="button" role="radio" class="seg-b${o.value === sel.value ? " on" : ""}" aria-checked="${o.value === sel.value}" data-v="${esc(o.value)}"><span class="seg-i">${esc(ICON[o.value] || "•")}</span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
+    }).join("");
+  };
+  const all = () => ["c-mode", "c-size", "c-format"].map((id) => $(id)).filter(Boolean);
+  const run = () => all().forEach(build);
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".seg-b"); if (!b) return;
+    const sel = b.parentNode.previousElementSibling; if (!sel || sel.tagName !== "SELECT") return;
+    sel.value = b.dataset.v; sel.dispatchEvent(new Event("change", { bubbles: true })); build(sel);
+  });
+  all().forEach((s) => { s.addEventListener("change", () => build(s)); new MutationObserver(() => build(s)).observe(s, { childList: true, characterData: true, subtree: true }); });
+  run();
+})();
