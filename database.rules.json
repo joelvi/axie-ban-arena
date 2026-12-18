@@ -586,6 +586,28 @@
           ".validate": "newData.isString() && newData.val().matches(/^([1-9]|1[0-6])$/)"
         }
       }
+    },
+    "gchat": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && root.child('profiles/' + auth.uid + '/u').val() === newData.child('n').val()) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2')))",
+        ".validate": "newData.hasChildren(['uid', 'n', 'x', 't'])",
+        "uid": {
+          ".validate": "newData.isString()"
+        },
+        "n": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+        },
+        "x": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 280"
+        },
+        "t": {
+          ".validate": "newData.val() === now"
+        },
+        "$o": {
+          ".validate": "false"
+        }
+      }
     }
   }
 }
