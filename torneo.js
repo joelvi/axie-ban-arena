@@ -96,8 +96,23 @@ function showErr(msg) { const e = $("t-error"); e.textContent = typeof msg === "
 function copyText(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(() => window.prompt("Copia manualmente:", t)); }
 
 // ---------- Inicio ----------
-function renderList(snap) { lastList = snap.val() || {}; drawList(); }
-let myAssigned = {};
+function renderList(snap) { lastList = snap.val() || {}; drawList(); scanAssigned(); }
+let myAssigned = {}, myAssignedDb = {}, scanned = {}, scanTime = {};
+// Busca en los torneos activos si la administración me asignó un puesto (también sirve para asignaciones hechas antes del aviso)
+async function scanAssigned() {
+  const my = window.Perfil && Perfil.uid && Perfil.uid(); if (!db || !my || !(window.Perfil.has && Perfil.has())) return;
+  const all = lastList || {}, now = Date.now();
+  for (const id of Object.keys(all)) {
+    const t = all[id]; if (!(t.status === "registro" || t.status === "progreso") || t.hidden) continue;
+    if (now - (scanTime[id] || 0) < 45000) continue; scanTime[id] = now;
+    for (let i = 1; i <= (t.size || 0); i++) {
+      let a = null; try { a = (await db.ref(`tourn/${id}/assign/${i}`).once("value")).val(); } catch (e) { continue; }
+      if (a && a.uid === my) { scanned[id] = String(i); break; }
+    }
+    if (scanned[id] && !(await db.ref(`tourn/${id}/assign/${scanned[id]}`).once("value").then((s) => s.exists()).catch(() => true))) delete scanned[id];
+  }
+  myAssigned = { ...scanned, ...myAssignedDb }; drawList();
+}
 function drawList() {
   const all = lastList || {}, sorted = Object.keys(all).sort((a, b) => all[b].created - all[a].created);
   const ids = sorted.filter((id) => !all[id].hidden && (isOwner || !all[id].test)), hid = isOwner ? sorted.filter((id) => all[id].hidden) : []; // los ocultos solo los ve el administrador supremo
@@ -1578,7 +1593,7 @@ async function autoOpen(id, explicit, ownerP) {
   db.ref(".info/serverTimeOffset").on("value", (s) => (offset = s.val() || 0));
   loadOrg();
   db.ref("tlist").on("value", renderList, showErr);
-  db.ref("assignedTo/" + uid).on("value", (s) => { myAssigned = s.val() || {}; drawList(); }, () => {}); // puestos que la administración me asignó
+  db.ref("assignedTo/" + uid).on("value", (s) => { myAssignedDb = s.val() || {}; myAssigned = { ...scanned, ...myAssignedDb }; drawList(); }, () => {}); // puestos que la administración me asignó
   const qs = new URLSearchParams(location.search), qc = qs.get("code"), saved = qs.get("t") || localStorage.axieTid;
   let pend = ""; try { pend = sessionStorage.axiePendingCode || ""; sessionStorage.removeItem("axiePendingCode"); } catch (e) { /* sigue */ }
   Promise.resolve(window.Perfil && Perfil.ready).then(() => {
