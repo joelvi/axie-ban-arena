@@ -227,10 +227,12 @@
   const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
   const clean = (v) => (SITE.indexOf(v) >= 0 ? v : null);
   let forced = clean(get("axieSite")); // tema oficial del sitio (lo que ve todo el mundo)
+  const reg = () => !!(window.Perfil && Perfil.has && Perfil.has()); // solo quien tiene perfil puede elegir su propio tema
+  let mine = clean(get("axieMine")); // tema personal del jugador registrado (gana sobre el del sitio)
   let trial = null;                    // prueba solo para el dueño, sin guardar ("free" = sin tema fijo)
   const own = () => get("axieTheme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
   const apply = () => {
-    const f = trial !== null ? (trial === "free" ? null : trial) : forced;
+    const f = trial !== null ? (trial === "free" ? null : trial) : (mine && reg() ? mine : forced);
     const t = f ? (SKINS.indexOf(f) >= 0 ? "light" : f) : own();
     root.dataset.theme = t;
     if (SKINS.indexOf(f) >= 0) root.dataset.skin = f; else delete root.dataset.skin;
@@ -243,10 +245,38 @@
   };
   document.addEventListener("click", (e) => {
     if (!e.target.closest("[data-theme-toggle]")) return;
-    if (root.dataset.forced) return; // el administrador fijó el tema
-    put("axieTheme", (root.dataset.theme || "dark") === "light" ? "dark" : "light");
+    const next = (root.dataset.theme || "dark") === "light" ? "dark" : "light";
+    if (root.dataset.forced && !reg()) return; // el administrador fijó el tema (los registrados pueden cambiarlo)
+    if (root.dataset.forced) saveMine(next); else put("axieTheme", next);
     apply();
   });
+  function saveMine(v) { // guarda mi tema (en este aparato y en mi cuenta)
+    mine = clean(v); put("axieMine", mine);
+    try { const u = firebase.auth().currentUser; if (u) firebase.database().ref("themes/" + u.uid).set(mine).catch(() => {}); } catch (e) { /* sin conexión */ }
+    apply();
+  }
+  function myPicker() {
+    const cur = mine || "site";
+    const opt = (v, t) => '<label class="chk"><input type="radio" name="myth" value="' + v + '"' + (cur === v ? " checked" : "") + '> ' + t + '</label>';
+    const val = () => { const r = document.querySelector('input[name="myth"]:checked'); return r ? r.value : "site"; };
+    window.modalBox({ icon: "🎨", title: "Mi tema", html: true,
+      body: '<div class="mbox-form"><label>Solo lo ves tú, en todos tus aparatos</label>' + opt("dark", "🌙 Oscuro") + opt("light", "☀️ Claro") + opt("autumn", "🍂 Bosque de otoño") + opt("winter", "❄️ Invierno navideño") + opt("site", "🌐 El tema que fijó la administración") + '</div>',
+      buttons: [{ label: "Cerrar", kind: "dark", value: false }, { label: "Guardar mi tema", kind: "gold", value: true, onClick: () => { const v = val(); saveMine(v === "site" ? null : v); } }] });
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-mypick]")) myPicker(); });
+  function syncMyPick() { // botón 🎨 «Mi tema» solo para registrados (el dueño usa el selector del sitio)
+    const u = window.firebase && firebase.apps && firebase.apps.length ? firebase.auth().currentUser : null, want = reg() && u && u.uid !== OWNER;
+    document.querySelectorAll("[data-theme-toggle]").forEach((tb) => {
+      const has = tb.previousElementSibling && tb.previousElementSibling.hasAttribute("data-mypick");
+      if (want && !has) { const pk = document.createElement("button"); pk.type = "button"; pk.className = tb.className; pk.setAttribute("data-mypick", ""); pk.title = "Mi tema"; pk.setAttribute("aria-label", "Mi tema"); pk.textContent = "🎨"; tb.parentNode.insertBefore(pk, tb); }
+      if (!want && has) tb.previousElementSibling.remove();
+    });
+    apply();
+  }
+  setInterval(syncMyPick, 2500); setTimeout(syncMyPick, 800);
+  // al entrar, traer mi tema guardado en la cuenta
+  const pullMine = () => { try { firebase.auth().onAuthStateChanged((u) => { if (!u) return; firebase.database().ref("themes/" + u.uid).once("value").then((x) => { const v = clean(x.val()); if (v && v !== mine) { mine = v; put("axieMine", v); apply(); } }).catch(() => {}); }); } catch (e) { /* aún no */ } };
+  setTimeout(pullMine, 1200);
   apply();
 
   // Tema oficial: se lee de Firebase en cuanto hay sesión (también en admin.html tras entrar con Google)

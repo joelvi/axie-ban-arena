@@ -390,7 +390,7 @@
         "edits": {
           ".read": "auth != null",
           "$id": {
-            ".write": "auth != null && !data.exists() && newData.exists() && (((newData.child('slot').val() !== null) && (newData.child('type').val() === 'grant' || newData.child('type').val() === 'revoke') && (auth != null && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || ((root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/admin').exists() || root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/helper').exists()) && (root.child('tlist/' + $t + '/orgH').val() === 'owner' || root.child('orgs/' + root.child('tlist/' + $t + '/orgH').val()).exists())))) && root.child('tourn/' + $t + '/' + 'owners/' + newData.child('slot').val() + '/uid').exists()) || (newData.child('type').val() === 'change' && root.child('tourn/' + $t + '/' + 'owners/' + newData.child('slot').val() + '/uid').val() === auth.uid && root.child('tourn/' + $t + '/' + 'grants/' + newData.child('slot').val() + '/cid').val() === $id))",
+            ".write": "auth != null && ((!data.exists() && newData.exists() && (((newData.child('slot').val() !== null) && (newData.child('type').val() === 'grant' || newData.child('type').val() === 'revoke') && (auth != null && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || ((root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/admin').exists() || root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/helper').exists()) && (root.child('tlist/' + $t + '/orgH').val() === 'owner' || root.child('orgs/' + root.child('tlist/' + $t + '/orgH').val()).exists())))) && root.child('tourn/' + $t + '/' + 'owners/' + newData.child('slot').val() + '/uid').exists()) || (newData.child('type').val() === 'change' && root.child('tourn/' + $t + '/' + 'owners/' + newData.child('slot').val() + '/uid').val() === auth.uid && root.child('tourn/' + $t + '/' + 'grants/' + newData.child('slot').val() + '/cid').val() === $id))) || (data.exists() && !newData.exists() && (auth != null && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || ((root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/admin').exists() || root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/helper').exists()) && (root.child('tlist/' + $t + '/orgH').val() === 'owner' || root.child('orgs/' + root.child('tlist/' + $t + '/orgH').val()).exists()))))))",
             ".validate": "newData.hasChildren(['type', 'slot', 'by', 'reason', 'at'])",
             "type": {
               ".validate": "newData.val() === 'grant' || newData.val() === 'change' || newData.val() === 'revoke'"
@@ -607,6 +607,14 @@
         "$o": {
           ".validate": "false"
         }
+      }
+    },
+    "themes": {
+      ".read": "auth != null && false",
+      "$u": {
+        ".read": "auth != null && auth.uid === $u",
+        ".write": "auth != null && auth.uid === $u",
+        ".validate": "newData.isString() && (newData.val() === 'autumn' || newData.val() === 'winter' || newData.val() === 'light' || newData.val() === 'dark')"
       }
     }
   }

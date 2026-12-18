@@ -851,12 +851,13 @@ function renderAnnounce() {
   if (!list.length && !disp.length) return;
   const nm = (s) => `<b>#${esc(s)} ${esc((T.players[s] || {}).name || "Jugador " + s)}</b>`;
   const when = (t) => (t ? `<time>${new Date(t).toLocaleString("es", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</time>` : "");
+  const xb = (e) => (staff() ? `<button type="button" class="an-x" data-delann="${esc(e.id)}" aria-label="Borrar anuncio" title="Borrar anuncio">🗑️</button>` : "");
   const item = (e) => {
     const why = `<span class="why">Motivo: ${esc(e.reason)}</span>`;
-    if (e.type === "grant") return `<div class="an grant"><span>🔓 ${esc(e.by)} permitió a ${nm(e.slot)} modificar un Axie.</span>${why}${when(e.at)}</div>`;
-    if (e.type === "revoke") return `<div class="an rev"><span>🚫 ${esc(e.by)} canceló el permiso de edición de ${nm(e.slot)}.</span>${when(e.at)}</div>`;
+    if (e.type === "grant") return `<div class="an grant">${xb(e)}<span>🔓 ${esc(e.by)} permitió a ${nm(e.slot)} modificar un Axie.</span>${why}${when(e.at)}</div>`;
+    if (e.type === "revoke") return `<div class="an rev">${xb(e)}<span>🚫 ${esc(e.by)} canceló el permiso de edición de ${nm(e.slot)}.</span>${when(e.at)}</div>`;
     const sec = T.sec[e.id], det = sec ? ` Cambió <b>#${esc(sec.old)}</b> por <b>#${esc(sec.new)}</b>.` : " Los IDs se mostrarán cuando se liberen los Axies.";
-    return `<div class="an chg"><span>✏️ ${nm(e.slot)} modificó el Axie n.º ${(+e.pos || 0) + 1} de su lista.${det}</span>${why}${when(e.at)}</div>`;
+    return `<div class="an chg">${xb(e)}<span>✏️ ${nm(e.slot)} modificó el Axie n.º ${(+e.pos || 0) + 1} de su lista.${det}</span>${why}${when(e.at)}</div>`;
   };
   const dsp = disp.map((x) => `<div class="an dsp"><span>⚠️ Disputa en la partida #${lastNums[x.id] || "—"}: ${pl(x.a)} y ${pl(x.b)} no coincidieron 3 veces sobre el resultado final de la serie.${staff() ? " Decide quién ganó:" : " La administración decidirá."}</span>${staff() ? `<span class="dbtns"><button type="button" class="hud-btn" data-dis="${x.id}|a">Ganó ${pn(x.a)}</button><button type="button" class="hud-btn" data-dis="${x.id}|b">Ganó ${pn(x.b)}</button></span>` : ""}</div>`).join("");
   box.innerHTML = `<h3>📢 Anuncios</h3>${dsp}${list.slice(0, 3).map(item).join("")}${list.length > 3 ? `<details><summary>Ver ${list.length - 3} anterior(es)</summary>${list.slice(3).map(item).join("")}</details>` : ""}`;
@@ -1004,6 +1005,8 @@ document.addEventListener("click", async (e) => {
   const asa = e.target.closest("[data-assign-all]"); if (asa) { if (!freeSlots().length) { window.modalBox({ icon: "ℹ️", title: "No hay puestos libres", body: "Todos los puestos ya tienen jugador asignado." }); } else pickUsers("many"); return; }
   const as1 = e.target.closest("[data-assign]"); if (as1) { pickUsers("one", +as1.dataset.assign); return; }
   const uas = e.target.closest("[data-unassign]"); if (uas) { unassign(+uas.dataset.unassign); return; }
+  const da = e.target.closest("[data-delann]");
+  if (da) { delAnn(da.dataset.delann); return; }
   const rc = e.target.closest("[data-resetcode]"); if (rc) resetCode(+rc.dataset.resetcode, false);
   const nc = e.target.closest("[data-newcode]"); if (nc) resetCode(+nc.dataset.newcode, true);
   const ffb = e.target.closest("[data-ff]"); if (ffb) setForfeit(+ffb.dataset.ff, true);
@@ -1291,6 +1294,11 @@ async function cancelTournament(id) {
   await db.ref("tlist/" + id).update({ status: "cancelado", cancelledAt: firebase.database.ServerValue.TIMESTAMP, cancelledBy: isOwner ? "Administrador supremo" : t.adminName });
 }
 // Código nuevo / reinicio. Con el puesto ya tomado y sin liberar, los Axies son privados: solo se puede borrar todo y empezar de cero
+async function delAnn(id) {
+  if (!staff()) return;
+  if (!(await ask({ icon: "🗑️", title: "¿Borrar este anuncio?", body: "Desaparecerá para todos.", okLabel: "Sí, borrar", danger: true }))) return;
+  db.ref(`${base()}/edits/${id}`).remove().catch(showErr);
+}
 async function resetCode(slot, keep) {
   if (!staff()) return;
   const info = (o) => window.modalBox({ icon: o.icon, title: o.title, body: o.body, buttons: [{ label: "Entendido", kind: "gold", value: true }] });
@@ -1319,6 +1327,7 @@ async function resetCode(slot, keep) {
     const cl = {}; if (asg) cl[`${base()}/assign/${slot}`] = null;
     [oldUid, asg && asg.uid].filter(Boolean).forEach((u) => { cl[`assignedTo/${u}/${tid}`] = null; });
     if (oldUid) cl[`${base()}/uids/${oldUid}`] = null;
+    Object.entries(T.edits || {}).forEach(([id, e]) => { if (String(e.slot) === String(slot)) cl[`${base()}/edits/${id}`] = null; }); // sus anuncios ya no aplican
     if (Object.keys(cl).length) await db.ref().update(cl).catch(() => {});
   }
   const full = `${tid}-${secret}`, roles = JSON.parse(localStorage["axieRoles_" + tid] || "[]"), label = `Jugador ${slot}`, idx = roles.findIndex((r) => r.label === label);

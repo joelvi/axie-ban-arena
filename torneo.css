@@ -614,3 +614,4 @@ body{--wmax:1040px}
 }
 .pnav{flex-wrap:wrap;overflow:visible}
 @media (max-width:640px){.t-top .top-act{justify-content:flex-start}.t-top #t-home{flex:1 1 100%}}
+.an{position:relative}.an-x{position:absolute;top:6px;right:6px;min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line-soft);background:transparent;cursor:pointer;font-size:1.1rem}.an-x:hover{border-color:#ef4444}.an{padding-right:60px}
