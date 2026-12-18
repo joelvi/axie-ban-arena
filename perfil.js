@@ -51,7 +51,8 @@
 
   // Foto de perfil: el ID de un Axie (guardado en avatars/<uid>, visible para todos los registrados)
   let AV = null;
-  async function avatars(force) { if (AV && !force) return AV; try { AV = (await D().ref("avatars").once("value")).val() || {}; } catch (e) { AV = AV || {}; } return AV; }
+  let avErrMsg = "";
+  async function avatars(force) { if (AV && !force) return AV; try { AV = (await D().ref("avatars").once("value")).val() || {}; avErrMsg = ""; } catch (e) { avErrMsg = String((e && e.message) || e); AV = AV || {}; } return AV; }
   // Foto: "ID" = Axie completo; "ID:x:y:z" = primer plano (x e y en %, z = zoom en décimas, 22 = 2,2×)
   const avParse = (v) => { const m = String(v || "").match(/^(\d{1,10})(?::(\d{1,3}):(\d{1,3}):(\d{2,3}))?$/); return m ? { id: m[1], close: m[2] !== undefined, x: +m[2] || 50, y: +m[3] || 30, z: (+m[4] || 22) / 10 } : null; };
   const avStyle = (v) => { const a = avParse(v); if (!a) return ""; const u = "https://axiecdn.axieinfinity.com/axies/" + a.id + "/axie/axie-full-transparent.png"; return a.close ? `background-image:url(${u});background-size:${a.z * 100}%;background-position:${a.x}% ${a.y}%` : `background-image:url(${u});background-size:86%;background-position:center`; };
@@ -250,5 +251,5 @@
     }, 3500);
   });
 
-  window.Perfil = { ready, has, open, lookup, list, norm, avatars, avatarMap, axieImg, myAvatar, setAvatar, avParse, avStyle, avHtml, avBubble, avLoad, avFor, avByUid, pw: () => (has() ? S.prof.pw : ""), name: () => (has() ? S.prof.u : ""), uid: () => (S.user ? S.user.uid : "") };
+  window.Perfil = { ready, has, open, lookup, list, norm, avatars, avatarMap, axieImg, myAvatar, setAvatar, avParse, avStyle, avHtml, avBubble, avLoad, avFor, avByUid, avErr: () => avErrMsg, pw: () => (has() ? S.prof.pw : ""), name: () => (has() ? S.prof.u : ""), uid: () => (S.user ? S.user.uid : "") };
 })();

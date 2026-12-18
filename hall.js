@@ -8,7 +8,7 @@ const counted = () => tours.filter((t) => (t.mode === "duo") === (md === "duo") 
 
 const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 let AVM = {}; // Ronin -> ID del Axie de la foto de perfil
-const avatar = (P, cls = "") => { const id = AVM[P.key] || (P.members || []).map((m) => AVM[m]).find(Boolean); return `<span class="av ${cls}${id ? " pic" : ""}" style="--h:${hue(P.key)}">${id ? `<img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="" loading="lazy" onerror="this.parentNode.classList.remove('pic');this.remove()">` : ""}${esc((P.name || "?").trim().slice(0, 1).toUpperCase())}</span>`; };
+const avatar = (P, cls = "") => { const v = AVM[P.key] || (P.members || []).map((m) => AVM[m]).find(Boolean), ok = v && window.Perfil && Perfil.avHtml(v); return `<span class="av ${cls}${ok ? " pic" : ""}" style="--h:${hue(P.key)}">${ok ? Perfil.avHtml(v) : ""}${esc((P.name || "?").trim().slice(0, 1).toUpperCase())}</span>`; };
 const short = (w) => (w.length > 14 ? w.slice(0, 8) + "…" + w.slice(-6) : w);
 const fmtDate = (ts) => (ts ? new Date(ts).toLocaleDateString("es", { day: "2-digit", month: "short", year: "numeric" }) : "");
 const PLACE = { campeon: "🏆 Campeón", final: "🥈 Finalista", 3: "🥉 3.º puesto", 4: "4.º puesto" };
@@ -135,7 +135,24 @@ function sparks() {
   $("sparks").innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--s:${4 + (i % 5)}px;--t:${6 + (i % 7)}s;--d:${(i % 9) * 0.7}s"></i>`).join("");
 }
 
-const loadAvatars = () => { if (window.Perfil && Perfil.avatarMap) Perfil.avatarMap().then((m) => { AVM = m; renderAll(); }).catch(() => {}); };
+let AVR = {}; // Ronin -> foto, según los perfiles
+function applyAv() { // une las dos formas de encontrar la foto: por la Ronin del perfil y por el usuario que tomó el puesto
+  const P = window.Perfil; if (!P) { renderAll(); return; }
+  AVM = { ...AVR };
+  tours.forEach((t) => Object.entries(t.own || {}).forEach(([s, u]) => { const w = norm((t.pw || {})[s]), v = P.avByUid && P.avByUid(u); if (w && v) AVM[w] = v; }));
+  renderAll(); diag();
+}
+const loadAvatars = () => { const P = window.Perfil; if (!P || !P.avatars) return; P.avatars(true).then(() => (P.avatarMap ? P.avatarMap().catch(() => ({})) : {})).then((m) => { AVR = m || {}; applyAv(); }).catch(() => {}); };
+async function diag() { // hall.html?diag=1 · muestra por qué una foto sí o no sale
+  if (!/[?&]diag/.test(location.search) || !window.Perfil) return;
+  let el = $("h-diag"); if (!el) { el = document.createElement("pre"); el.id = "h-diag"; el.style.cssText = "white-space:pre-wrap;font:12px monospace;padding:12px;margin:16px;border:1px dashed #f2c14e;border-radius:12px;color:#e8edf7;position:relative;z-index:5"; document.body.appendChild(el); }
+  const P = window.Perfil, l = await P.list().catch(() => []), av = await P.avatars(), w4 = (w) => "…" + String(w).slice(-4);
+  const out = [`Fotos guardadas: ${Object.keys(av).length} · Perfiles: ${l.length} · Error al leer fotos: ${P.avErr() || "ninguno"}`];
+  l.filter((x) => av[x.uid]).forEach((x) => out.push(`Perfil con foto: ${x.u} · Ronin ${w4(x.pw)}`));
+  [...cur().values()].forEach((q) => out.push(`Hall: ${q.name} · Ronin ${w4(q.key)} · ${AVM[q.key] ? "foto OK" : "sin foto"}`));
+  tours.forEach((t) => out.push(`Torneo ${t.name}: puestos con usuario ${Object.keys(t.own || {}).length}/${t.size}`));
+  el.textContent = out.join("\n");
+}
 function renderAll() { renderStats(); renderBoard(); renderChamps(); renderAchievements(); }
 async function load(first) {
   try {
@@ -143,7 +160,7 @@ async function load(first) {
     if (!first && sig === lastSig) return; // sin cambios: no se repiten las animaciones
     lastSig = sig; tours = nt;
     ALL = build(tours); ALLD = { team: build(tours, "team") };
-    renderAll();
+    applyAv();
     if (first && mine) window.Logros.check(db, mine, tours);
   } catch (e) { $("h-error").textContent = "No se pudo cargar la Sala de la Fama: " + (e && e.message ? e.message : e); $("h-error").classList.remove("hidden"); }
 }

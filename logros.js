@@ -224,7 +224,9 @@
       if (!force && m.status === "final" && cache[key]) return cache[key];
       try {
         const [br, pl, wa, pw, pw2, pn2] = await Promise.all(["bracket", "players", "wallets", "pw", "pw2", "pn2"].map((n) => db.ref(`tourn/${id}/${n}`).once("value").then((s) => s.val() || {})));
-        const t = { id, name: m.name, size: m.size, mode: m.mode === "duo" ? "duo" : "solo", bo: m.bo || 5, gf: m.gf || 7, status: m.status, created: m.created || 0, champion: m.champion || 0, bracket: br, players: pl, wallets: wa, pw, pw2, pn2 };
+        const own = {}; // usuario que tomó cada puesto (sirve para ligar la foto de perfil aunque la Ronin no coincida)
+        await Promise.all(Array.from({ length: Math.min(16, +m.size || 16) }, (_, i) => db.ref(`tourn/${id}/owners/${i + 1}/uid`).once("value").then((s) => { if (s.val()) own[i + 1] = s.val(); }).catch(() => {})));
+        const t = { id, name: m.name, size: m.size, mode: m.mode === "duo" ? "duo" : "solo", bo: m.bo || 5, gf: m.gf || 7, status: m.status, created: m.created || 0, champion: m.champion || 0, bracket: br, players: pl, wallets: wa, pw, pw2, pn2, own };
         if (m.status === "final") cache[key] = t;
         return t;
       } catch (e) { return null; }
