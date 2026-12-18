@@ -464,7 +464,67 @@ function renderForm() {
   const ids = parseIds($("f-ids").value);
   $("f-prev").innerHTML = thumbs(ids);
   $("f-count").textContent = `${ids.length}/10 Axies`;
+  baulStart(); baulPaint();
 }
+// ---------- Mi baúl de Axies: los IDs del jugador se guardan en su cuenta (privado) para no buscarlos en cada torneo ----------
+let baulFail = false, baulRef = null, baulData = {}, baulBulk = false, baulMarks = new Set(), baulQ = "";
+const baulParse = (raw) => [...new Set(String(raw).split(/[\s,;|]+/).map((x) => x.replace(/\D/g, "").slice(0, 10)).filter(Boolean))].slice(0, 200);
+const baulIds = () => Object.keys(baulData).sort((a, b) => (baulData[b] || 0) - (baulData[a] || 0));
+function baulStart() {
+  if (baulRef || baulFail || !uid || typeof db === "undefined") return;
+  baulRef = db.ref("chests/" + uid);
+  baulRef.on("value", (s) => { baulData = s.val() || {}; baulPaint(); }, () => { baulFail = true; });
+}
+async function baulAdd(ids) {
+  ids = (ids || []).map((x) => String(x).replace(/\D/g, "").slice(0, 10)).filter(Boolean);
+  if (!ids.length || !uid) return 0;
+  const up = {}, now = Date.now(); let n = 0;
+  ids.forEach((id, i) => { if (!baulData[id]) { up[id] = now - i; n++; } });
+  if (Object.keys(baulData).length + n > 200) { showErr("El baúl admite hasta 200 Axies. Quita algunos para añadir más."); return 0; }
+  if (n) await db.ref("chests/" + uid).update(up).catch(showErr);
+  return n;
+}
+function baulPaint() {
+  const box = $("baul"); if (!box) return;
+  const show = !!uid && (!!myPW() || !!(T.meta && T.meta.test));
+  box.classList.toggle("hidden", !show); if (!show) return;
+  const all = baulIds(), team = parseIds($("f-ids").value), lock = $("f-ids").disabled;
+  $("bl-n").textContent = all.length;
+  const q = baulQ.replace(/\D/g, ""), list = q ? all.filter((id) => id.includes(q)) : all;
+  $("bl-sel").textContent = `Equipo: ${team.length}/10`;
+  $("bl-bulk").textContent = baulBulk ? "↩️ Cancelar" : "🗑️ Quitar varios";
+  $("bl-del").classList.toggle("hidden", !baulBulk); $("bl-del").textContent = `Quitar marcados (${baulMarks.size})`;
+  $("bl-grid").innerHTML = list.length ? list.map((id) => {
+    const inTeam = team.includes(id), mk = baulMarks.has(id);
+    return `<figure class="acard bl-c${inTeam ? " ok" : ""}${mk ? " mk" : ""}${lock && !baulBulk ? " off" : ""}" data-bid="${esc(id)}" title="${inTeam ? "En tu equipo" : "Tocar para usar"}"><img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="Axie ${esc(id)}" loading="lazy" onerror="this.style.opacity=.3"><figcaption>#${esc(id)}</figcaption>${inTeam ? '<span class="bl-tag">✔ Equipo</span>' : ""}${baulBulk ? "" : '<button type="button" class="bl-x" data-bx="' + esc(id) + '" aria-label="Quitar del baúl">✕</button>'}</figure>`;
+  }).join("") : `<p class="muted bl-empty">${all.length ? "Ningún Axie coincide con esa búsqueda." : "Tu baúl está vacío. Añade IDs arriba, o confirma tus Axies y se guardan solos."}</p>`;
+}
+async function baulRemove(ids) {
+  if (!ids.length || !uid) return;
+  if (!(await ask({ icon: "🗑️", title: ids.length === 1 ? "¿Quitar este Axie del baúl?" : `¿Quitar ${ids.length} Axies del baúl?`, body: "Solo se quitan de tu baúl; no cambian tu inscripción ni tus torneos.", okLabel: "Sí, quitar" }))) return;
+  const up = {}; ids.forEach((id) => { up[id] = null; });
+  db.ref("chests/" + uid).update(up).catch(showErr); baulMarks.clear();
+}
+function baulToggleTeam(id) {
+  const f = $("f-ids"); if (f.disabled) return;
+  let t = parseIds(f.value);
+  if (t.includes(id)) t = t.filter((x) => x !== id);
+  else if (t.length >= 10) { $("f-note") && ($("f-note").textContent = "Ya tienes 10 Axies. Quita uno del equipo para poner otro."); return; }
+  else t.push(id);
+  f.value = t.join(" "); f.dispatchEvent(new Event("input", { bubbles: true })); baulPaint();
+}
+$("bl-grid").addEventListener("click", (e) => {
+  const x = e.target.closest("[data-bx]"); if (x) { baulRemove([x.dataset.bx]); return; }
+  const c = e.target.closest("[data-bid]"); if (!c) return; const id = c.dataset.bid;
+  if (baulBulk) { baulMarks.has(id) ? baulMarks.delete(id) : baulMarks.add(id); baulPaint(); } else baulToggleTeam(id);
+});
+$("bl-q").addEventListener("input", () => { baulQ = $("bl-q").value; baulPaint(); });
+$("bl-addb").addEventListener("click", async () => { const n = await baulAdd(baulParse($("bl-add").value)); $("bl-add").value = ""; if (n) baulQ = "", $("bl-q").value = ""; });
+$("bl-add").addEventListener("keydown", (e) => { if (e.key === "Enter") $("bl-addb").click(); });
+$("bl-team").addEventListener("click", () => baulAdd(parseIds($("f-ids").value)));
+$("bl-bulk").addEventListener("click", () => { baulBulk = !baulBulk; baulMarks.clear(); baulPaint(); });
+$("bl-del").addEventListener("click", () => baulRemove([...baulMarks]).then(() => { baulBulk = false; baulPaint(); }));
+$("f-ids").addEventListener("input", () => baulPaint());
 $("btn-gate").addEventListener("click", () => window.Perfil && Perfil.open({ why: GATE_WHY }));
 // ¿Cuenta prestada? Si no, juegas con tu Ronin personal. Si sí, la Ronin de esa cuenta es la que verán tus rivales
 $("f-loan").addEventListener("change", () => {
@@ -569,7 +629,7 @@ $("btn-ready").addEventListener("click", async () => {
   if (!ids10) return fail(d.ids.length !== 10 ? `Tienes ${d.ids.length} de 10 Axies. Escribe 10 IDs distintos, separados por espacios.` : "Hay IDs repetidos. Escribe 10 IDs distintos.", "Faltan Axies", "f-ids");
   if (d.loan && nrm(d.wallet) === nrm(d.pw)) return fail("Marcaste «cuenta secundaria» pero escribiste tu propia Ronin. Desmarca la casilla, o escribe la Ronin de la cuenta secundaria.", "Cuenta secundaria", "f-wallet");
   if (!(await ask({ icon: "🔒", title: "¿Confirmar tus 10 Axies?", body: "Después de confirmar no podrás modificarlos. Si te equivocas, la administración puede darte un permiso para cambiar un Axie y se anunciará públicamente.", okLabel: "Sí, confirmar mis Axies" }))) return;
-  db.ref(base()).update({ [`players/${s}/name`]: d.name.slice(0, NMAX()), [`players/${s}/joined`]: true, [`players/${s}/n`]: 10, [`players/${s}/byAdmin`]: null, [`players/${s}/alert`]: null, [`wallets/${s}`]: d.wallet.slice(0, 60), ...(tst ? {} : { [`pw/${s}`]: d.pw }), [`ids/${s}/l`]: d.ids, [`players/${s}/ready`]: true }).catch((e) => { showErr(e); fail("No se pudo guardar la confirmación: " + ((e && e.message) || e) + ". Revisa tu conexión y vuelve a intentarlo. Si sigue igual, avisa a la administración.", "No se confirmó"); });
+  db.ref(base()).update({ [`players/${s}/name`]: d.name.slice(0, NMAX()), [`players/${s}/joined`]: true, [`players/${s}/n`]: 10, [`players/${s}/byAdmin`]: null, [`players/${s}/alert`]: null, [`wallets/${s}`]: d.wallet.slice(0, 60), ...(tst ? {} : { [`pw/${s}`]: d.pw }), [`ids/${s}/l`]: d.ids, [`players/${s}/ready`]: true }).then(() => baulAdd(d.ids)).catch((e) => { showErr(e); fail("No se pudo guardar la confirmación: " + ((e && e.message) || e) + ". Revisa tu conexión y vuelve a intentarlo. Si sigue igual, avisa a la administración.", "No se confirmó"); });
 });
 // Cambio de UN Axie con permiso: se anuncia a todos, con el motivo que escribió la administración
 $("btn-change").addEventListener("click", async () => {

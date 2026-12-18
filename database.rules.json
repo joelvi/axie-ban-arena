@@ -519,6 +519,16 @@
           }
         }
       }
+    },
+    "chests": {
+      "$u": {
+        ".read": "auth != null && auth.uid === $u",
+        ".write": "auth != null && auth.uid === $u",
+        ".validate": "newData.numChildren() <= 200",
+        "$id": {
+          ".validate": "$id.matches(/^[0-9]{1,10}$/) && newData.isNumber()"
+        }
+      }
     }
   }
 }

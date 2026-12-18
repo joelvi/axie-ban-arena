@@ -505,3 +505,21 @@ body.tab-bk{--wmax:2400px}
 .who-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line-soft);background:var(--panel,var(--surface));font-size:.88rem}
 .who-chip i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .who-chip em{font-style:normal;font-size:.68rem;font-weight:800;color:var(--gold)}
+
+/* v135 · Mi baúl de Axies */
+.baul{margin:12px 0;border:1px solid var(--line);border-radius:14px;background:rgba(var(--wh),.04)}
+.baul>summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
+.baul>summary::-webkit-details-marker{display:none}
+.baul>summary::after{content:"▾";margin-left:auto;opacity:.7}.baul[open]>summary::after{content:"▴"}
+.bl-n{background:var(--gold);color:var(--on-gold);border-radius:999px;padding:1px 9px;font-size:.8rem;font-weight:800}
+.bl-body{padding:0 14px 14px;display:grid;gap:10px}
+.bl-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bl-tools #bl-sel{margin-right:auto;font-weight:700}
+.bl-grid{display:grid;grid-auto-rows:max-content;align-content:start;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;max-height:min(60vh,460px);overflow-y:auto;padding:2px}
+.bl-c{cursor:pointer;transition:transform .12s,border-color .12s}.bl-c:hover{transform:translateY(-2px);border-color:var(--gold)}
+.bl-c.off{opacity:.55;cursor:not-allowed}
+.bl-c.mk{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.5)}.bl-c.mk img{opacity:.45}
+.bl-tag{position:absolute;top:4px;left:4px;background:#16a34a;color:#fff;border-radius:6px;padding:1px 5px;font-size:.62rem;font-weight:800}
+.bl-x{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:.8rem;cursor:pointer;line-height:1}
+.bl-x:hover{background:#dc2626}
+.bl-empty{grid-column:1/-1;text-align:center;padding:14px 0}
+@media (max-width:480px){.bl-grid{grid-template-columns:repeat(3,1fr)}}
