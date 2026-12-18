@@ -99,6 +99,40 @@ function renderAchievements() {
   }).join("");
 }
 
+
+// ---------- Cara a cara ----------
+let H2M = new Map(), h2a = "", h2b = "";
+const h2o = () => ({ av: (k) => avatar(cur().get(k) || { key: k, name: "?" }), name: (k) => (cur().get(k) || {}).name });
+const nmOf = (k) => (cur().get(k) || {}).name || "";
+function h2hOut() {
+  $("h2h-out").innerHTML = h2a && h2b && h2a !== h2b ? H2H.panel(Logros.h2hVs(H2M, h2a, h2b), h2o()) : '<div class="h2h-empty">Elige dos jugadores distintos para compararlos.</div>';
+  document.querySelectorAll(".h2h-hotb").forEach((b) => b.classList.toggle("on", b.dataset.h2hp === [h2a, h2b].sort().join("|")));
+}
+function renderH2H() {
+  if (!window.H2H || !$("h2h-a")) return;
+  H2M = Logros.h2hBuild(tours, kind());
+  const L = ranked(cur()), top = Logros.h2hTop(H2M, 6), has = (k) => L.some((p) => p.key === k);
+  if (!has(h2a)) h2a = (mine && has(mine) ? mine : top[0] ? top[0].a : L[0] ? L[0].key : "");
+  if (!has(h2b) || h2b === h2a) { const r = Logros.h2hRivals(H2M, h2a).find((x) => has(x.key)); h2b = r ? r.key : (L.find((p) => p.key !== h2a) || {}).key || ""; }
+  const opts = L.map((p) => `<option value="${esc(p.key)}">${esc(p.name)} · ${p.points} pts</option>`).join("");
+  $("h2h-a").innerHTML = opts; $("h2h-b").innerHTML = opts; $("h2h-a").value = h2a; $("h2h-b").value = h2b;
+  $("h2h-hot").innerHTML = top.length ? `<b>🔥 Rivalidades más repetidas</b>` + top.map((r) => { const vs = Logros.h2hVs(H2M, r.a, r.b); return `<button type="button" class="h2h-hotb" data-h2hp="${esc([r.a, r.b].sort().join("|"))}" data-a="${esc(r.a)}" data-b="${esc(r.b)}">${esc(nmOf(r.a) || vs.names[r.a])} <i>${vs.aw}–${vs.bw}</i> ${esc(nmOf(r.b) || vs.names[r.b])} <small>${vs.n} series</small></button>`; }).join("") : "";
+  h2hOut();
+}
+document.addEventListener("change", (e) => { if (e.target.id === "h2h-a") { h2a = e.target.value; h2hOut(); } else if (e.target.id === "h2h-b") { h2b = e.target.value; h2hOut(); } });
+document.addEventListener("click", (e) => {
+  const hb = e.target.closest(".h2h-hotb"); if (hb) { h2a = hb.dataset.a; h2b = hb.dataset.b; $("h2h-a").value = h2a; $("h2h-b").value = h2b; h2hOut(); if (window.SFX) SFX.hover(); return; }
+  if (e.target.closest("#h2h-swap")) { [h2a, h2b] = [h2b, h2a]; $("h2h-a").value = h2a; $("h2h-b").value = h2b; h2hOut(); }
+});
+function rivalsHTML(key) {
+  if (!window.H2H) return "";
+  const riv = Logros.h2hRivals(H2M, key), o = h2o();
+  return `<h3 class="h-h3">⚔️ Cara a cara contra otros</h3><div class="h2h-rivs">${riv.length ? riv.map((r) => {
+    const vs = Logros.h2hVs(H2M, key, r.key), RP = cur().get(r.key) || { key: r.key, name: vs.names[r.key] || "?" };
+    return `<details class="h2h-riv"><summary>${avatar(RP)}<span class="rn"><b>${esc(RP.name)}</b><small>${vs.aw}–${vs.bw} · ${vs.n} serie${vs.n === 1 ? "" : "s"}</small></span><span class="rp"><b>${vs.pa}%</b><i class="h2h-bar"><u style="width:${vs.pa}%"></u></i></span><i class="chev">▾</i></summary><div class="h2h-rbody">${H2H.head(vs, o)}${H2H.list(vs, o)}</div></details>`;
+  }).join("") : '<p class="muted">Todavía no ha jugado series contra otros jugadores con perfil.</p>'}</div>`;
+}
+
 function profile(key) {
   const P = cur().get(key) || ALL.get(key); if (!P) return;
   const duoView = false;
@@ -112,6 +146,7 @@ function profile(key) {
   $("h-pf").innerHTML = `<button type="button" class="pf-x close-x" id="pf-x" aria-label="Cerrar">✕</button>
     <header class="pf-head">${avatar(P, "huge")}<div><h2>${esc(P.name)}</h2>${P.members ? `<code title="${esc(P.members.join(" + "))}">${P.members.map(short).join(" + ")}</code>` : `<code title="${esc(P.key)}">${esc(short(P.key))}</code>`}<div class="pf-pts"><b>${P.points}</b> puntos${duoView ? "" : ` · ${done.length}/${ACH.length} logros`}</div></div></header>
     <div class="pf-stats">${stat("🏆", P.titles, "Títulos")}${stat("🥈", P.finals, "Finales")}${stat("🎖️", P.semis, "Semifinales")}${stat("⚔️", `${P.seriesW}-${P.seriesL}`, "Series")}${stat("🎮", `${P.gamesW}-${P.gamesL}`, "Partidas")}${stat("📈", wr + "%", "Victorias")}${stat("🔥", P.streakMax, "Mejor racha")}${stat("🔄", P.lWins, "Remontadas")}</div>
+    ${rivalsHTML(key)}
     ${duoView ? "" : `<h3 class="h-h3">🎖️ Logros</h3><div class="pa-grid">${grid}</div>`}
     <h3 class="h-h3">📜 Historial</h3><div class="hist">${hist || '<p class="muted">Sin torneos todavía.</p>'}</div>`;
   $("h-modal").classList.remove("hidden"); document.body.classList.add("noscroll");
@@ -153,7 +188,7 @@ async function diag() { // hall.html?diag=1 · muestra por qué una foto sí o n
   tours.forEach((t) => out.push(`Torneo ${t.name}: puestos con usuario ${Object.keys(t.own || {}).length}/${t.size}`));
   el.textContent = out.join("\n");
 }
-function renderAll() { renderStats(); renderBoard(); renderChamps(); renderAchievements(); }
+function renderAll() { renderStats(); renderBoard(); renderChamps(); renderH2H(); renderAchievements(); }
 async function load(first) {
   try {
     const nt = await loadAll(db, !first), sig = nt.map((t) => t.id + t.status + Object.values(t.bracket || {}).filter((m) => m.winner).length + (t.champion || 0)).join("|");

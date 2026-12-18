@@ -371,5 +371,34 @@
     toast({ ...a, name: a.name + " 🧪" }, 1, false);
     const w = myWal(); if (w) pushHist(w, [[a, 1, false, true]]);
   }
-  window.Logros = { fake, ACH, ACH_D, RAR, icon, build, evaluate, loadAll, check, maybe, norm, tierOf, toast, esc };
+
+  // ---------- Cara a cara (historial entre dos jugadores o dos duos) ----------
+  // Se reconoce a cada persona por su Ronin personal (y a cada duo por las dos). Solo cuentan las series terminadas con los dos puestos conocidos.
+  const hKey = (t, s, kind) => { const a = norm((t.pw || {})[s]); if (!a) return ""; if (kind === "solo") return a; const b = norm((t.pw2 || {})[s]); return b && b !== a ? [a, b].sort().join("+") : a; };
+  const hName = (t, s, kind) => ((t.players || {})[s] || {}).name || (kind === "solo" ? "Jugador " : "Duo ") + s;
+  function h2hAdd(M, t, kind) {
+    kind = kind || "solo"; const tier = tierOf(t);
+    Object.values(t.bracket || {}).forEach((m) => {
+      if (!m || !m.a || !m.b || !m.winner) return;
+      const ka = hKey(t, m.a, kind), kb = hKey(t, m.b, kind); if (!ka || !kb || ka === kb) return;
+      const aWon = +m.winner === +m.a, ra = m.wa || 0, rb = m.wb || 0, ga = ra - (m.id === "GF" ? 1 : 0); // en la Gran Final, A ya empieza con 1
+      const pk = ka < kb ? ka + "|" + kb : kb + "|" + ka; let r = M.get(pk); if (!r) { r = { k: ka < kb ? [ka, kb] : [kb, ka], list: [] }; M.set(pk, r); }
+      r.list.push({ tid: t.id, tn: t.name || "", tier: tier.k, tierName: tier.n, size: t.size, mid: m.id, br: m.br, round: m.round, bo: m.bo, at: m.at || 0, created: t.created || 0, ka, kb, sa: m.a, sb: m.b, na: hName(t, m.a, kind), nb: hName(t, m.b, kind), w: aWon ? ka : kb, ra, rb, ga: m.ff ? null : ga, gb: m.ff ? null : rb, ff: !!m.ff });
+    });
+  }
+  function h2hBuild(tours, kind) { kind = kind || "solo"; const M = new Map(); (tours || []).filter((t) => (t.mode === "duo") === (kind !== "solo")).forEach((t) => h2hAdd(M, t, kind)); return M; }
+  // maps: un Map o varios (se suman sin repetir series). Devuelve el balance visto desde "a".
+  function h2hVs(maps, a, b) {
+    const pk = a < b ? a + "|" + b : b + "|" + a, seen = new Set(), list = [], names = {};
+    [].concat(maps).forEach((M) => { const r = M && M.get(pk); if (r) r.list.forEach((x) => { const id = x.tid + "/" + x.mid; if (!seen.has(id)) { seen.add(id); list.push(x); } }); });
+    list.sort((x, y) => (y.created - x.created) || (y.at - x.at));
+    let aw = 0, bw = 0, ag = 0, bg = 0;
+    list.slice().reverse().forEach((x) => { names[x.ka] = x.na; names[x.kb] = x.nb; x.w === a ? aw++ : bw++; if (x.ga != null) { ag += x.ka === a ? x.ga : x.gb; bg += x.ka === a ? x.gb : x.ga; } });
+    const n = list.length, pa = n ? Math.round((aw / n) * 100) : 0;
+    return { a, b, aw, bw, ag, bg, n, pa, pb: n ? 100 - pa : 0, list, names };
+  }
+  // Rivales de una persona/duo: [{ key, n }] del que más se ha enfrentado al que menos
+  function h2hRivals(M, key) { const out = []; M.forEach((r) => { if (r.k.includes(key)) out.push({ key: r.k[0] === key ? r.k[1] : r.k[0], n: r.list.length }); }); return out.sort((x, y) => y.n - x.n); }
+  function h2hTop(M, lim) { return [...M.values()].map((r) => ({ a: r.k[0], b: r.k[1], n: r.list.length })).sort((x, y) => y.n - x.n).slice(0, lim || 6); }
+  window.Logros = { h2hAdd, h2hBuild, h2hVs, h2hRivals, h2hTop, h2hKey: hKey, fake, ACH, ACH_D, RAR, icon, build, evaluate, loadAll, check, maybe, norm, tierOf, toast, esc };
 })();

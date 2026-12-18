@@ -573,9 +573,10 @@ function renderForm() {
   baulStart(); baulPaint();
 }
 // ---------- Mi baúl de Axies: los IDs del jugador se guardan en su cuenta (privado) para no buscarlos en cada torneo ----------
-let baulFail = false, baulRef = null, baulData = {}, baulBulk = false, baulMarks = new Set(), baulQ = "";
+let baulFail = false, baulRef = null, baulData = {}, baulBulk = false, baulMarks = new Set(), baulQ = "", baulFavOnly = false;
+const baulFav = (id) => (baulData[id] || 0) < 0; // favorito = valor guardado en negativo (sin tocar las reglas)
 const baulParse = (raw) => [...new Set(String(raw).split(/[\s,;|]+/).map((x) => x.replace(/\D/g, "").slice(0, 10)).filter(Boolean))].slice(0, 200);
-const baulIds = () => Object.keys(baulData).sort((a, b) => (baulData[b] || 0) - (baulData[a] || 0));
+const baulIds = () => Object.keys(baulData).sort((a, b) => (baulFav(b) - baulFav(a)) || (Math.abs(baulData[b] || 0) - Math.abs(baulData[a] || 0)));
 function baulStart() {
   if (baulRef || baulFail || !uid || typeof db === "undefined") return;
   baulRef = db.ref("chests/" + uid);
@@ -596,14 +597,15 @@ function baulPaint() {
   box.classList.toggle("hidden", !show); if (!show) return;
   const all = baulIds(), team = parseIds($("f-ids").value), lock = $("f-ids").disabled;
   $("bl-n").textContent = all.length;
-  const q = baulQ.replace(/\D/g, ""), list = q ? all.filter((id) => id.includes(q)) : all;
+  const q = baulQ.replace(/\D/g, ""), nf = all.filter(baulFav).length, list = (q ? all.filter((id) => id.includes(q)) : all).filter((id) => !baulFavOnly || baulFav(id));
+  $("bl-favf").textContent = `⭐ Favoritos (${nf})`; $("bl-favf").classList.toggle("on", baulFavOnly);
   $("bl-sel").textContent = `Equipo: ${team.length}/10`;
   $("bl-bulk").textContent = baulBulk ? "↩️ Cancelar" : "🗑️ Quitar varios";
   $("bl-del").classList.toggle("hidden", !baulBulk); $("bl-del").textContent = `Quitar marcados (${baulMarks.size})`;
   $("bl-grid").innerHTML = list.length ? list.map((id) => {
     const inTeam = team.includes(id), mk = baulMarks.has(id);
-    return `<figure class="acard bl-c${inTeam ? " ok" : ""}${mk ? " mk" : ""}${lock && !baulBulk ? " off" : ""}" data-bid="${esc(id)}" title="${inTeam ? "En tu equipo" : "Tocar para usar"}"><img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="Axie ${esc(id)}" loading="lazy" onerror="this.style.opacity=.3"><figcaption>#${esc(id)}</figcaption>${inTeam ? '<span class="bl-tag">✔ Equipo</span>' : ""}${baulBulk ? "" : '<button type="button" class="bl-x" data-bx="' + esc(id) + '" aria-label="Quitar del baúl">✕</button>'}</figure>`;
-  }).join("") : `<p class="muted bl-empty">${all.length ? "Ningún Axie coincide con esa búsqueda." : "Tu baúl está vacío. Añade IDs arriba, o confirma tus Axies y se guardan solos."}</p>`;
+    return `<figure class="acard bl-c${inTeam ? " ok" : ""}${baulFav(id) ? " fv" : ""}${mk ? " mk" : ""}${lock && !baulBulk ? " off" : ""}" data-bid="${esc(id)}" title="${inTeam ? "En tu equipo" : "Tocar para usar"}"><img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="Axie ${esc(id)}" loading="lazy" onerror="this.style.opacity=.3"><figcaption>#${esc(id)}</figcaption>${inTeam ? '<span class="bl-tag">✔ Equipo</span>' : ""}${baulBulk ? "" : `<button type="button" class="bl-s${baulFav(id) ? " on" : ""}" data-bfav="${esc(id)}" aria-label="${baulFav(id) ? "Quitar de favoritos" : "Marcar como favorito"}" title="${baulFav(id) ? "Quitar de favoritos" : "Marcar como favorito"}">${baulFav(id) ? "★" : "☆"}</button>` + '<button type="button" class="bl-x" data-bx="' + esc(id) + '" aria-label="Quitar del baúl">✕</button>'}</figure>`;
+  }).join("") : `<p class="muted bl-empty">${all.length ? (baulFavOnly && !nf ? "Aún no tienes favoritos. Toca la ☆ de un Axie para marcarlo." : "Ningún Axie coincide con esa búsqueda.") : "Tu baúl está vacío. Añade IDs arriba, o confirma tus Axies y se guardan solos."}</p>`;
 }
 async function baulRemove(ids) {
   if (!ids.length || !uid) return;
@@ -620,6 +622,7 @@ function baulToggleTeam(id) {
   f.value = t.join(" "); f.dispatchEvent(new Event("input", { bubbles: true })); baulPaint();
 }
 $("bl-grid").addEventListener("click", (e) => {
+  const sf = e.target.closest("[data-bfav]"); if (sf) { const id = sf.dataset.bfav, v = Math.abs(baulData[id] || Date.now()); db.ref("chests/" + uid + "/" + id).set(baulFav(id) ? v : -v).catch(showErr); return; }
   const x = e.target.closest("[data-bx]"); if (x) { baulRemove([x.dataset.bx]); return; }
   const c = e.target.closest("[data-bid]"); if (!c) return; const id = c.dataset.bid;
   if (baulBulk) { baulMarks.has(id) ? baulMarks.delete(id) : baulMarks.add(id); baulPaint(); } else baulToggleTeam(id);
@@ -635,6 +638,7 @@ $("bl-ron").addEventListener("click", async () => {
   b.disabled = false; b.textContent = "🔗 Traer mis Axies desde mi Ronin";
 });
 $("bl-team").addEventListener("click", () => baulAdd(parseIds($("f-ids").value)));
+$("bl-favf").addEventListener("click", () => { baulFavOnly = !baulFavOnly; baulPaint(); });
 $("bl-bulk").addEventListener("click", () => { baulBulk = !baulBulk; baulMarks.clear(); baulPaint(); });
 $("bl-del").addEventListener("click", () => baulRemove([...baulMarks]).then(() => { baulBulk = false; baulPaint(); }));
 $("f-ids").addEventListener("input", () => baulPaint());
@@ -1143,6 +1147,29 @@ async function showBans(mid) {
   const state = !rec ? "Todavía no hay baneos guardados de esta serie." : m.winner ? "Serie terminada." : rec.d ? "Baneos completos; la serie está en juego." : "Baneos en curso…";
   await ask({ icon: "🚫", title: "Baneos de la serie", html: true, body: `<p class="muted">${state}${live ? " (leído de la sala)" : ""}</p>${rec ? '<div class="bans-two">' + side(m.a, "a") + side(m.b, "b") + "</div>" : ""}`, okLabel: "Cerrar", cancelLabel: "Volver" });
 }
+// ---------- Cara a cara entre los dos de cada serie (historial de todos los torneos, por Ronin personal) ----------
+let h2hBase = null, h2hBusy = false, h2hMaps = null;
+const h2hKind = () => (isDuo() ? "team" : "solo");
+function h2hLoad() { // los demás torneos se leen una sola vez; el actual se suma en vivo
+  if (h2hBase || h2hBusy || !window.Logros || !Logros.h2hBuild || !window.H2H) return; h2hBusy = true;
+  Logros.loadAll(db).then((ts) => { h2hBase = Logros.h2hBuild(ts.filter((t) => t.id !== tid), h2hKind()); }).catch(() => { h2hBase = new Map(); }).finally(() => { h2hBusy = false; if (tab === "bracket" && T.bracket) renderBracket(); });
+}
+function h2hLive() {
+  const M = new Map(), m = T.meta || {};
+  Logros.h2hAdd(M, { id: tid, name: m.name, size: m.size, mode: m.mode, bo: m.bo, status: m.status, created: m.created, bracket: T.bracket, players: T.players, pw: T.pw, pw2: T.pw2, pn2: T.pn2 }, h2hKind());
+  return M;
+}
+const h2hKeys = (m) => { const o = { pw: T.pw, pw2: T.pw2 }, ka = Logros.h2hKey(o, m.a, h2hKind()), kb = Logros.h2hKey(o, m.b, h2hKind()); return ka && kb && ka !== kb ? [ka, kb] : null; };
+function h2hLine(m) {
+  if (!m.a || !m.b || !h2hMaps || !window.H2H) return "";
+  const k = h2hKeys(m); if (!k) return "";
+  return H2H.line(Logros.h2hVs(h2hMaps, k[0], k[1]), m.id);
+}
+function h2hOpen(mid) {
+  const m = T.bracket && T.bracket[mid], k = m && h2hKeys(m); if (!k || !h2hMaps) return;
+  const vs = Logros.h2hVs(h2hMaps, k[0], k[1]);
+  H2H.open(vs, { av: (key) => (key === k[0] ? avOf(m.a) : avOf(m.b)), name: (key) => { const sl = key === k[0] ? m.a : m.b; return (T.players[sl] || {}).name || "Jugador " + sl; } });
+}
 function matchCard(m, num) {
   const row = (s, w, side) => {
     const won = m.winner && m.winner === s, lost = m.winner && m.winner !== s;
@@ -1154,7 +1181,7 @@ function matchCard(m, num) {
   const started = m.id === "GF" ? m.wa > 1 || m.wb : m.wa || m.wb;
   const cls = (m.id === "GF" ? " gf" : "") + (m.a && m.b && !m.winner ? " live" : "") + (me.slot && (me.slot === m.a || me.slot === m.b) ? " mine" : "");
   const isSrc = bkSel && lastFeed[bkSel.k] && lastFeed[bkSel.k].from === m.id;
-  return `<div class="mcard${cls}${isSrc ? " src" : ""}" data-mid="${m.id}"><i class="mno-b">${num}</i>${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${T.released && m.a && m.b ? `<button type="button" data-bans="${m.id}" title="Ver los baneos de esta serie">🚫 Baneos${T.bans[m.id] ? "" : ""}</button>` : ""}${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">${fighter && (me.slot === m.a || me.slot === m.b) ? window.t("rBans") : window.t("rSpecBtn")}</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}${m.dispute && !m.winner ? '<span class="dsp">⚠️ Disputa</span>' : ""}${staff() && m.a && m.b && !m.winner ? `<button type="button" data-reset="${m.id}" title="Reiniciar baneos y marcador">🔄 Reiniciar</button>` : ""}${canRevert(m) ? `<button type="button" data-revert="${m.id}" title="Revertir resultado (primeras 24 h)">↩️ Revertir</button>` : ""}</div></div>`;
+  return `<div class="mcard${cls}${isSrc ? " src" : ""}" data-mid="${m.id}"><i class="mno-b">${num}</i>${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}${h2hLine(m)}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${T.released && m.a && m.b ? `<button type="button" data-bans="${m.id}" title="Ver los baneos de esta serie">🚫 Baneos${T.bans[m.id] ? "" : ""}</button>` : ""}${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">${fighter && (me.slot === m.a || me.slot === m.b) ? window.t("rBans") : window.t("rSpecBtn")}</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}${m.dispute && !m.winner ? '<span class="dsp">⚠️ Disputa</span>' : ""}${staff() && m.a && m.b && !m.winner ? `<button type="button" data-reset="${m.id}" title="Reiniciar baneos y marcador">🔄 Reiniciar</button>` : ""}${canRevert(m) ? `<button type="button" data-revert="${m.id}" title="Revertir resultado (primeras 24 h)">↩️ Revertir</button>` : ""}</div></div>`;
 }
 const tt = (k, v) => (window.t ? window.t(k, v) : k);
 let bkSel = null, lastFeed = {};
@@ -1220,6 +1247,7 @@ function renderBracket() {
   if (!B) { $("bracket").innerHTML = '<div class="t-card"><p>Aún no hay brackets: se crean al hacer el sorteo.</p></div>'; return; }
   if (!drawDone()) { $("bracket").innerHTML = '<div class="t-card"><p>🎲 Sorteo en curso… los brackets aparecerán al terminar la carrera.</p></div>'; return; }
   const k = Math.ceil(Math.log2(n)), list = Object.values(B);
+  h2hLoad(); h2hMaps = h2hBase && window.Logros && Logros.h2hAdd ? [h2hBase, h2hLive()] : null;
   lastFeed = {}; list.forEach((m) => { if (m.winTo) lastFeed[m.winTo[0] + "|" + m.winTo[1]] = { from: m.id, kind: "win" }; if (m.loseTo) lastFeed[m.loseTo[0] + "|" + m.loseTo[1]] = { from: m.id, kind: "lose" }; });
   const get = (br, r) => list.filter((m) => m.br === br && m.round === r).sort((a, b) => +a.id.split("-")[1] - +b.id.split("-")[1]);
   const seq = ["W1", "L1", "W2", "L2"]; // orden de numeración: W1, L1, W2, L2, L3, W3, L4, L5, W4, L6…
@@ -1258,6 +1286,7 @@ $("bracket").addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tbd]"); if (tb) { const k = tb.dataset.tbd; bkSel = bkSel && bkSel.k === k ? null : { k }; renderBracket(); focusBk(); return; }
   if (e.target.closest("[data-bkx]")) { bkSel = null; renderBracket(); return; }
   const g = e.target.closest("[data-g]"); if (g) { const [id, side, d] = g.dataset.g.split("|"); addGame(id, side, +d); }
+  const hh = e.target.closest("[data-h2h]"); if (hh) { h2hOpen(hh.dataset.h2h); return; }
   const bn = e.target.closest("[data-bans]"); if (bn) { showBans(bn.dataset.bans); return; }
   const r = e.target.closest("[data-room]"); if (r) openRoom(r.dataset.room);
   const rs = e.target.closest("[data-reset]"); if (rs) resetMatchRoom(rs.dataset.reset);
