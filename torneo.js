@@ -66,7 +66,7 @@ function seedLayout(n) { let s = [1]; while (s.length < n) { const t = s.length 
 
 let db, offset = 0, tid = null, tab = "players", playedAt = 0, seen = {}, pendingSave = {}, playersLoaded = false, raf, saveTimer;
 let me = { admin: false, helper: false, slot: 0 };
-const T = { bans: {}, rg: {}, meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, pw: {}, pw2: {}, pn2: {}, tc: {}, grants: {}, sec: {} };
+const T = { assign: {}, bans: {}, rg: {}, meta: null, players: {}, draw: null, bracket: null, presence: {}, edits: {}, released: null, own: {}, idsAll: {}, myIds: [], wallets: {}, pw: {}, pw2: {}, pn2: {}, tc: {}, grants: {}, sec: {} };
 const TS = () => firebase.database.ServerValue.TIMESTAMP;
 const isDuo = () => !!T.meta && T.meta.mode === "duo";
 const NMAX = () => (isDuo() ? 40 : 20); // un duo se llama «A & B»
@@ -215,11 +215,72 @@ $("btn-code").addEventListener("click", () => enterWithCode($("code-in").value))
 $("btn-code2").addEventListener("click", () => enterWithCode($("code-in2").value));
 $("t-home").addEventListener("click", () => { localStorage.removeItem("axieTid"); location.href = location.pathname; });
 
+
+// ---------- Asignar jugadores registrados a los puestos (sin pasar códigos) ----------
+// La administración elige usuarios con perfil: el puesto recibe un código nuevo que solo ese usuario puede leer, y entra solo al abrir el torneo.
+const takenUids = () => { const s = new Set(); Object.values(T.assign || {}).forEach((a) => a && a.uid && s.add(a.uid)); Object.values(T.own || {}).forEach((u) => u && s.add(u)); return s; };
+const freeSlots = () => { const out = []; for (let i = 1; i <= (T.meta ? T.meta.size : 0); i++) if (!claimed(i) && !T.assign[i]) out.push(i); return out; };
+async function assignUser(slot, user, quiet) {
+  if (!staff() || !T.meta || T.meta.status !== "registro" || T.released || claimed(slot)) return false;
+  const codes = (await db.ref(base() + "/codes").once("value")).val() || {}, up = {};
+  Object.entries(codes).forEach(([h, c]) => { if (c.role === "player" && c.slot === slot) up["codes/" + h] = null; });
+  const secret = makeCode(6);
+  up["codes/" + (await sha(`${tid}:${secret}`))] = { role: "player", slot, ss: String(slot) };
+  up[`assign/${slot}`] = { uid: user.uid, u: user.u, sec: secret };
+  up[`players/${slot}/name`] = user.u.slice(0, NMAX());
+  try { await db.ref(base()).update(up); return true; } catch (e) { if (!quiet) showErr(e); return false; }
+}
+async function unassign(slot) {
+  const a = T.assign[slot]; if (!a || !staff()) return;
+  if (!(await ask({ icon: "↩️", title: `¿Quitar la asignación del puesto ${slot}?`, body: `${a.u} ya no podrá entrar a ese puesto. El puesto queda libre.`, okLabel: "Sí, quitar" }))) return;
+  const codes = (await db.ref(base() + "/codes").once("value")).val() || {}, up = { [`assign/${slot}`]: null, [`players/${slot}/name`]: null };
+  Object.entries(codes).forEach(([h, c]) => { if (c.role === "player" && c.slot === slot) up["codes/" + h] = null; });
+  db.ref(base()).update(up).catch(showErr);
+}
+// mode "one": un puesto; mode "many": varios jugadores, en el orden en que se eligen, a los puestos libres en orden
+async function pickUsers(mode, slot) {
+  let list; try { list = await Perfil.list(); } catch (e) { return showErr(e); }
+  const used = takenUids(), free = freeSlots(), picked = []; let q = "";
+  const avail = () => list.filter((u) => !used.has(u.uid) && (!q || u.u.toLowerCase().includes(q)));
+  const maxPick = mode === "one" ? 1 : free.length;
+  const paint = () => {
+    const rows = avail();
+    $("as-list").innerHTML = rows.length ? rows.map((u) => { const k = picked.findIndex((x) => x.uid === u.uid); return `<button type="button" class="as-u${k >= 0 ? " on" : ""}" data-au="${esc(u.uid)}"><b>${k >= 0 ? (mode === "one" ? "✔" : "#" + free[k]) : "＋"}</b><span>${esc(u.u)}</span></button>`; }).join("") : '<p class="muted">No hay jugadores registrados disponibles.</p>';
+    $("as-info").textContent = mode === "one" ? `Puesto ${slot}: elige un jugador.` : `${picked.length} elegido${picked.length === 1 ? "" : "s"} · ${free.length} puestos libres. Se asignan en el orden que los elijas (${picked.map((x, i) => x.u + " → #" + free[i]).join(", ") || "…"}).`;
+  };
+  const pr = window.modalBox({
+    icon: "👥", title: mode === "one" ? `Asignar jugador al puesto ${slot}` : "Asignar jugadores registrados", html: true,
+    body: `<div class="mbox-form"><input id="as-q" class="text-input" placeholder="🔎 Buscar usuario…" autocomplete="off"><p id="as-info" class="hint"></p><div id="as-list" class="as-list"></div><p class="hint">Cada jugador entra solo a su puesto cuando abre el torneo con su usuario. No necesita código.</p></div>`,
+    buttons: [{ label: "Cancelar", kind: "dark", value: false }, { label: "Asignar", kind: "gold", keep: true, onClick: async (el, done) => {
+      if (!picked.length) { $("as-info").textContent = "Elige al menos un jugador."; return; }
+      el.disabled = true; let ok = 0;
+      for (let i = 0; i < picked.length; i++) { if (await assignUser(mode === "one" ? slot : free[i], picked[i], true)) ok++; }
+      done(true); await window.modalBox({ icon: ok === picked.length ? "✅" : "⚠️", title: ok === picked.length ? "Jugadores asignados" : "Algunos no se pudieron asignar", body: `${ok} de ${picked.length} asignados. Cada uno entra a su puesto al abrir el torneo con su usuario.` });
+    } }]
+  });
+  setTimeout(() => { if (!$("as-list")) return; paint(); $("as-q").addEventListener("input", () => { q = $("as-q").value.trim().toLowerCase(); paint(); });
+    $("as-list").addEventListener("click", (e) => { const b = e.target.closest("[data-au]"); if (!b) return; const u = list.find((x) => x.uid === b.dataset.au), k = picked.findIndex((x) => x.uid === u.uid); if (k >= 0) picked.splice(k, 1); else if (picked.length < maxPick) picked.push(u); else if (mode === "one") { picked[0] = u; } paint(); }); }, 0);
+  return pr;
+}
+// Jugador: si la administración lo asignó, recibe su código solo y entra al puesto (sin escribir nada)
+async function claimAssigned() {
+  const my = window.Perfil && Perfil.uid && Perfil.uid(); if (!my || !window.Perfil.has() || !T.meta || T.meta.status === "final" || T.meta.status === "cancelado") return;
+  const got = []; let list = JSON.parse(localStorage["axieAcc_" + tid] || "[]");
+  for (let i = 1; i <= T.meta.size; i++) {
+    let a = null; try { a = (await db.ref(`${base()}/assign/${i}`).once("value")).val(); } catch (e) { continue; }
+    if (!a || a.uid !== my || !a.sec) continue;
+    list = list.filter((x) => x !== a.sec); list.push(a.sec); got.push(i);
+    localStorage["axieOff_" + tid] = JSON.stringify(JSON.parse(localStorage["axieOff_" + tid] || "[]").filter((x) => x !== a.sec));
+  }
+  if (got.length) { localStorage["axieAcc_" + tid] = JSON.stringify(list); claimedNow = got; }
+}
+let claimedNow = [];
 // ---------- Torneo ----------
 let access = []; // accesos guardados en este navegador: { sec, role, slot, off }
 async function resolveAccess() {
   me = { admin: false, helper: false, slot: 0 };
   access = [];
+  try { await claimAssigned(); } catch (e) { /* sin asignación */ }
   const off = JSON.parse(localStorage["axieOff_" + tid] || "[]");
   for (const sec of JSON.parse(localStorage["axieAcc_" + tid] || "[]")) {
     const c = (await db.ref(`${base()}/codes/${await sha(`${tid}:${sec}`)}`).once("value")).val();
@@ -246,6 +307,7 @@ async function resolveAccess() {
       db.ref(`${base()}/uids/${uid}`).set(String(a.slot)).catch(() => {}); // permite registrar los resultados de mis partidas
     }
   }
+  claimedNow.forEach((s) => { if (me.slot === s) db.ref(`${base()}/assign/${s}`).remove().catch(() => {}); }); claimedNow = [];
   syncPrivate();
 }
 // Salir de un rol (o volver a activarlo) sin perder el código
@@ -287,6 +349,7 @@ function syncPrivate() {
   if (T.released) listen("ids", db.ref(`${base()}/ids`), (s) => { T.idsAll = s.val() || {}; render(); });
   else if (mine) listen("ids", db.ref(`${base()}/ids/${mine}`), (s) => { T.myIds = lst((s.val() || {}).l); render(); });
   else { unlisten("ids"); T.myIds = []; }
+  if (staffRole()) listen("assign", db.ref(`${base()}/assign`), (s) => { T.assign = s.val() || {}; if (tab === "admin") render(); }); else { unlisten("assign"); T.assign = {}; }
   listen("bans", db.ref(`${base()}/bans`), (s) => { T.bans = s.val() || {}; if (tab === "bracket") render(); }); // baneos guardados de cada serie
   listen("wal", db.ref(`${base()}/wallets`), (s) => { T.wallets = s.val() || {}; render(); }); // las wallets son públicas
   listen("pw", db.ref(`${base()}/pw`), (s) => { T.pw = s.val() || {}; render(); }); // Ronin personal (Sala de la Fama)
@@ -896,6 +959,9 @@ document.addEventListener("click", async (e) => {
   const dl = e.target.closest("[data-del]"); if (dl) deleteTournament(dl.dataset.del);
   const hd = e.target.closest("[data-hide]"); if (hd) setHidden(hd.dataset.hide, true);
   const uh = e.target.closest("[data-unhide]"); if (uh) setHidden(uh.dataset.unhide, false);
+  const asa = e.target.closest("[data-assign-all]"); if (asa) { if (!freeSlots().length) { window.modalBox({ icon: "ℹ️", title: "No hay puestos libres", body: "Todos los puestos ya tienen jugador asignado." }); } else pickUsers("many"); return; }
+  const as1 = e.target.closest("[data-assign]"); if (as1) { pickUsers("one", +as1.dataset.assign); return; }
+  const uas = e.target.closest("[data-unassign]"); if (uas) { unassign(+uas.dataset.unassign); return; }
   const rc = e.target.closest("[data-resetcode]"); if (rc) resetCode(+rc.dataset.resetcode, false);
   const nc = e.target.closest("[data-newcode]"); if (nc) resetCode(+nc.dataset.newcode, true);
   const ffb = e.target.closest("[data-ff]"); if (ffb) setForfeit(+ffb.dataset.ff, true);
@@ -1291,11 +1357,13 @@ function renderAdmin() {
   });
   h += "</div></div>";
   h += '<div class="t-card"><h3>👥 Participantes y códigos</h3><p class="muted"><b>Enlace de acceso:</b> el participante lo abre y entra directo, sin escribir nada. <b>Registrar datos:</b> llenas su inscripción. <b>Código nuevo:</b> entrega otro código conservando sus datos. <b>Reiniciar código:</b> expulsa al participante y borra sus datos (solo en inscripciones). Después del sorteo, usa el forfeit.</p><div class="mng">';
+  if (m.status === "registro" && !T.released) h += `<div class="btn-row"><button type="button" class="hud-btn gold" data-assign-all>👥 Asignar jugadores registrados (${freeSlots().length} puestos libres)</button></div>`;
   const lines = [];
   for (let i = 1; i <= n; i++) {
     const p = T.players[i], on = p && (p.joined || p.name), st = p && p.ff ? "Forfeit" : !on ? "Vacante" : p.ready ? "Listo" : "Preparando…", code = codeOf("Jugador " + i), own = claimed(i);
     if (code) lines.push(`#${i} ${p && p.name ? p.name : "(sin nombre)"}: ${code}`);
     h += `<div class="mrow2"><div class="who"><span class="num">${i}</span><div><strong>${p && p.name ? esc(p.name) : "Sin nombre"}</strong><small>${st}${own ? " · 🔐 Axies privados" : on ? " · cargado por la administración" : ""}${T.grants[i] ? " · ⏳ permiso de edición activo" : ""}</small></div></div>${codeBox(code)}<div class="mng-btns">`;
+    if (m.status === "registro" && !T.released && !own) h += T.assign[i] ? `<span class="muted">👤 Asignado a <b>${esc(T.assign[i].u)}</b> · esperando que entre</span><button type="button" class="hud-btn" data-unassign="${i}">↩️ Quitar</button>` : `<button type="button" class="hud-btn" data-assign="${i}">👤 Asignar jugador</button>`;
     if (m.status === "registro" && !T.released) h += `${own ? "" : `<button type="button" class="hud-btn" data-edit="${i}">✏️ Registrar datos</button><button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>`}<button type="button" class="hud-btn" data-resetcode="${i}">🔁 Reiniciar código${own ? " (borra sus datos)" : ""}</button>`;
     if (own && p && p.ready && !T.grants[i] && m.status !== "final") h += `<button type="button" class="hud-btn" data-grant="${i}">✏️ Permitir cambiar un Axie</button>`;
     if (T.grants[i]) h += `<button type="button" class="hud-btn danger" data-revoke="${i}">🚫 Cancelar permiso</button>`;

@@ -539,6 +539,26 @@
               ".validate": "false"
             }
           }
+        },
+        "assign": {
+          ".read": "(auth != null && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || ((root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/admin').exists() || root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/helper').exists()) && (root.child('tlist/' + $t + '/orgH').val() === 'owner' || root.child('orgs/' + root.child('tlist/' + $t + '/orgH').val()).exists()))))",
+          "$slot": {
+            ".validate": "$slot.matches(/^([1-9]|1[0-6])$/) && newData.hasChildren(['uid', 'sec', 'u'])",
+            ".read": "auth != null && (data.child('uid').val() === auth.uid || (auth != null && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || ((root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/admin').exists() || root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/helper').exists()) && (root.child('tlist/' + $t + '/orgH').val() === 'owner' || root.child('orgs/' + root.child('tlist/' + $t + '/orgH').val()).exists())))))",
+            ".write": "(auth != null && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || ((root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/admin').exists() || root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/helper').exists()) && (root.child('tlist/' + $t + '/orgH').val() === 'owner' || root.child('orgs/' + root.child('tlist/' + $t + '/orgH').val()).exists())))) || (!newData.exists() && auth != null && data.child('uid').val() === auth.uid)",
+            "uid": {
+              ".validate": "newData.isString()"
+            },
+            "sec": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
+            },
+            "u": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "$o": {
+              ".validate": "false"
+            }
+          }
         }
       }
     },

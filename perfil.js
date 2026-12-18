@@ -129,7 +129,7 @@
       const googleBtn = '<div class="pf-or">o</div><button type="button" class="action-pill dark" data-a="g">🔵 Continuar con Google</button>';
       const view = () => {
         if (mode === "me") {
-          return wrap(`<h3>👤 ${esc(S.prof.u)}</h3><div class="pf-me"><div class="row"><span><small>Tu Ronin personal</small><br><code>${esc(S.prof.pw)}</code></span><button type="button" class="mini-btn" data-a="cp">Copiar</button></div><p class="muted" style="font-size:.85rem;line-height:1.45">Tu progreso en la Sala de la Fama se guarda con esta Ronin, juegues con la cuenta que juegues. Si necesitas cambiarla, pídeselo al administrador supremo.</p></div><a class="action-pill gold" style="text-align:center;text-decoration:none" href="hall.html">🏛️ Ver mi Sala de la Fama</a><button type="button" class="action-pill dark" data-a="out">Cerrar sesión</button><p id="pf-err" class="pf-err"></p>`);
+          return wrap(`<h3>👤 ${esc(S.prof.u)}</h3><div class="pf-me"><div class="row"><span><small>Tu Ronin personal</small><br><code>${esc(S.prof.pw)}</code></span><button type="button" class="mini-btn" data-a="cp">Copiar</button></div><p class="muted" style="font-size:.85rem;line-height:1.45">Tu progreso en la Sala de la Fama se guarda con esta Ronin, juegues con la cuenta que juegues. Si necesitas cambiarla, pídeselo al administrador supremo.</p></div><button type="button" class="action-pill gold" data-a="baul" id="pf-baul">🧰 Mi baúl de Axies</button><a class="action-pill gold" style="text-align:center;text-decoration:none" href="hall.html">🏛️ Ver mi Sala de la Fama</a><button type="button" class="action-pill dark" data-a="out">Cerrar sesión</button><p id="pf-err" class="pf-err"></p>`);
         }
         if (mode === "done") { // sesión iniciada (p. ej. con Google) pero sin usuario ni Ronin
           return wrap(`<h3>✨ Un último paso</h3>${why ? `<p class="pf-why">${esc(why)}</p>` : ""}<div class="mbox-form"><label for="pf-u">Elige tu usuario</label><input id="pf-u" class="text-input" maxlength="16" autocomplete="username" value="${val("u")}" placeholder="Tu usuario"><small>3 a 16 caracteres: letras, números o _. Es el nombre con el que te encuentra tu compañero en los duos.</small><label for="pf-r">Tu Ronin personal</label><input id="pf-r" class="text-input" autocomplete="off" value="${val("r")}" placeholder="ronin:0x…"><small>Tu cuenta real: ahí se guarda tu progreso en la Sala de la Fama, aunque juegues con una cuenta secundaria. No se puede cambiar después.</small><div id="pf-err" class="pf-err"></div></div><button type="button" class="action-pill gold" data-a="fin">Guardar mi perfil</button><button type="button" class="linkbtn" data-a="out">Cerrar sesión</button>`);
@@ -153,6 +153,7 @@
         if (!b) return;
         keep(); const a = b.dataset.a;
         if (a === "x") return close(false);
+        if (a === "baul") { close(false); setTimeout(() => window.Baul && Baul.open(), 60); return; }
         if (a === "m-up" || a === "m-in") { mode = a === "m-up" ? "up" : "in"; return paintView(); }
         if (a === "cp") { try { await navigator.clipboard.writeText(S.prof.pw); b.textContent = "✅"; } catch (x) { window.prompt("Tu Ronin:", S.prof.pw); } return; }
         if (a === "out") return run(async () => { try { localStorage.removeItem("axieWallet"); } catch (x) {} await A().signOut(); });
