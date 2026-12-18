@@ -21,7 +21,13 @@
 .bq-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}.bq-grid .acard figcaption{font-size:.95rem}
 .bq-grid .bl-x{width:34px;height:34px;font-size:1rem}
 .bq-row{gap:12px}.bq-row .mini-btn{flex:1 1 180px}
-@media (max-width:480px){.bq-grid{grid-template-columns:repeat(2,1fr)}.bq-card{padding:16px}.bq-card .bq-x{width:100%}}`;
+@media (max-width:480px){.bq-grid{grid-template-columns:repeat(2,1fr)}.bq-card{padding:16px}}
+.bq-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.bq-card .bq-top h3{margin:0;padding:0}.bq-card .bq-top .bq-x{position:static;align-self:auto;min-height:44px;padding:0 18px;font-size:1rem}
+.bq-sec{display:grid;gap:10px;padding:14px;border-radius:16px;border:1px solid var(--line,rgba(242,193,78,.25));background:rgba(127,127,127,.07)}
+.bq-main{border-color:var(--gold,#f2c14e);background:rgba(242,193,78,.08)}.bq-main .action-pill{width:100%}.bq-main .muted{margin:0}
+.bq-lb{font:800 1rem Montserrat,sans-serif}.bq-msg{margin:0;font-weight:700;color:var(--gold,#f2c14e)}.bq-msg:empty{display:none}
+.bq-card .bq-row .hud-btn{min-height:50px;padding:0 18px}.bq-danger{background:#b91c1c!important;border-color:#b91c1c!important;color:#fff!important}
+@media (max-width:480px){.bq-card .bq-top .bq-x{width:auto}.bq-sec{padding:12px}}`;
   function open() {
     const P = window.Perfil, uid = P && P.uid && P.uid();
     if (!uid || !P.has || !P.has()) { if (P && P.open) P.open({ why: "Para usar tu baúl de Axies necesitas tu perfil." }); return; }
@@ -29,13 +35,23 @@
     const db = firebase.database(), ref = db.ref("chests/" + uid);
     let data = {}, q = "", bulk = false, marks = new Set();
     const ov = document.createElement("div"); ov.className = "bq-ov";
-    ov.innerHTML = `<div class="bq-card" role="dialog" aria-label="Mi baúl de Axies"><button type="button" class="hud-btn bq-x" data-k="x">← Regresar</button>
-      <h3>🧰 Mi baúl de Axies <span class="bq-n" id="bq-n">0</span></h3>
-      <p class="muted">Guarda aquí tus Axies para usarlos en cualquier torneo sin buscar sus IDs otra vez. Solo tú puedes verlos. En la inscripción de un torneo los tocas y entran a tu equipo.</p>
-      <div class="bq-row"><input id="bq-add" class="text-input" inputmode="numeric" placeholder="Añadir IDs (separados por espacios)" autocomplete="off"><button type="button" class="mini-btn" data-k="add">Añadir</button></div>
-      <div class="bq-row"><button type="button" class="mini-btn" data-k="ron" id="bq-ron">🔗 Traer mis Axies desde mi Ronin</button></div>
-      <div class="bq-row"><input id="bq-q" class="text-input" inputmode="numeric" placeholder="🔎 Buscar un Axie por su ID…" autocomplete="off"><button type="button" class="mini-btn" data-k="bulk" id="bq-bulk">🗑️ Quitar varios</button><button type="button" class="mini-btn hidden" data-k="del" id="bq-del">Quitar marcados (0)</button></div>
-      <div id="bq-grid" class="bq-grid"></div><p id="bq-err" class="muted"></p></div>`;
+    ov.innerHTML = `<div class="bq-card" role="dialog" aria-label="Mi baúl de Axies">
+      <div class="bq-top"><h3>🧰 Mi baúl de Axies <span class="bq-n" id="bq-n">0</span></h3><button type="button" class="hud-btn bq-x" data-k="x">← Regresar</button></div>
+      <p class="muted">Guarda aquí tus Axies para usarlos en cualquier torneo sin buscar sus IDs. Solo tú los ves. En la inscripción los tocas y entran a tu equipo.</p>
+      <div class="bq-sec bq-main">
+        <button type="button" class="action-pill gold" data-k="ron" id="bq-ron">🔗 Traer mis Axies desde mi Ronin</button>
+        <p class="muted">La forma más rápida: se cargan solos los Axies de la Ronin de tu perfil.</p>
+        <p id="bq-err" class="bq-msg"></p>
+      </div>
+      <div class="bq-sec">
+        <b class="bq-lb">✍️ O añade IDs a mano</b>
+        <div class="bq-row"><input id="bq-add" class="text-input" inputmode="numeric" placeholder="IDs separados por espacios" autocomplete="off"><button type="button" class="mini-btn" data-k="add">Añadir</button></div>
+      </div>
+      <div class="bq-sec">
+        <b class="bq-lb">🎒 Tus Axies</b>
+        <div class="bq-row"><input id="bq-q" class="text-input" inputmode="numeric" placeholder="🔎 Buscar por ID…" autocomplete="off"><button type="button" class="hud-btn" data-k="bulk" id="bq-bulk">🗑️ Quitar varios</button><button type="button" class="hud-btn bq-danger hidden" data-k="del" id="bq-del">Quitar marcados (0)</button></div>
+        <div id="bq-grid" class="bq-grid"></div>
+      </div></div>`;
     document.body.appendChild(ov);
     const $ = (id) => ov.querySelector("#" + id), ids = () => Object.keys(data).sort((a, b) => (data[b] || 0) - (data[a] || 0));
     const paint = () => {
