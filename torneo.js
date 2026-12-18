@@ -97,6 +97,7 @@ function copyText(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) :
 
 // ---------- Inicio ----------
 function renderList(snap) { lastList = snap.val() || {}; drawList(); }
+let myAssigned = {};
 function drawList() {
   const all = lastList || {}, sorted = Object.keys(all).sort((a, b) => all[b].created - all[a].created);
   const ids = sorted.filter((id) => !all[id].hidden && (isOwner || !all[id].test)), hid = isOwner ? sorted.filter((id) => all[id].hidden) : []; // los ocultos solo los ve el administrador supremo
@@ -108,7 +109,9 @@ function drawList() {
     return `<div class="t-row"><button type="button" class="t-item" data-t="${esc(id)}"><span class="dot ${esc(t.status)}"></span><span><strong>${esc(t.name)}</strong><br><small>${lbl[t.status] || ""}${extra} · ${t.size} ${unit(t.size, t.mode)}${t.mode === "duo" ? " · 👥 Duos" : ""} · Admin: ${esc(t.adminName)} · ${fmt(t.created)}</small></span></button>${isOwner && active && !t.hidden ? `<button type="button" class="hud-btn danger" data-cancel="${esc(id)}">⛔ Cancelar</button>` : ""}${isOwner && !t.hidden ? `<button type="button" class="hud-btn" data-hide="${esc(id)}" title="Solo tú lo verás; sus logros dejan de contar">🙈 Ocultar</button>` : ""}${isOwner && t.hidden ? `<button type="button" class="hud-btn" data-unhide="${esc(id)}">👁️ Restaurar</button>` : ""}${canDelete(id, t) ? `<button type="button" class="hud-btn danger" data-del="${esc(id)}">🗑️ Borrar definitivamente</button>` : ""}</div>`;
   };
   const act = ids.filter((id) => all[id].status === "registro" || all[id].status === "progreso"), hist = ids.filter((id) => !act.includes(id));
-  $("t-list").innerHTML = (act.length ? act.map(item).join("") : '<p class="muted">No hay torneos activos. Crea uno nuevo más abajo.</p>') +
+  const mine = Object.keys(myAssigned).filter((id) => all[id] && (all[id].status === "registro" || all[id].status === "progreso"));
+  const assignedHtml = mine.length ? `<div class="t-assigned"><h4>🎟️ Te asignaron un puesto</h4>${mine.map((id) => `<button type="button" class="t-item" data-t="${esc(id)}"><span class="dot ${esc(all[id].status)}"></span><span><strong>${esc(all[id].name)}</strong><br><small>Puesto ${esc(myAssigned[id])} · toca para entrar, sin código</small></span></button>`).join("")}</div>` : "";
+  $("t-list").innerHTML = assignedHtml + (act.length ? act.map(item).join("") : '<p class="muted">No hay torneos activos. Crea uno nuevo más abajo.</p>') +
     (hist.length ? `<details class="hist"><summary>📜 Historial (${hist.length})</summary>${hist.map(item).join("")}</details>` : "") +
     (hid.length ? `<details class="hist hid"><summary>🙈 Ocultos — solo los ves tú (${hid.length})</summary><p class="muted">No cuentan para la Sala de la Fama ni para los logros. Si los restauras, vuelven a sumar. Aquí puedes borrarlos para siempre.</p>${hid.map(item).join("")}</details>` : "");
 }
@@ -227,13 +230,14 @@ async function assignUser(slot, user, quiet) {
   const secret = makeCode(6);
   up["codes/" + (await sha(`${tid}:${secret}`))] = { role: "player", slot, ss: String(slot) };
   up[`assign/${slot}`] = { uid: user.uid, u: user.u, sec: secret };
+  up[`assignedTo/${user.uid}/${tid}`] = String(slot);
   up[`players/${slot}/name`] = user.u.slice(0, NMAX());
   try { await db.ref(base()).update(up); return true; } catch (e) { if (!quiet) showErr(e); return false; }
 }
 async function unassign(slot) {
   const a = T.assign[slot]; if (!a || !staff()) return;
   if (!(await ask({ icon: "↩️", title: `¿Quitar la asignación del puesto ${slot}?`, body: `${a.u} ya no podrá entrar a ese puesto. El puesto queda libre.`, okLabel: "Sí, quitar" }))) return;
-  const codes = (await db.ref(base() + "/codes").once("value")).val() || {}, up = { [`assign/${slot}`]: null, [`players/${slot}/name`]: null };
+  const codes = (await db.ref(base() + "/codes").once("value")).val() || {}, up = { [`assign/${slot}`]: null, [`players/${slot}/name`]: null, [`assignedTo/${a.uid}/${tid}`]: null };
   Object.entries(codes).forEach(([h, c]) => { if (c.role === "player" && c.slot === slot) up["codes/" + h] = null; });
   db.ref(base()).update(up).catch(showErr);
 }
@@ -264,9 +268,11 @@ async function pickUsers(mode, slot) {
 }
 // Jugador: si la administración lo asignó, recibe su código solo y entra al puesto (sin escribir nada)
 async function claimAssigned() {
-  const my = window.Perfil && Perfil.uid && Perfil.uid(); if (!my || !window.Perfil.has() || !T.meta || T.meta.status === "final" || T.meta.status === "cancelado") return;
+  const my = window.Perfil && Perfil.uid && Perfil.uid(); if (!my || !window.Perfil.has() || !tid) return;
+  let meta = T.meta; if (!meta) { try { meta = (await db.ref("tlist/" + tid).once("value")).val(); } catch (e) { return; } }
+  if (!meta || meta.status === "final" || meta.status === "cancelado") return;
   const got = []; let list = JSON.parse(localStorage["axieAcc_" + tid] || "[]");
-  for (let i = 1; i <= T.meta.size; i++) {
+  for (let i = 1; i <= meta.size; i++) {
     let a = null; try { a = (await db.ref(`${base()}/assign/${i}`).once("value")).val(); } catch (e) { continue; }
     if (!a || a.uid !== my || !a.sec) continue;
     list = list.filter((x) => x !== a.sec); list.push(a.sec); got.push(i);
@@ -307,7 +313,7 @@ async function resolveAccess() {
       db.ref(`${base()}/uids/${uid}`).set(String(a.slot)).catch(() => {}); // permite registrar los resultados de mis partidas
     }
   }
-  claimedNow.forEach((s) => { if (me.slot === s) db.ref(`${base()}/assign/${s}`).remove().catch(() => {}); }); claimedNow = [];
+  claimedNow.forEach((s) => { if (me.slot === s) { db.ref(`${base()}/assign/${s}`).remove().catch(() => {}); if (uid) db.ref(`assignedTo/${uid}/${tid}`).remove().catch(() => {}); } }); claimedNow = [];
   syncPrivate();
 }
 // Salir de un rol (o volver a activarlo) sin perder el código
@@ -1572,6 +1578,7 @@ async function autoOpen(id, explicit, ownerP) {
   db.ref(".info/serverTimeOffset").on("value", (s) => (offset = s.val() || 0));
   loadOrg();
   db.ref("tlist").on("value", renderList, showErr);
+  db.ref("assignedTo/" + uid).on("value", (s) => { myAssigned = s.val() || {}; drawList(); }, () => {}); // puestos que la administración me asignó
   const qs = new URLSearchParams(location.search), qc = qs.get("code"), saved = qs.get("t") || localStorage.axieTid;
   let pend = ""; try { pend = sessionStorage.axiePendingCode || ""; sessionStorage.removeItem("axiePendingCode"); } catch (e) { /* sigue */ }
   Promise.resolve(window.Perfil && Perfil.ready).then(() => {

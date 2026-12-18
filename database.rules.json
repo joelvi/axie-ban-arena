@@ -577,6 +577,15 @@
         ".write": "auth != null && auth.uid === $u",
         ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,10}$/)"
       }
+    },
+    "assignedTo": {
+      "$u": {
+        ".read": "auth != null && auth.uid === $u",
+        "$t": {
+          ".write": "(auth != null && (auth.uid === 'qzZ5O79UU5eiNfvikWCs6HW0JFm2' || ((root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/admin').exists() || root.child('tourn/' + $t + '/' + 'roles/' + auth.uid + '/helper').exists()) && (root.child('tlist/' + $t + '/orgH').val() === 'owner' || root.child('orgs/' + root.child('tlist/' + $t + '/orgH').val()).exists())))) || (!newData.exists() && auth != null && auth.uid === $u)",
+          ".validate": "newData.isString() && newData.val().matches(/^([1-9]|1[0-6])$/)"
+        }
+      }
     }
   }
 }
