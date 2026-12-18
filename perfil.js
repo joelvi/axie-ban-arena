@@ -140,7 +140,13 @@
 .pf-tabs button.on{background:var(--gold,#f2c14e);color:var(--on-gold,#0b0f1a)}
 .pf-card .mbox-form small{color:var(--muted,#9aa7c2);font-size:.8rem;line-height:1.4;font-weight:400}.pf-err{color:#f87171;min-height:1.3em;font-size:.9rem}.pf-ok{color:#34d399;font-size:.9rem}
 .pf-or{text-align:center;color:var(--muted,#9aa7c2);font-size:.82rem}.pf-card .linkbtn{background:none;border:0;color:var(--gold,#f2c14e);text-decoration:underline;font-size:.85rem;text-align:left;padding:0}
-.pf-av{display:flex;align-items:center;gap:12px}.pf-av .avbox{position:relative;overflow:hidden;width:76px;height:76px;border-radius:50%;background:rgba(127,127,127,.15);display:grid;place-items:center;font-size:2rem;box-shadow:0 0 0 2px var(--line,rgba(242,193,78,.4))}.avimg{position:absolute;inset:0;background-repeat:no-repeat}
+.pf-av{display:flex;align-items:center;gap:12px}.pf-av .avbox{position:relative;overflow:hidden;width:76px;height:76px;border-radius:50%;background:rgba(127,127,127,.15);display:grid;place-items:center;font-size:2rem;box-shadow:0 0 0 2px var(--line,rgba(242,193,78,.4))}.avimg{position:absolute;inset:0;background-repeat:no-repeat}.mav.lg{width:72px;height:72px;box-shadow:0 0 0 3px var(--gold,#f2c14e),0 6px 18px rgba(0,0,0,.3)}.mav.empty{display:grid;place-items:center;font-size:1.8rem}
+.menu-hello{display:block;margin-top:14px}.hello-card{display:flex;align-items:center;gap:16px;max-width:100%;padding:10px 20px 10px 10px;border-radius:999px;border:1px solid var(--line,rgba(242,193,78,.35));background:var(--surface,#121a2b);color:var(--text,#e8edf7);text-align:left;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.18);transition:transform .15s,border-color .15s}
+.hello-card:hover,.hello-card:focus-visible{border-color:var(--gold,#f2c14e);transform:translateY(-1px)}
+.hello-tx{display:grid;gap:2px;min-width:0}.hello-name{font:700 1.45rem/1.15 Montserrat,sans-serif;overflow-wrap:anywhere}.hello-name b{color:var(--gold,#f2c14e)}.hello-tx small{font-size:.9rem;color:var(--muted,#9aa7c2);font-weight:600}
+.hello-go{font-size:1.8rem;line-height:1;color:var(--gold,#f2c14e);margin-left:4px}
+@media (max-width:480px){.mav.lg{width:60px;height:60px}.hello-name{font-size:1.2rem}.hello-card{gap:12px;padding-right:16px}}
+
 .avimg{position:absolute;inset:0;background-repeat:no-repeat}.mav.xs{width:20px;height:20px}.mavs{display:inline-flex;align-items:center;vertical-align:middle}.mavs .mav+.mav{margin-left:-8px}
 .mav{position:relative;display:inline-block;overflow:hidden;vertical-align:middle;width:1.7em;height:1.7em;border-radius:50%;background:rgba(127,127,127,.22);box-shadow:0 0 0 1.5px rgba(242,193,78,.6);flex:none}.mav.sm{width:30px;height:30px}.mav.md{width:36px;height:36px}.mav .avimg{position:absolute;inset:0;background-repeat:no-repeat}
 .pf-me{display:grid;gap:8px}.pf-me .row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 11px;border-radius:10px;background:rgba(127,127,127,.12)}.pf-me code{word-break:break-all;font-size:.82rem}
@@ -218,7 +224,10 @@
     // Saludo del menú: tu usuario es tu nombre en el sitio
     document.querySelectorAll("[data-hello]").forEach((el) => {
       el.classList.toggle("hidden", !has());
-      if (has()) el.innerHTML = (myAvatar() ? avBubble(myAvatar(), "md") + " " : "") + esc(window.t ? window.t("helloLbl") : "Hola,") + " <b>" + esc(S.prof.u) + "</b> 👋";
+      if (has()) {
+        const tr = (k, d) => (window.t ? window.t(k) : d), a = myAvatar();
+        el.innerHTML = `<button type="button" class="hello-card" data-hello-open aria-label="${esc(tr("helloOpen", "Ver mi perfil"))}">${a ? avBubble(a, "lg") : '<span class="mav lg empty">🖼️</span>'}<span class="hello-tx"><span class="hello-name">${esc(tr("helloLbl", "Hola,"))} <b>${esc(S.prof.u)}</b> 👋</span><small>${esc(a ? tr("helloOpen", "Ver mi perfil") : tr("helloPhoto", "Toca aquí para poner tu foto"))}</small></span><span class="hello-go" aria-hidden="true">›</span></button>`;
+      }
     });
     document.querySelectorAll("[data-perfil]").forEach((b) => { b.classList.toggle("ok", has()); b.title = has() ? "Mi perfil · " + S.prof.u : "Crear perfil / Entrar"; b.setAttribute("aria-label", b.title); const a = has() && myAvatar(); if (a) { b.innerHTML = avBubble(a, "sm"); b.dataset.av = "1"; } else if (b.dataset.av) { b.textContent = "👤"; delete b.dataset.av; } });
   }
@@ -230,7 +239,7 @@
       tb.parentNode.insertBefore(b, tb);
     });
     paint();
-    document.addEventListener("click", (e) => { if (e.target.closest("[data-perfil]")) open(); });
+    document.addEventListener("click", (e) => { if (e.target.closest("[data-perfil], [data-hello-open]")) open(); });
   }
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", initBtn) : initBtn();
   document.addEventListener("langchange", paint);

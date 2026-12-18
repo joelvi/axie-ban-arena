@@ -14,6 +14,8 @@
     wIn: ["Ya tengo perfil · Entrar", "I already have a profile · Sign in", "May profile na ako · Pumasok"],
     wSkip: ["Solo quiero mirar por ahora", "I just want to watch for now", "Manood lang muna ako"],
     helloLbl: ["Hola,", "Hi,", "Kumusta,"],
+    helloOpen: ["Ver mi perfil", "View my profile", "Tingnan ang profile ko"],
+    helloPhoto: ["Toca aquí para poner tu foto", "Tap here to add your photo", "I-tap dito para maglagay ng larawan"],
     // Menú
     brandSub: ["Arena de baneos y torneos", "Ban arena and tournaments", "Arena ng ban at mga torneo"],
     heroH: ["Elige cómo jugar", "Choose how to play", "Piliin kung paano maglaro"],

@@ -364,4 +364,4 @@ img,svg,video,canvas{max-width:100%}
 
 /* v146 · fotos de perfil junto al nombre */
 .hud-av:empty{display:none}.hud-av .mav{width:30px;height:30px;margin-right:6px}.mscore .mav{width:34px;height:34px;display:block;margin:4px auto}.menu-hello{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.pf-btn .mav{width:30px;height:30px;display:block}.pf-btn[data-av]{padding:4px}
+.pf-btn .mav{width:36px;height:36px;display:block}.hud-btn.pf-btn .mav{width:32px;height:32px}.pf-btn[data-av]{padding:3px}

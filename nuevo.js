@@ -22,7 +22,11 @@
 .nv-ring{position:fixed;z-index:1090;pointer-events:none;border-radius:16px;border:3px solid var(--gold,#f2c14e);animation:nvPulse 1.4s ease-in-out infinite}
 @keyframes nvIn{from{opacity:0;transform:translateY(8px)}}@keyframes nvPulse{50%{box-shadow:0 0 0 8px rgba(242,193,78,.25)}}`;
   let activo = null;
-  const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; };
+  const visible = (e) => {
+    const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || getComputedStyle(e).visibility === "hidden") return false;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return true; // fuera de pantalla: se desplazará hasta él
+    const top = document.elementFromPoint(x, y); return !top || e.contains(top) || top.contains(e); // si otra pantalla lo tapa, no cuenta
+  };
   const bloqueado = () => document.querySelector("#lg-toasts > *, #vt-gate, .overlay-modal:not(.hidden):not(#lobby), .mbox-ov, .bq-ov, .pf-ov, [role=dialog]");
   function mostrar(item, el) {
     let cerrado = false;
