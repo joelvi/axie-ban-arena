@@ -2,7 +2,7 @@
 (() => {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const parse = (raw) => [...new Set(String(raw).split(/[\s,;|]+/).map((x) => x.replace(/\D/g, "").slice(0, 10)).filter(Boolean))].slice(0, 200);
-  const css = `.bq-ov{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:14px;background:rgba(5,8,16,.72)}
+  const css = `.bq-ov{position:fixed;inset:0;z-index:900;display:grid;place-items:center;padding:14px;background:rgba(5,8,16,.72)}
 .bq-card{width:min(820px,100%);font-size:1.05rem;max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:10px;background:var(--surface,#121a2b);color:var(--text,#e8edf7);border:1px solid var(--line,rgba(242,193,78,.3));border-radius:20px;padding:18px;position:relative}
 .bq-card h3{font:800 1.2rem Montserrat,sans-serif;padding-right:90px}.bq-card .bq-x{position:absolute;top:12px;right:14px}
 .bq-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bq-row input{flex:1 1 180px}
