@@ -238,23 +238,37 @@ $("t-home").addEventListener("click", () => { localStorage.removeItem("axieTid")
 // La administración elige usuarios con perfil: el puesto recibe un código nuevo que solo ese usuario puede leer, y entra solo al abrir el torneo.
 const takenUids = () => { const s = new Set(); Object.values(T.assign || {}).forEach((a) => a && a.uid && s.add(a.uid)); Object.values(T.own || {}).forEach((u) => u && s.add(u)); return s; };
 const freeSlots = () => { const out = []; for (let i = 1; i <= (T.meta ? T.meta.size : 0); i++) if (!claimed(i) && !T.assign[i]) out.push(i); return out; };
-async function assignUser(slot, user, quiet) {
-  if (!staff() || !T.meta || T.meta.status !== "registro" || T.released || claimed(slot)) return false;
-  const codes = (await db.ref(base() + "/codes").once("value")).val() || {}, up = {};
-  Object.entries(codes).forEach(([h, c]) => { if (c.role === "player" && c.slot === slot) up["codes/" + h] = null; });
-  const secret = makeCode(6);
-  up["codes/" + (await sha(`${tid}:${secret}`))] = { role: "player", slot, ss: String(slot) };
-  up[`assign/${slot}`] = { uid: user.uid, u: user.u, sec: secret };
-  up[`assignedTo/${user.uid}/${tid}`] = String(slot);
-  up[`players/${slot}/name`] = user.u.slice(0, NMAX());
-  try { await db.ref(base()).update(up); return true; } catch (e) { if (!quiet) showErr(e); return false; }
+async function assignUser(slot, user) {
+  // devuelve "" si salió bien, o el motivo en palabras sencillas
+  if (!staff()) return "No tienes permiso de administración en este torneo.";
+  if (!T.meta) return "El torneo aún está cargando.";
+  if (T.meta.test) return "Es un torneo de PRUEBA: sus puestos ya están llenos con datos automáticos y los jugadores no lo ven. Crea un torneo normal para asignar jugadores.";
+  if (T.meta.status !== "registro") return "El torneo ya no está en inscripción.";
+  if (T.released) return "Los Axies ya fueron liberados; ya no se pueden asignar puestos.";
+  if (claimed(slot)) return `El puesto ${slot} ya tiene dueño.`;
+  try {
+    const codes = (await db.ref(base() + "/codes").once("value")).val() || {}, up = {};
+    Object.entries(codes).forEach(([h, c]) => { if (c.role === "player" && c.slot === slot) up["codes/" + h] = null; });
+    const secret = makeCode(6);
+    up["codes/" + (await sha(`${tid}:${secret}`))] = { role: "player", slot, ss: String(slot) };
+    up[`assign/${slot}`] = { uid: user.uid, u: user.u, sec: secret };
+    up[`assignedTo/${user.uid}/${tid}`] = String(slot);
+    up[`players/${slot}/name`] = user.u.slice(0, NMAX());
+    const full = {}; Object.entries(up).forEach(([k, v]) => { full[k.startsWith("assignedTo/") ? k : `${base()}/${k}`] = v; });
+    await db.ref().update(full);
+    return "";
+  } catch (e) {
+    const m = String((e && (e.code || e.message)) || e);
+    return /permission|denied|PERMISSION/i.test(m) ? "Firebase rechazó el cambio. Casi seguro falta publicar las reglas nuevas (el archivo database.rules.json más reciente) en Firebase → Realtime Database → Reglas → Publicar." : "Error: " + m;
+  }
 }
 async function unassign(slot) {
   const a = T.assign[slot]; if (!a || !staff()) return;
   if (!(await ask({ icon: "↩️", title: `¿Quitar la asignación del puesto ${slot}?`, body: `${a.u} ya no podrá entrar a ese puesto. El puesto queda libre.`, okLabel: "Sí, quitar" }))) return;
   const codes = (await db.ref(base() + "/codes").once("value")).val() || {}, up = { [`assign/${slot}`]: null, [`players/${slot}/name`]: null, [`assignedTo/${a.uid}/${tid}`]: null };
   Object.entries(codes).forEach(([h, c]) => { if (c.role === "player" && c.slot === slot) up["codes/" + h] = null; });
-  db.ref(base()).update(up).catch(showErr);
+  const full = {}; Object.entries(up).forEach(([k, v]) => { full[k.startsWith("assignedTo/") ? k : `${base()}/${k}`] = v; });
+  db.ref().update(full).catch(showErr);
 }
 // mode "one": un puesto; mode "many": varios jugadores, en el orden en que se eligen, a los puestos libres en orden
 async function pickUsers(mode, slot) {
@@ -272,9 +286,11 @@ async function pickUsers(mode, slot) {
     body: `<div class="mbox-form"><input id="as-q" class="text-input" placeholder="🔎 Buscar usuario…" autocomplete="off"><p id="as-info" class="hint"></p><div id="as-list" class="as-list"></div><p class="hint">Cada jugador entra solo a su puesto cuando abre el torneo con su usuario. No necesita código.</p></div>`,
     buttons: [{ label: "Cancelar", kind: "dark", value: false }, { label: "Asignar", kind: "gold", keep: true, onClick: async (el, done) => {
       if (!picked.length) { $("as-info").textContent = "Elige al menos un jugador."; return; }
-      el.disabled = true; let ok = 0;
-      for (let i = 0; i < picked.length; i++) { if (await assignUser(mode === "one" ? slot : free[i], picked[i], true)) ok++; }
-      done(true); await window.modalBox({ icon: ok === picked.length ? "✅" : "⚠️", title: ok === picked.length ? "Jugadores asignados" : "Algunos no se pudieron asignar", body: `${ok} de ${picked.length} asignados. Cada uno entra a su puesto al abrir el torneo con su usuario.` });
+      el.disabled = true; let ok = 0; const fails = [];
+      for (let i = 0; i < picked.length; i++) { const r = await assignUser(mode === "one" ? slot : free[i], picked[i]); if (!r) ok++; else fails.push(`• ${picked[i].u}: ${r}`); }
+      done(true);
+      const reasons = [...new Set(fails.map((x) => x.split(": ").slice(1).join(": ")))];
+      await window.modalBox({ icon: ok === picked.length ? "✅" : "⚠️", title: ok === picked.length ? "Jugadores asignados" : "Algunos no se pudieron asignar", body: ok === picked.length ? `${ok} de ${picked.length} asignados. Cada uno entra a su puesto al abrir el torneo con su usuario.` : `${ok} de ${picked.length} asignados.\n\nMotivo:\n${reasons.join("\n")}` });
     } }]
   });
   setTimeout(() => { if (!$("as-list")) return; paint(); $("as-q").addEventListener("input", () => { q = $("as-q").value.trim().toLowerCase(); paint(); });
