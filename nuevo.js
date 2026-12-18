@@ -23,14 +23,20 @@
   const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; };
   const bloqueado = () => document.querySelector("#lg-toasts > *, #vt-gate, .overlay-modal:not(.hidden):not(#lobby), .mbox-ov, .bq-ov, .pf-ov, [role=dialog]");
   function mostrar(item, el) {
+    let cerrado = false;
     if (!document.getElementById("nv-css")) { const s = document.createElement("style"); s.id = "nv-css"; s.textContent = css; document.head.appendChild(s); }
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    { const r0 = el.getBoundingClientRect(); if (r0.top < 0 || r0.bottom > innerHeight) el.scrollIntoView({ block: "center", behavior: "smooth" }); } // solo se desplaza si el botón no se ve
     const box = document.createElement("div"); box.className = "nv-box"; box.setAttribute("role", "note");
     box.innerHTML = `<i class="nv-arrow"></i><b></b><p></p><button type="button">Entendido</button>`;
     box.querySelector("b").textContent = item.t; box.querySelector("p").textContent = item.x;
     const ring = document.createElement("div"); ring.className = "nv-ring";
     document.body.append(ring, box);
     const pos = () => {
+      if (cerrado) return;
+      if (!el.isConnected || !visible(el)) { // el botón se recreó o se ocultó: se busca de nuevo; si no existe, el aviso se retira sin marcarse como visto
+        const nuevo = [...document.querySelectorAll(item.sel)].find(visible);
+        if (nuevo) el = nuevo; else { cerrar(false); return; }
+      }
       const r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight;
       ring.style.cssText = `left:${r.left - 4}px;top:${r.top - 4}px;width:${r.width + 8}px;height:${r.height + 8}px`;
       const abajo = r.bottom + h + 22 < vh, top = abajo ? r.bottom + 16 : Math.max(8, r.top - h - 16);
@@ -41,9 +47,9 @@
       ar.style.borderWidth = abajo ? "2px 0 0 2px" : "0 2px 2px 0";
     };
     pos(); setTimeout(pos, 400);
-    const f = () => pos(); addEventListener("scroll", f, true); addEventListener("resize", f);
-    const cerrar = () => { removeEventListener("scroll", f, true); removeEventListener("resize", f); box.remove(); ring.remove(); activo = null; marcar(item.id); };
-    box.querySelector("button").addEventListener("click", cerrar);
+    const f = () => pos(), iv = setInterval(f, 600); addEventListener("scroll", f, true); addEventListener("resize", f);
+    function cerrar(visto = true) { cerrado = true; clearInterval(iv); removeEventListener("scroll", f, true); removeEventListener("resize", f); box.remove(); ring.remove(); activo = null; if (visto) marcar(item.id); }
+    box.querySelector("button").addEventListener("click", () => cerrar(true));
     activo = { cerrar };
   }
   function revisar() {
