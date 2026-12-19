@@ -1160,10 +1160,16 @@ function h2hLive() {
   return M;
 }
 const h2hKeys = (m) => { const o = { pw: T.pw, pw2: T.pw2 }, ka = Logros.h2hKey(o, m.a, h2hKind()), kb = Logros.h2hKey(o, m.b, h2hKind()); return ka && kb && ka !== kb ? [ka, kb] : null; };
-function h2hLine(m) {
+const h2hShow = new Set(); // series con el winrate desplegado (se recuerda al redibujar)
+function h2hLine(m) { // franja con el winrate: escondida hasta pulsar «Ver winrate»
   if (!m.a || !m.b || !h2hMaps || !window.H2H) return "";
   const k = h2hKeys(m); if (!k) return "";
-  return H2H.line(Logros.h2hVs(h2hMaps, k[0], k[1]), m.id);
+  return `<div class="h2h-wrap" data-hw="${m.id}"${h2hShow.has(m.id) ? "" : " hidden"}>${H2H.line(Logros.h2hVs(h2hMaps, k[0], k[1]), m.id)}</div>`;
+}
+function h2hBtn(m) {
+  if (!m.a || !m.b || !h2hMaps || !window.H2H || !h2hKeys(m)) return "";
+  const on = h2hShow.has(m.id);
+  return `<button type="button" data-h2hx="${m.id}" aria-expanded="${on}">${on ? "🙈 " + tt("h2hHide") : "📊 " + tt("h2hShow")}</button>`;
 }
 function h2hOpen(mid) {
   const m = T.bracket && T.bracket[mid], k = m && h2hKeys(m); if (!k || !h2hMaps) return;
@@ -1181,7 +1187,7 @@ function matchCard(m, num) {
   const started = m.id === "GF" ? m.wa > 1 || m.wb : m.wa || m.wb;
   const cls = (m.id === "GF" ? " gf" : "") + (m.a && m.b && !m.winner ? " live" : "") + (me.slot && (me.slot === m.a || me.slot === m.b) ? " mine" : "");
   const isSrc = bkSel && lastFeed[bkSel.k] && lastFeed[bkSel.k].from === m.id;
-  return `<div class="mcard${cls}${isSrc ? " src" : ""}" data-mid="${m.id}"><i class="mno-b">${num}</i>${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}${h2hLine(m)}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${T.released && m.a && m.b ? `<button type="button" data-bans="${m.id}" title="Ver los baneos de esta serie">🚫 Baneos${T.bans[m.id] ? "" : ""}</button>` : ""}${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">${fighter && (me.slot === m.a || me.slot === m.b) ? window.t("rBans") : window.t("rSpecBtn")}</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}${m.dispute && !m.winner ? '<span class="dsp">⚠️ Disputa</span>' : ""}${staff() && m.a && m.b && !m.winner ? `<button type="button" data-reset="${m.id}" title="Reiniciar baneos y marcador">🔄 Reiniciar</button>` : ""}${canRevert(m) ? `<button type="button" data-revert="${m.id}" title="Revertir resultado (primeras 24 h)">↩️ Revertir</button>` : ""}</div></div>`;
+  return `<div class="mcard${cls}${isSrc ? " src" : ""}" data-mid="${m.id}"><i class="mno-b">${num}</i>${row(m.a, m.wa, "a")}${row(m.b, m.wb, "b")}<div class="mfoot"><span class="mno">#${num}</span><span>Mejor de ${m.bo}</span>${T.released && m.a && m.b ? `<button type="button" data-bans="${m.id}" title="Ver los baneos de esta serie">🚫 Baneos${T.bans[m.id] ? "" : ""}</button>` : ""}${h2hBtn(m)}${m.id === "GF" ? "<span>invicto +1</span>" : ""}${play ? `<button type="button" data-room="${m.id}">${fighter && (me.slot === m.a || me.slot === m.b) ? window.t("rBans") : window.t("rSpecBtn")}</button>` : ""}${staff() && !m.winner && started ? `<button type="button" data-g="${m.id}|${m.wb ? "b" : "a"}|-1">↩</button>` : ""}${m.dispute && !m.winner ? '<span class="dsp">⚠️ Disputa</span>' : ""}${staff() && m.a && m.b && !m.winner ? `<button type="button" data-reset="${m.id}" title="Reiniciar baneos y marcador">🔄 Reiniciar</button>` : ""}${canRevert(m) ? `<button type="button" data-revert="${m.id}" title="Revertir resultado (primeras 24 h)">↩️ Revertir</button>` : ""}</div>${h2hLine(m)}</div>`;
 }
 const tt = (k, v) => (window.t ? window.t(k, v) : k);
 let bkSel = null, lastFeed = {};
@@ -1286,6 +1292,12 @@ $("bracket").addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tbd]"); if (tb) { const k = tb.dataset.tbd; bkSel = bkSel && bkSel.k === k ? null : { k }; renderBracket(); focusBk(); return; }
   if (e.target.closest("[data-bkx]")) { bkSel = null; renderBracket(); return; }
   const g = e.target.closest("[data-g]"); if (g) { const [id, side, d] = g.dataset.g.split("|"); addGame(id, side, +d); }
+  const hx = e.target.closest("[data-h2hx]");
+  if (hx) { // mostrar / ocultar el winrate de esa serie
+    const id = hx.dataset.h2hx, on = !h2hShow.has(id), w = hx.closest(".mcard").querySelector(".h2h-wrap");
+    on ? h2hShow.add(id) : h2hShow.delete(id); if (w) w.hidden = !on;
+    hx.setAttribute("aria-expanded", on); hx.textContent = on ? "🙈 " + tt("h2hHide") : "📊 " + tt("h2hShow"); return;
+  }
   const hh = e.target.closest("[data-h2h]"); if (hh) { h2hOpen(hh.dataset.h2h); return; }
   const bn = e.target.closest("[data-bans]"); if (bn) { showBans(bn.dataset.bans); return; }
   const r = e.target.closest("[data-room]"); if (r) openRoom(r.dataset.room);

@@ -146,6 +146,8 @@
     mnBy: ["{n} te mencionó: «{x}»", "{n} mentioned you: “{x}”", "Binanggit ka ni {n}: «{x}»"],
     mnMiss1: ["Te mencionaron en el chat mientras no estabas.", "You were mentioned in the chat while you were away.", "Binanggit ka sa chat habang wala ka."],
     mnMissN: ["Te mencionaron {c} veces en el chat mientras no estabas.", "You were mentioned {c} times in the chat while you were away.", "Binanggit ka nang {c} beses sa chat habang wala ka."],
+    h2hShow: ["Ver winrate", "Show win rate", "Tingnan ang winrate"],
+    h2hHide: ["Ocultar winrate", "Hide win rate", "Itago ang winrate"],
     h2hLbl: ["Cara a cara", "Head to head", "Harapan"],
     h2hFirst: ["Primer duelo entre ellos", "First time they meet", "Unang laban nila"],
     h2hOpen: ["Ver el cara a cara", "See the head to head", "Tingnan ang harapan"],

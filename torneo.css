@@ -639,3 +639,13 @@ body{--wmax:1040px}
 .bl-s.on{background:var(--gold);color:var(--on-gold)}.bl-s:hover{transform:scale(1.1)}
 .bl-c.fv{border-color:var(--gold);box-shadow:0 0 0 2px rgba(242,193,78,.55)}.bl-c .bl-tag{top:40px}
 .bl-tools .mini-btn.on{background:var(--gold);color:var(--on-gold)}
+
+/* v161 · nombres legibles en las casillas del bracket (mínimo ~8 letras, el resto con «…») */
+.bcol2{width:276px}
+.mrow{gap:6px;padding:8px 9px}
+.mrow .seed{width:14px}
+.mrow .nm{min-width:8ch;font-size:.98rem}
+.mrow .jtag{padding:0 5px}
+.mrow .mav{margin-right:0}
+.h2h-wrap[hidden]{display:none}
+@media (max-width:600px){.bcol2{width:252px}}
