@@ -564,7 +564,7 @@ function renderForm() {
   $("btn-alert").classList.toggle("hidden", !mine.ready || !!g || closed());
   $("btn-alert").textContent = mine.alert ? "⚠️ Administración avisada" : "⚠️ Avisar que hay un error en mis Axies";
   $("f-note").textContent = g && mine.ready
-    ? `🔓 ${g.by} te dio permiso para cambiar UN Axie. Motivo: ${g.reason}. Toca en tu equipo el Axie que quieres cambiar y luego el nuevo de tu baúl (o cambia un solo ID en tu lista) y pulsa «Guardar cambio»: se anunciará públicamente a todos.`
+    ? `🔓 ${g.by} te dio permiso para cambiar UN Axie. Motivo: ${g.reason}. Cambia los Axies que necesites (quita y pon desde tu baúl, o edita tu lista) y pulsa «Guardar cambio»: se anunciará públicamente a todos.`
     : mine.byAdmin
       ? (mine.ready ? "El administrador cargó tus datos y los confirmó. Revisa que todo esté bien. Desde que entraste con tu código, tus Axies son privados: nadie más puede verlos ni editarlos."
                     : "El administrador dejó tus datos cargados. Revísalos y pulsa «Listo» cuando estés conforme. Desde que entraste con tu código, tus Axies son privados.")
@@ -600,7 +600,7 @@ function baulPaint() {
   const show = !!uid && (!!myPW() || !!(T.meta && T.meta.test));
   box.classList.toggle("hidden", !show); if (!show) return;
   const all = baulIds(), team = parseIds($("f-ids").value), lock = $("f-ids").disabled;
-  const gm = grantMode(), oldT = T.myIds || [], swId = gm && chgPos >= 0 ? oldT[chgPos] : "", newOnes = new Set(gm ? team.filter((x, k) => oldT[k] !== x) : []); // con permiso: el elegido para cambiar y el nuevo
+  const gm = grantMode(), swId = "", newOnes = new Set(gm ? chgSets(team).inn : []); // con permiso: el elegido para cambiar y el nuevo
   $("bl-n").textContent = all.length;
   $("bl-team").classList.toggle("hidden", !!(me.slot && (T.players[me.slot] || {}).ready)); // con los Axies confirmados ya están en el baúl y el único guardar es «Guardar cambio del Axie»
   const q = baulQ.replace(/\D/g, ""), nf = all.filter(baulFav).length, list = (q ? all.filter((id) => id.includes(q)) : all).filter((id) => !baulFavOnly || baulFav(id));
@@ -619,32 +619,19 @@ async function baulRemove(ids) {
   const up = {}; ids.forEach((id) => { up[id] = null; });
   db.ref("chests/" + uid).update(up).catch(showErr); baulMarks.clear();
 }
-// Con permiso de la administración se cambia UN Axie y el sistema compara posición por posición: el nuevo debe ir en el lugar del que sale
-let chgPos = -1;
+// Con permiso de la administración el jugador puede cambiar los Axies que necesite, en cualquier orden (se anuncia cuáles salieron y cuáles entraron)
 const grantMode = () => { const mine = (me.slot && T.players[me.slot]) || {}; return !!(me.slot && mine.ready && myGrant() && !closed() && (T.myIds || []).length === 10); };
-const chgDiff = (t) => t.map((x, k) => (x !== (T.myIds || [])[k] ? k : -1)).filter((k) => k >= 0);
+const chgSets = (t) => { const old = T.myIds || []; return { out: old.filter((x) => !t.includes(x)), inn: t.filter((x) => !old.includes(x)) }; };
 function chgPaint() { // texto fijo junto al botón «Guardar cambio» (antes los avisos salían arriba y en el celular no se veían)
   const el = $("chg-hint"); if (!el) return;
-  const on = grantMode(); el.classList.toggle("hidden", !on); if (!on) { chgPos = -1; return; }
-  const t = parseIds($("f-ids").value), old = T.myIds, d = chgDiff(t);
-  if (chgPos >= 0 && (d.length || t[chgPos] !== old[chgPos])) chgPos = -1;
-  const warn = d.length > 1;
-  el.classList.toggle("warn", warn);
-  el.textContent = warn ? tv("chgMany", { n: d.length }) : d.length ? tv("chgDone", { a: old[d[0]], b: t[d[0]] }) : chgPos >= 0 ? tv("chgChosen", { a: old[chgPos] }) : tt("chgPick");
-}
-function chgSwap(id, t) {
-  const old = T.myIds, i = t.indexOf(id), d = chgDiff(t), hint = (k) => { const el = $("chg-hint"); if (el) { el.textContent = tt(k); el.classList.add("warn"); el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } };
-  if (i >= 0 && old[i] !== id) { t[i] = old[i]; chgPos = -1; } // tocó el nuevo: se deshace el cambio
-  else if (d.length) return hint("chgAlready");
-  else if (i >= 0) chgPos = chgPos === i ? -1 : i; // tocó uno de su equipo: es el que quiere cambiar
-  else if (chgPos < 0) return hint("chgFirst");
-  else { t[chgPos] = id; chgPos = -1; }
-  const f = $("f-ids"); f.value = t.join(" "); f.dispatchEvent(new Event("input", { bubbles: true })); baulPaint();
+  const on = grantMode(); el.classList.toggle("hidden", !on); if (!on) return;
+  const t = parseIds($("f-ids").value), c = chgSets(t), ok = t.length === 10 && new Set(t).size === 10;
+  el.classList.toggle("warn", !ok);
+  el.textContent = !ok ? tv("chgCount", { n: t.length }) : c.inn.length ? tv("chgDone", { n: c.inn.length, a: c.out.map((x) => "#" + x).join(", "), b: c.inn.map((x) => "#" + x).join(", ") }) : tt("chgPick");
 }
 function baulToggleTeam(id) {
   const f = $("f-ids"); if (f.disabled) return;
   let t = parseIds(f.value);
-  if (grantMode()) return chgSwap(id, t);
   if (t.includes(id)) t = t.filter((x) => x !== id);
   else if (t.length >= 10) { $("f-note") && ($("f-note").textContent = "Ya tienes 10 Axies. Quita uno del equipo para poner otro."); return; }
   else t.push(id);
@@ -782,21 +769,20 @@ $("btn-change").addEventListener("click", async () => {
   const g = myGrant(), s = me.slot, old = T.myIds, nw = parseIds($("f-ids").value);
   const warn = (body, icon, title) => window.modalBox ? window.modalBox({ icon: icon || "⚠️", title: title || tt("chgWarnT"), body, buttons: [{ label: "Entendido", kind: "gold", value: true }] }) : (window.alert(body), Promise.resolve());
   if (!g) return warn(tv("chgFail", { e: "ya no tienes permiso de cambio" }), "⚠️", tt("chgFailT"));
-  if (nw.length !== 10 || new Set(nw).size !== 10) return warn("Deja 10 IDs distintos en tu lista.");
-  const diff = chgDiff(nw);
-  if (diff.length !== 1) return warn(diff.length ? tv("chgMany", { n: diff.length }) : tt("chgNone"));
-  const pos = diff[0];
-  if (!(await ask({ icon: "✏️", title: `¿Cambiar el Axie n.º ${pos + 1}?`, body: `#${old[pos]} será reemplazado por #${nw[pos]}. Se anunciará a todos que modificaste un Axie con permiso de la administración, junto con el motivo. Solo tienes un cambio.`, okLabel: "Sí, guardar el cambio" }))) return;
+  if (nw.length !== 10 || new Set(nw).size !== 10) return warn(tv("chgCount", { n: nw.length }));
+  const c = chgSets(nw); if (!c.inn.length) return warn(tt("chgNone"));
+  const a = c.out.map((x) => "#" + x).join(", "), b = c.inn.map((x) => "#" + x).join(", ");
+  if (!(await ask({ icon: "✏️", title: `¿Cambiar ${c.inn.length} Axie${c.inn.length > 1 ? "s" : ""}?`, body: `${a} ${c.inn.length > 1 ? "serán reemplazados" : "será reemplazado"} por ${b}. Se anunciará a todos que modificaste tus Axies con permiso de la administración, junto con el motivo. Solo tienes un permiso: después de guardar ya no podrás cambiar más.`, okLabel: "Sí, guardar el cambio" }))) return;
   const name = (T.players[s] || {}).name || "Jugador " + s;
   $("btn-change").disabled = true;
   try {
     await db.ref(base()).update({
-      [`ids/${s}/l/${pos}`]: nw[pos], [`grants/${s}`]: null,
-      [`editsec/${g.cid}`]: { slot: String(s), pos, old: old[pos], new: nw[pos] },
-      [`edits/${g.cid}`]: { type: "change", slot: String(s), pos, by: name, reason: g.reason, at: TS() }
+      [`ids/${s}/l`]: nw, [`grants/${s}`]: null,
+      [`editsec/${g.cid}`]: { slot: String(s), pos: Math.max(0, old.indexOf(c.out[0])), old: c.out[0], new: c.inn[0], n: c.inn.length, olds: c.out.join(" "), news: c.inn.join(" ") },
+      [`edits/${g.cid}`]: { type: "change", slot: String(s), pos: Math.max(0, old.indexOf(c.out[0])), n: c.inn.length, by: name, reason: g.reason, at: TS() }
     });
-    chgPos = -1; baulAdd([nw[pos]]);
-    warn(tv("chgOk", { a: old[pos], b: nw[pos] }), "✅", tt("chgOkT"));
+    baulAdd(c.inn);
+    warn(tv("chgOk", { a, b }), "✅", tt("chgOkT"));
   } catch (e) { warn(tv("chgFail", { e: (e && e.message) || e }), "⚠️", tt("chgFailT")); }
   finally { $("btn-change").disabled = false; }
 });
@@ -903,7 +889,7 @@ function renderAnnounce() {
     const why = `<span class="why">Motivo: ${esc(e.reason)}</span>`;
     if (e.type === "grant") return `<div class="an grant">${xb(e)}<span>🔓 ${esc(e.by)} permitió a ${nm(e.slot)} modificar un Axie.</span>${why}${when(e.at)}</div>`;
     if (e.type === "revoke") return `<div class="an rev">${xb(e)}<span>🚫 ${esc(e.by)} canceló el permiso de edición de ${nm(e.slot)}.</span>${when(e.at)}</div>`;
-    const sec = T.sec[e.id], det = sec ? ` Cambió <b>#${esc(sec.old)}</b> por <b>#${esc(sec.new)}</b>.` : " Los IDs se mostrarán cuando se liberen los Axies.";
+    const sec = T.sec[e.id], det = sec ? ` Cambió <b>${sec.news ? sec.olds.split(" ").map((x) => "#" + esc(x)).join(", ") : "#" + esc(sec.old)}</b> por <b>${sec.news ? sec.news.split(" ").map((x) => "#" + esc(x)).join(", ") : "#" + esc(sec.new)}</b>.` : " Los IDs se mostrarán cuando se liberen los Axies.";
     return `<div class="an chg">${xb(e)}<span>✏️ ${nm(e.slot)} modificó el Axie n.º ${(+e.pos || 0) + 1} de su lista.${det}</span>${why}${when(e.at)}</div>`;
   };
   const dsp = disp.map((x) => `<div class="an dsp"><span>⚠️ Disputa en la partida #${lastNums[x.id] || "—"}: ${pl(x.a)} y ${pl(x.b)} no coincidieron 3 veces sobre el resultado final de la serie.${staff() ? " Decide quién ganó:" : " La administración decidirá."}</span>${staff() ? `<span class="dbtns"><button type="button" class="hud-btn" data-dis="${x.id}|a">Ganó ${pn(x.a)}</button><button type="button" class="hud-btn" data-dis="${x.id}|b">Ganó ${pn(x.b)}</button></span>` : ""}</div>`).join("");
@@ -1449,7 +1435,7 @@ async function grantEdit(slot) {
   const p = T.players[slot] || {};
   const pr = window.modalBox({
     icon: "✏️", title: `Permitir a #${slot} ${p.name || ""} cambiar un Axie`, html: true,
-    body: `<div class="mbox-form">${T.bracket ? `<span class="hint"><b>${esc(tt("grNote"))}</b></span>` : ""}<span class="hint">El jugador podrá cambiar <b>un solo Axie</b> de su lista, una vez. Tú no verás cuál. Se publicará un anuncio para todos con tu nombre, el jugador y el motivo; cuando cambie el Axie, el anuncio dirá cuál fue modificado.</span><label for="gr-why">Motivo (obligatorio, lo verán todos)</label><textarea id="gr-why" class="text-input" rows="3" maxlength="200" placeholder="Ej: se equivocó al escribir un ID / el Axie fue vendido"></textarea><div class="err" id="gr-err"></div></div>`,
+    body: `<div class="mbox-form">${T.bracket ? `<span class="hint"><b>${esc(tt("grNote"))}</b></span>` : ""}<span class="hint">El jugador podrá cambiar <b>los Axies que necesite</b>, en cualquier orden, <b>una sola vez</b>. Tú no verás cuáles. Se publicará un anuncio para todos con tu nombre, el jugador y el motivo; cuando guarde el cambio, el anuncio dirá cuáles fueron modificados.</span><label for="gr-why">Motivo (obligatorio, lo verán todos)</label><textarea id="gr-why" class="text-input" rows="3" maxlength="200" placeholder="Ej: se equivocó al escribir un ID / el Axie fue vendido"></textarea><div class="err" id="gr-err"></div></div>`,
     buttons: [{ label: "Cancelar", kind: "dark", value: false }, { label: "Dar permiso y anunciar", kind: "gold", keep: true, onClick: async (el, done) => {
       const reason = $("gr-why").value.trim();
       if (reason.length < 3) { $("gr-err").textContent = "Escribe el motivo."; return; }
@@ -1535,7 +1521,7 @@ function renderAdmin() {
     h += `<div class="mrow2"><div class="who"><span class="num">${i}</span><div><strong>${p && p.name ? esc(p.name) : "Sin nombre"}</strong><small>${st}${own ? " · 🔐 Axies privados" : on ? " · cargado por la administración" : ""}${T.grants[i] ? (grantOk(T.grants[i]) ? " · ⏳ permiso de edición activo" : tt("grOld")) : ""}</small></div></div>${codeBox(code)}<div class="mng-btns">`;
     if (m.status === "registro" && !T.released && !own) h += T.assign[i] ? `<span class="muted">👤 Asignado a <b>${esc(T.assign[i].u)}</b> · esperando que entre</span><button type="button" class="hud-btn" data-unassign="${i}">↩️ Quitar</button>` : `<button type="button" class="hud-btn" data-assign="${i}">👤 Asignar jugador</button>`;
     if (m.status === "registro" && !T.released) h += `${own ? "" : `<button type="button" class="hud-btn" data-edit="${i}">✏️ Registrar datos</button><button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>`}<button type="button" class="hud-btn danger" data-resetcode="${i}">${own || on || T.assign[i] ? "🚪 Expulsar del torneo (borra sus datos)" : "🔁 Reiniciar código"}</button>`;
-    if (own && p && p.ready && !T.grants[i] && m.status !== "final") h += canGrant() ? `<button type="button" class="hud-btn" data-grant="${i}">✏️ Permitir cambiar un Axie</button>` : `<span class="muted grlock">${esc(tt("grLock"))}</span>`;
+    if (own && p && p.ready && !T.grants[i] && m.status !== "final") h += canGrant() ? `<button type="button" class="hud-btn" data-grant="${i}">✏️ Permitir cambiar Axies</button>` : `<span class="muted grlock">${esc(tt("grLock"))}</span>`;
     if (T.grants[i] && canGrant()) h += `<button type="button" class="hud-btn danger" data-revoke="${i}">🚫 Cancelar permiso</button>`;
     if (m.status === "progreso") h += `<button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>` + (p && p.ff ? `<button type="button" class="hud-btn" data-unff="${i}">↩ Perdonar</button>` : `<button type="button" class="hud-btn danger" data-ff="${i}">🏳️ Forfeit</button>`);
     h += "</div></div>";
