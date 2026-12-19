@@ -1049,6 +1049,7 @@ document.addEventListener("click", async (e) => {
   const tg = e.target.closest("[data-toggle]"); if (tg) toggleAccess(tg.dataset.toggle);
   const ds = e.target.closest("[data-dis]"); if (ds && staff()) { const [mid, sd] = ds.dataset.dis.split("|"); const x = T.bracket[mid]; if (x && x.dispute) resolve(x, sd); }
   const gr = e.target.closest("[data-grant]"); if (gr) grantEdit(+gr.dataset.grant);
+  const ae = e.target.closest("[data-aedit]"); if (ae) adminEdit(+ae.dataset.aedit);
   const rv2 = e.target.closest("[data-revoke]"); if (rv2) revokeGrant(+rv2.dataset.revoke);
   const cd = e.target.closest("[data-cdel]"); if (cd && canMod()) db.ref(`${base()}/chat/${cd.dataset.cdel}`).remove();
 });
@@ -1447,6 +1448,30 @@ async function grantEdit(slot) {
   });
   await pr;
 }
+// El administrador supremo cambia directamente los Axies de un jugador (ya liberados): queda anunciado a todos con el motivo
+async function adminEdit(slot) {
+  if (!isOwner || !T.released || closed()) return;
+  const old = lst((T.idsAll[slot] || {}).l), p = T.players[slot] || {};
+  if (old.length !== 10) return showErr("Aún no se cargaron los Axies de ese jugador. Espera un momento y vuelve a intentar.");
+  const pr = window.modalBox({
+    icon: "✏️", title: `Cambiar los Axies de #${slot} ${p.name || ""}`, html: true,
+    body: `<div class="mbox-form"><span class="hint">Edita los IDs (10 distintos, separados por espacios). Puedes cambiar los que quieras y en cualquier orden. Se publicará un anuncio para todos con tu nombre, el jugador, el motivo y qué Axies salieron y entraron.</span><label for="ae-ids">Los 10 Axies</label><textarea id="ae-ids" class="text-input" rows="4">${esc(old.join(" "))}</textarea><label for="ae-why">Motivo (obligatorio, lo verán todos)</label><textarea id="ae-why" class="text-input" rows="2" maxlength="200" placeholder="Ej: el jugador se equivocó al escribir un ID"></textarea><div id="ae-err" class="err"></div></div>`,
+    buttons: [{ label: "Cancelar", kind: "dark", value: false }, { label: "Guardar y anunciar", kind: "gold", keep: true, onClick: async (el, done) => {
+      const nw = parseIds($("ae-ids").value), why = $("ae-why").value.trim(), err = (t) => ($("ae-err").textContent = t);
+      if (nw.length !== 10 || new Set(nw).size !== 10) return err(`Debe haber 10 IDs distintos y hay ${nw.length}.`);
+      const out = old.filter((x) => !nw.includes(x)), inn = nw.filter((x) => !old.includes(x));
+      if (!inn.length) return err("No cambiaste ningún Axie.");
+      if (why.length < 3) return err("Escribe el motivo.");
+      el.disabled = true;
+      const cid = db.ref(`${base()}/edits`).push().key, pos = Math.max(0, old.indexOf(out[0]));
+      try {
+        await db.ref(base()).update({ [`ids/${slot}/l`]: nw, [`editsec/${cid}`]: { slot: String(slot), pos, old: out[0], new: inn[0], n: inn.length, olds: out.join(" "), news: inn.join(" ") }, [`edits/${cid}`]: { type: "change", slot: String(slot), pos, n: inn.length, by: byName(), reason: why, at: TS() } });
+        done(true);
+      } catch (e) { el.disabled = false; err("No se pudo guardar: " + ((e && e.message) || e)); }
+    } }]
+  });
+  await pr;
+}
 async function revokeGrant(slot) {
   if (!canGrant() || !T.grants[slot]) return;
   if (!(await ask({ icon: "🚫", title: "¿Cancelar el permiso de edición?", body: "El jugador ya no podrá cambiar el Axie. Se publicará un aviso de que el permiso se canceló.", okLabel: "Sí, cancelar permiso", danger: true }))) return;
@@ -1522,6 +1547,7 @@ function renderAdmin() {
     if (m.status === "registro" && !T.released && !own) h += T.assign[i] ? `<span class="muted">👤 Asignado a <b>${esc(T.assign[i].u)}</b> · esperando que entre</span><button type="button" class="hud-btn" data-unassign="${i}">↩️ Quitar</button>` : `<button type="button" class="hud-btn" data-assign="${i}">👤 Asignar jugador</button>`;
     if (m.status === "registro" && !T.released) h += `${own ? "" : `<button type="button" class="hud-btn" data-edit="${i}">✏️ Registrar datos</button><button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>`}<button type="button" class="hud-btn danger" data-resetcode="${i}">${own || on || T.assign[i] ? "🚪 Expulsar del torneo (borra sus datos)" : "🔁 Reiniciar código"}</button>`;
     if (own && p && p.ready && !T.grants[i] && m.status !== "final") h += canGrant() ? `<button type="button" class="hud-btn" data-grant="${i}">✏️ Permitir cambiar Axies</button>` : `<span class="muted grlock">${esc(tt("grLock"))}</span>`;
+    if (isOwner && T.released && p && (p.ready || p.joined) && m.status !== "final") h += `<button type="button" class="hud-btn" data-aedit="${i}">🛠️ Cambiar sus Axies (supremo)</button>`;
     if (T.grants[i] && canGrant()) h += `<button type="button" class="hud-btn danger" data-revoke="${i}">🚫 Cancelar permiso</button>`;
     if (m.status === "progreso") h += `<button type="button" class="hud-btn" data-newcode="${i}">🔑 Código nuevo</button>` + (p && p.ff ? `<button type="button" class="hud-btn" data-unff="${i}">↩ Perdonar</button>` : `<button type="button" class="hud-btn danger" data-ff="${i}">🏳️ Forfeit</button>`);
     h += "</div></div>";
