@@ -564,7 +564,7 @@ function renderForm() {
   $("btn-alert").classList.toggle("hidden", !mine.ready || !!g || closed());
   $("btn-alert").textContent = mine.alert ? "⚠️ Administración avisada" : "⚠️ Avisar que hay un error en mis Axies";
   $("f-note").textContent = g && mine.ready
-    ? `🔓 ${g.by} te dio permiso para cambiar UN Axie. Motivo: ${g.reason}. Cambia solo un ID en tu lista y pulsa «Guardar cambio»: se anunciará públicamente a todos.`
+    ? `🔓 ${g.by} te dio permiso para cambiar UN Axie. Motivo: ${g.reason}. Toca en tu equipo el Axie que quieres cambiar y luego el nuevo de tu baúl (o cambia un solo ID en tu lista) y pulsa «Guardar cambio»: se anunciará públicamente a todos.`
     : mine.byAdmin
       ? (mine.ready ? "El administrador cargó tus datos y los confirmó. Revisa que todo esté bien. Desde que entraste con tu código, tus Axies son privados: nadie más puede verlos ni editarlos."
                     : "El administrador dejó tus datos cargados. Revísalos y pulsa «Listo» cuando estés conforme. Desde que entraste con tu código, tus Axies son privados.")
@@ -595,10 +595,12 @@ async function baulAdd(ids) {
   return n;
 }
 function baulPaint() {
+  chgPaint();
   const box = $("baul"); if (!box) return;
   const show = !!uid && (!!myPW() || !!(T.meta && T.meta.test));
   box.classList.toggle("hidden", !show); if (!show) return;
   const all = baulIds(), team = parseIds($("f-ids").value), lock = $("f-ids").disabled;
+  const gm = grantMode(), oldT = T.myIds || [], swId = gm && chgPos >= 0 ? oldT[chgPos] : "", newOnes = new Set(gm ? team.filter((x, k) => oldT[k] !== x) : []); // con permiso: el elegido para cambiar y el nuevo
   $("bl-n").textContent = all.length;
   const q = baulQ.replace(/\D/g, ""), nf = all.filter(baulFav).length, list = (q ? all.filter((id) => id.includes(q)) : all).filter((id) => !baulFavOnly || baulFav(id));
   $("bl-favf").textContent = `⭐ Favoritos (${nf})`; $("bl-favf").classList.toggle("on", baulFavOnly);
@@ -607,7 +609,7 @@ function baulPaint() {
   $("bl-del").classList.toggle("hidden", !baulBulk); $("bl-del").textContent = `Quitar marcados (${baulMarks.size})`;
   $("bl-grid").innerHTML = list.length ? list.map((id) => {
     const inTeam = team.includes(id), mk = baulMarks.has(id);
-    return `<figure class="acard bl-c${inTeam ? " ok" : ""}${baulFav(id) ? " fv" : ""}${mk ? " mk" : ""}${lock && !baulBulk ? " off" : ""}" data-bid="${esc(id)}" title="${inTeam ? "En tu equipo" : "Tocar para usar"}"><img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="Axie ${esc(id)}" loading="lazy" onerror="this.style.opacity=.3"><figcaption>#${esc(id)}</figcaption>${inTeam ? '<span class="bl-tag">✔ Equipo</span>' : ""}${baulBulk ? "" : `<button type="button" class="bl-s${baulFav(id) ? " on" : ""}" data-bfav="${esc(id)}" aria-label="${baulFav(id) ? "Quitar de favoritos" : "Marcar como favorito"}" title="${baulFav(id) ? "Quitar de favoritos" : "Marcar como favorito"}">${baulFav(id) ? "★" : "☆"}</button>` + '<button type="button" class="bl-x" data-bx="' + esc(id) + '" aria-label="Quitar del baúl">✕</button>'}</figure>`;
+    return `<figure class="acard bl-c${inTeam ? " ok" : ""}${baulFav(id) ? " fv" : ""}${mk ? " mk" : ""}${gm && id === swId ? " sw" : ""}${gm && newOnes.has(id) ? " nw2" : ""}${lock && !baulBulk ? " off" : ""}" data-bid="${esc(id)}" title="${inTeam ? "En tu equipo" : "Tocar para usar"}"><img src="https://axiecdn.axieinfinity.com/axies/${esc(id)}/axie/axie-full-transparent.png" alt="Axie ${esc(id)}" loading="lazy" onerror="this.style.opacity=.3"><figcaption>#${esc(id)}</figcaption>${inTeam ? '<span class="bl-tag">✔ Equipo</span>' : ""}${baulBulk ? "" : `<button type="button" class="bl-s${baulFav(id) ? " on" : ""}" data-bfav="${esc(id)}" aria-label="${baulFav(id) ? "Quitar de favoritos" : "Marcar como favorito"}" title="${baulFav(id) ? "Quitar de favoritos" : "Marcar como favorito"}">${baulFav(id) ? "★" : "☆"}</button>` + '<button type="button" class="bl-x" data-bx="' + esc(id) + '" aria-label="Quitar del baúl">✕</button>'}</figure>`;
   }).join("") : `<p class="muted bl-empty">${all.length ? (baulFavOnly && !nf ? "Aún no tienes favoritos. Toca la ☆ de un Axie para marcarlo." : "Ningún Axie coincide con esa búsqueda.") : "Tu baúl está vacío. Añade IDs arriba, o confirma tus Axies y se guardan solos."}</p>`;
 }
 async function baulRemove(ids) {
@@ -616,9 +618,32 @@ async function baulRemove(ids) {
   const up = {}; ids.forEach((id) => { up[id] = null; });
   db.ref("chests/" + uid).update(up).catch(showErr); baulMarks.clear();
 }
+// Con permiso de la administración se cambia UN Axie y el sistema compara posición por posición: el nuevo debe ir en el lugar del que sale
+let chgPos = -1;
+const grantMode = () => { const mine = (me.slot && T.players[me.slot]) || {}; return !!(me.slot && mine.ready && myGrant() && !closed() && (T.myIds || []).length === 10); };
+const chgDiff = (t) => t.map((x, k) => (x !== (T.myIds || [])[k] ? k : -1)).filter((k) => k >= 0);
+function chgPaint() { // texto fijo junto al botón «Guardar cambio» (antes los avisos salían arriba y en el celular no se veían)
+  const el = $("chg-hint"); if (!el) return;
+  const on = grantMode(); el.classList.toggle("hidden", !on); if (!on) { chgPos = -1; return; }
+  const t = parseIds($("f-ids").value), old = T.myIds, d = chgDiff(t);
+  if (chgPos >= 0 && (d.length || t[chgPos] !== old[chgPos])) chgPos = -1;
+  const warn = d.length > 1;
+  el.classList.toggle("warn", warn);
+  el.textContent = warn ? tv("chgMany", { n: d.length }) : d.length ? tv("chgDone", { a: old[d[0]], b: t[d[0]] }) : chgPos >= 0 ? tv("chgChosen", { a: old[chgPos] }) : tt("chgPick");
+}
+function chgSwap(id, t) {
+  const old = T.myIds, i = t.indexOf(id), d = chgDiff(t), hint = (k) => { const el = $("chg-hint"); if (el) { el.textContent = tt(k); el.classList.add("warn"); el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } };
+  if (i >= 0 && old[i] !== id) { t[i] = old[i]; chgPos = -1; } // tocó el nuevo: se deshace el cambio
+  else if (d.length) return hint("chgAlready");
+  else if (i >= 0) chgPos = chgPos === i ? -1 : i; // tocó uno de su equipo: es el que quiere cambiar
+  else if (chgPos < 0) return hint("chgFirst");
+  else { t[chgPos] = id; chgPos = -1; }
+  const f = $("f-ids"); f.value = t.join(" "); f.dispatchEvent(new Event("input", { bubbles: true })); baulPaint();
+}
 function baulToggleTeam(id) {
   const f = $("f-ids"); if (f.disabled) return;
   let t = parseIds(f.value);
+  if (grantMode()) return chgSwap(id, t);
   if (t.includes(id)) t = t.filter((x) => x !== id);
   else if (t.length >= 10) { $("f-note") && ($("f-note").textContent = "Ya tienes 10 Axies. Quita uno del equipo para poner otro."); return; }
   else t.push(id);
@@ -754,18 +779,25 @@ $("btn-ready").addEventListener("click", async () => {
 // Cambio de UN Axie con permiso: se anuncia a todos, con el motivo que escribió la administración
 $("btn-change").addEventListener("click", async () => {
   const g = myGrant(), s = me.slot, old = T.myIds, nw = parseIds($("f-ids").value);
-  if (!g) return;
-  if (nw.length !== 10 || new Set(nw).size !== 10) { $("f-note").textContent = "Deja 10 IDs distintos en tu lista."; return; }
-  const diff = nw.map((x, i) => (x !== old[i] ? i : -1)).filter((i) => i >= 0);
-  if (diff.length !== 1) { $("f-note").textContent = diff.length ? `Solo puedes cambiar un Axie y modificaste ${diff.length}.` : "No cambiaste ningún Axie."; return; }
+  const warn = (body, icon, title) => window.modalBox ? window.modalBox({ icon: icon || "⚠️", title: title || tt("chgWarnT"), body, buttons: [{ label: "Entendido", kind: "gold", value: true }] }) : (window.alert(body), Promise.resolve());
+  if (!g) return warn(tv("chgFail", { e: "ya no tienes permiso de cambio" }), "⚠️", tt("chgFailT"));
+  if (nw.length !== 10 || new Set(nw).size !== 10) return warn("Deja 10 IDs distintos en tu lista.");
+  const diff = chgDiff(nw);
+  if (diff.length !== 1) return warn(diff.length ? tv("chgMany", { n: diff.length }) : tt("chgNone"));
   const pos = diff[0];
   if (!(await ask({ icon: "✏️", title: `¿Cambiar el Axie n.º ${pos + 1}?`, body: `#${old[pos]} será reemplazado por #${nw[pos]}. Se anunciará a todos que modificaste un Axie con permiso de la administración, junto con el motivo. Solo tienes un cambio.`, okLabel: "Sí, guardar el cambio" }))) return;
   const name = (T.players[s] || {}).name || "Jugador " + s;
-  db.ref(base()).update({
-    [`ids/${s}/l/${pos}`]: nw[pos], [`grants/${s}`]: null,
-    [`editsec/${g.cid}`]: { slot: String(s), pos, old: old[pos], new: nw[pos] },
-    [`edits/${g.cid}`]: { type: "change", slot: String(s), pos, by: name, reason: g.reason, at: TS() }
-  }).catch(showErr);
+  $("btn-change").disabled = true;
+  try {
+    await db.ref(base()).update({
+      [`ids/${s}/l/${pos}`]: nw[pos], [`grants/${s}`]: null,
+      [`editsec/${g.cid}`]: { slot: String(s), pos, old: old[pos], new: nw[pos] },
+      [`edits/${g.cid}`]: { type: "change", slot: String(s), pos, by: name, reason: g.reason, at: TS() }
+    });
+    chgPos = -1; baulAdd([nw[pos]]);
+    warn(tv("chgOk", { a: old[pos], b: nw[pos] }), "✅", tt("chgOkT"));
+  } catch (e) { warn(tv("chgFail", { e: (e && e.message) || e }), "⚠️", tt("chgFailT")); }
+  finally { $("btn-change").disabled = false; }
 });
 $("btn-alert").addEventListener("click", () => db.ref(`${base()}/players/${me.slot}/alert`).set(true));
 
@@ -1151,11 +1183,23 @@ async function showBans(mid) {
   await ask({ icon: "🚫", title: "Baneos de la serie", html: true, body: `<p class="muted">${state}${live ? " (leído de la sala)" : ""}</p>${rec ? '<div class="bans-two">' + side(m.a, "a") + side(m.b, "b") + "</div>" : ""}`, okLabel: "Cerrar", cancelLabel: "Volver" });
 }
 // ---------- Cara a cara entre los dos de cada serie (historial de todos los torneos, por Ronin personal) ----------
-let h2hBase = null, h2hBusy = false, h2hMaps = null;
+let h2hBase = null, h2hBusy = false, h2hMaps = null, h2hState = "idle", h2hFor = "", h2hInfo = null, h2hTries = 0;
 const h2hKind = () => (isDuo() ? "team" : "solo");
-function h2hLoad() { // los demás torneos se leen una sola vez; el actual se suma en vivo
-  if (h2hBase || h2hBusy || !window.Logros || !Logros.h2hBuild || !window.H2H) return; h2hBusy = true;
-  Logros.loadAll(db).then((ts) => { h2hBase = Logros.h2hBuild(ts.filter((t) => t.id !== tid), h2hKind()); }).catch(() => { h2hBase = new Map(); }).finally(() => { h2hBusy = false; if (tab === "bracket" && T.bracket) renderBracket(); });
+const tv = (k, v) => Object.keys(v).reduce((r, x) => r.split("{" + x + "}").join(v[x]), tt(k));
+function h2hLoad(force) { // los demás torneos se leen una sola vez; el actual se suma en vivo
+  const key = tid + ":" + h2hKind();
+  if (h2hFor !== key) { h2hFor = key; h2hBase = null; h2hInfo = null; h2hState = "idle"; h2hTries = 0; } // otro torneo u otro tipo: se vuelve a leer
+  if (force && !h2hBusy) { h2hBase = null; h2hState = "idle"; }
+  if (h2hState === "err" && !force) return; // tras un fallo solo se reintenta con el temporizador o con el botón (no en bucle)
+  if (h2hBase || h2hBusy || !window.Logros || !Logros.h2hBuild || !window.H2H) return;
+  h2hBusy = true; h2hState = "load";
+  Logros.loadAll(db, !!force).then((ts) => {
+    const others = ts.filter((t) => t.id !== tid), M = Logros.h2hBuild(others, h2hKind()), seen = new Map(); // seen: en cuántos torneos anteriores aparece cada persona o duo
+    M.forEach((r) => r.list.forEach((x) => [x.ka, x.kb].forEach((q) => { if (!seen.has(q)) seen.set(q, new Set()); seen.get(q).add(x.tid); })));
+    h2hInfo = { kindN: others.filter((t) => (t.mode === "duo") === (h2hKind() !== "solo")).length, failed: ts.failed || 0, seen };
+    h2hBase = M; h2hState = "ok";
+  }).catch(() => { h2hState = "err"; if (h2hTries++ < 2) setTimeout(() => h2hLoad(true), 6000); }) // si falla no se queda vacío: avisa y reintenta
+    .finally(() => { h2hBusy = false; if (tab === "bracket" && T.bracket) renderBracket(); });
 }
 function h2hLive() {
   const M = new Map(), m = T.meta || {};
@@ -1167,7 +1211,17 @@ const h2hShow = new Set(); // series con el winrate desplegado (se recuerda al r
 function h2hLine(m) { // franja con el winrate: escondida hasta pulsar «Ver winrate»
   if (!m.a || !m.b || !h2hMaps || !window.H2H) return "";
   const k = h2hKeys(m); if (!k) return "";
-  return `<div class="h2h-wrap" data-hw="${m.id}"${h2hShow.has(m.id) ? "" : " hidden"}>${H2H.line(Logros.h2hVs(h2hMaps, k[0], k[1]), m.id)}</div>`;
+  const vs = Logros.h2hVs(h2hMaps, k[0], k[1]);
+  return `<div class="h2h-wrap" data-hw="${m.id}"${h2hShow.has(m.id) ? "" : " hidden"}>${H2H.line(vs, m.id)}${h2hNote(m, k, vs)}</div>`;
+}
+// Aviso bajo el winrate: cargando, error, o (si no hay historial) qué se revisó y por qué no sale
+function h2hNote(m, k, vs) {
+  if (h2hState === "err") return `<div class="h2h-note err">⚠️ ${esc(tt("h2hErr"))} <button type="button" data-h2hretry>${esc(tt("h2hRetry"))}</button></div>`;
+  if (h2hState !== "ok" || !h2hInfo) return `<div class="h2h-note">⏳ ${esc(tt("h2hLoading"))}</div>`;
+  if (vs.n) return h2hInfo.failed ? `<div class="h2h-note">${esc(tv("h2hFail", { n: h2hInfo.failed }))}</div>` : "";
+  const nm = (s) => (T.players[s] || {}).name || "#" + s, ap = (q) => (h2hInfo.seen.get(q) || new Set()).size;
+  const none = [ap(k[0]) ? "" : nm(m.a), ap(k[1]) ? "" : nm(m.b)].filter(Boolean), n = h2hInfo.kindN; // quién no aparece en ningún torneo anterior
+  return `<div class="h2h-note">📚 ${esc(none.length ? tv("h2hNoHist", { who: none.join(" / "), n }) : tv("h2hRev", { n }))}${h2hInfo.failed ? " " + esc(tv("h2hFail", { n: h2hInfo.failed })) : ""}</div>`;
 }
 function h2hBtn(m) {
   if (!m.a || !m.b || !h2hMaps || !window.H2H || !h2hKeys(m)) return "";
@@ -1256,7 +1310,7 @@ function renderBracket() {
   if (!B) { $("bracket").innerHTML = '<div class="t-card"><p>Aún no hay brackets: se crean al hacer el sorteo.</p></div>'; return; }
   if (!drawDone()) { $("bracket").innerHTML = '<div class="t-card"><p>🎲 Sorteo en curso… los brackets aparecerán al terminar la carrera.</p></div>'; return; }
   const k = Math.ceil(Math.log2(n)), list = Object.values(B);
-  h2hLoad(); h2hMaps = h2hBase && window.Logros && Logros.h2hAdd ? [h2hBase, h2hLive()] : null;
+  h2hLoad(); h2hMaps = window.Logros && Logros.h2hAdd ? [h2hBase || new Map(), h2hLive()] : null;
   lastFeed = {}; list.forEach((m) => { if (m.winTo) lastFeed[m.winTo[0] + "|" + m.winTo[1]] = { from: m.id, kind: "win" }; if (m.loseTo) lastFeed[m.loseTo[0] + "|" + m.loseTo[1]] = { from: m.id, kind: "lose" }; });
   const get = (br, r) => list.filter((m) => m.br === br && m.round === r).sort((a, b) => +a.id.split("-")[1] - +b.id.split("-")[1]);
   const seq = ["W1", "L1", "W2", "L2"]; // orden de numeración: W1, L1, W2, L2, L3, W3, L4, L5, W4, L6…
@@ -1295,6 +1349,7 @@ $("bracket").addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tbd]"); if (tb) { const k = tb.dataset.tbd; bkSel = bkSel && bkSel.k === k ? null : { k }; renderBracket(); focusBk(); return; }
   if (e.target.closest("[data-bkx]")) { bkSel = null; renderBracket(); return; }
   const g = e.target.closest("[data-g]"); if (g) { const [id, side, d] = g.dataset.g.split("|"); addGame(id, side, +d); }
+  if (e.target.closest("[data-h2hretry]")) { h2hTries = 0; h2hLoad(true); renderBracket(); return; }
   const hx = e.target.closest("[data-h2hx]");
   if (hx) { // mostrar / ocultar el winrate de esa serie
     const id = hx.dataset.h2hx, on = !h2hShow.has(id), w = hx.closest(".mcard").querySelector(".h2h-wrap");
