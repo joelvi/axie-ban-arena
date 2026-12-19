@@ -602,6 +602,7 @@ function baulPaint() {
   const all = baulIds(), team = parseIds($("f-ids").value), lock = $("f-ids").disabled;
   const gm = grantMode(), oldT = T.myIds || [], swId = gm && chgPos >= 0 ? oldT[chgPos] : "", newOnes = new Set(gm ? team.filter((x, k) => oldT[k] !== x) : []); // con permiso: el elegido para cambiar y el nuevo
   $("bl-n").textContent = all.length;
+  $("bl-team").classList.toggle("hidden", !!(me.slot && (T.players[me.slot] || {}).ready)); // con los Axies confirmados ya están en el baúl y el único guardar es «Guardar cambio del Axie»
   const q = baulQ.replace(/\D/g, ""), nf = all.filter(baulFav).length, list = (q ? all.filter((id) => id.includes(q)) : all).filter((id) => !baulFavOnly || baulFav(id));
   $("bl-favf").textContent = `⭐ Favoritos (${nf})`; $("bl-favf").classList.toggle("on", baulFavOnly);
   $("bl-sel").textContent = `Equipo: ${team.length}/10`;
