@@ -778,7 +778,7 @@ $("btn-change").addEventListener("click", async () => {
   try {
     await db.ref(base()).update({
       [`ids/${s}/l`]: nw, [`grants/${s}`]: null,
-      [`editsec/${g.cid}`]: { slot: String(s), pos: Math.max(0, old.indexOf(c.out[0])), old: c.out[0], new: c.inn[0], n: c.inn.length, olds: c.out.join(" "), news: c.inn.join(" ") },
+      [`editsec/${g.cid}`]: { slot: String(s), pos: Math.max(0, old.indexOf(c.out[0])), old: c.out[0] || old[0] || "0", new: c.inn[0], n: c.inn.length, olds: c.out.join(" "), news: c.inn.join(" ") },
       [`edits/${g.cid}`]: { type: "change", slot: String(s), pos: Math.max(0, old.indexOf(c.out[0])), n: c.inn.length, by: name, reason: g.reason, at: TS() }
     });
     baulAdd(c.inn);
@@ -1465,7 +1465,7 @@ async function adminEdit(slot) {
       el.disabled = true;
       const cid = db.ref(`${base()}/edits`).push().key, pos = Math.max(0, old.indexOf(out[0]));
       try {
-        await db.ref(base()).update({ [`ids/${slot}/l`]: nw, [`editsec/${cid}`]: { slot: String(slot), pos, old: out[0], new: inn[0], n: inn.length, olds: out.join(" "), news: inn.join(" ") }, [`edits/${cid}`]: { type: "change", slot: String(slot), pos, n: inn.length, by: byName(), reason: why, at: TS() } });
+        await db.ref(base()).update({ [`ids/${slot}/l`]: nw, [`editsec/${cid}`]: { slot: String(slot), pos, old: out[0] || old[0] || "0", new: inn[0], n: inn.length, olds: out.join(" "), news: inn.join(" ") }, [`edits/${cid}`]: { type: "change", slot: String(slot), pos, n: inn.length, by: byName(), reason: why, at: TS() } });
         done(true);
       } catch (e) { el.disabled = false; err("No se pudo guardar: " + ((e && e.message) || e)); }
     } }]
