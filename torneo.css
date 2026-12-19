@@ -656,3 +656,14 @@ body{--wmax:1040px}
 .chg-hint.warn{background:rgba(239,68,68,.12);border-color:#ef4444}
 .bl-c.sw{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.75)}.bl-c.sw img{opacity:.6}
 .bl-c.nw2{border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.65)}
+/* v165 · tarjetas de jugador ordenadas: misma estructura con o sin foto, nombre en una línea, estado debajo, IDs completos */
+.pcard header{align-items:center;gap:10px 12px}
+.pcard header h3{flex:1 1 calc(100% - 130px);min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard header .pill{order:3;flex:none}
+.pcard header small{order:4}
+.pcard .focus-row{display:flex;align-items:center;gap:10px;width:100%}
+.pcard .focus-row .hud-btn{flex:1 1 auto;min-height:46px}
+.pcard .who-badge{flex:none;font-size:1.2rem}
+.pcard .acards{gap:8px}
+.pcard .acard figcaption{font-size:clamp(.56rem,1.35vw,.74rem);letter-spacing:-.4px;padding:5px 1px 6px;white-space:nowrap}
+.pbans{align-items:flex-start}
