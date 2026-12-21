@@ -4,22 +4,22 @@
   <script>try{var f=localStorage.axieSite,d=document.documentElement,sk=f==="autumn"||f==="winter",t=sk?"light":(f==="light"||f==="dark"?f:(localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")));d.dataset.theme=t;if(sk)d.dataset.skin=f;if(sk||f==="light"||f==="dark")d.dataset.forced="1"}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="favicon.ico?v=178" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=178" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=178" />
+  <link rel="icon" href="favicon.ico?v=179" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=179" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=179" />
   <title>Sala de la Fama – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=178" />
-  <link rel="stylesheet" href="torneo.css?v=178" />
-  <link rel="stylesheet" href="hall.css?v=178" />
-  <link rel="stylesheet" href="otono.css?v=178" />
-  <link rel="stylesheet" href="invierno.css?v=178" />
-  <link rel="stylesheet" href="mascota.css?v=178" />
+  <link rel="stylesheet" href="styles.css?v=179" />
+  <link rel="stylesheet" href="torneo.css?v=179" />
+  <link rel="stylesheet" href="hall.css?v=179" />
+  <link rel="stylesheet" href="otono.css?v=179" />
+  <link rel="stylesheet" href="invierno.css?v=179" />
+  <link rel="stylesheet" href="mascota.css?v=179" />
 </head>
 <body class="t-body hall-body">
   <header class="t-top">
     <a href="index.html" class="hud-btn" data-i18n="hMenu">🏠 Menú principal</a>
-    <h1><img class="top-logo" src="favicon.png?v=178" alt="" /> <span data-i18n="hallT">Sala de la Fama</span></h1>
+    <h1><img class="top-logo" src="favicon.png?v=179" alt="" /> <span data-i18n="hallT">Sala de la Fama</span></h1>
     <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button></span>
   </header>
   <p id="h-error" class="t-error hidden"></p>
@@ -55,7 +55,7 @@
         <div data-i18n-html="hHow1"><h3>2 · Cada partida ganada también suma</h3><p>Dentro de una serie, cada partida que ganas suma <b>+3</b>, aunque pierdas la serie. Así quien pelea y se lleva alguna partida también puntúa.</p></div>
         <div data-i18n-html="hHow2"><h3>3 · Sin derrotas, más puntos</h3><p>Mientras no hayas perdido ninguna serie (y hayas ganado al menos una) sumas <b>+20</b>. Si pierdes una, ese bonus se quita.</p></div>
         <div data-i18n-html="hHow3"><h3>4 · Bonus por puesto</h3><p>Se suma en cuanto lo tienes asegurado, sin esperar a que termine el torneo:</p><ul><li>Campeón <b>+100</b> · 2.º (finalista) <b>+75</b> · 3.º <b>+50</b> · 4.º <b>+25</b></li><li>Estar ya en la final de Winners o en la final de Losers asegura al menos el 3.º. Estar en la ronda anterior de Losers asegura al menos el 4.º.</li></ul></div>
-        <div data-i18n-html="hHow4"><h3>5 · Según el tipo de torneo</h3><ul><li>⚔️ <b>Clásico</b> (8 participantes, mejor de 5): puntos normales, como se explica arriba.</li><li>👑 <b>Gran Clásico</b> (16 participantes, mejor de 5, final mejor de 7): <b>×1,5</b>. Es el torneo más importante.</li><li>🤝 <b>Amistoso</b> (4 o 6 participantes, o series más cortas): puntos muy bajos y aparte. Serie ganada <b>2</b>, partida ganada <b>1</b>, sin bonos de puesto ni de invicto. Cuentan para el historial y los logros normales, pero nunca para los logros de <i>Invicto</i> ni <i>Perfección</i>.</li></ul></div>
+        <div data-i18n-html="hHow4"><h3>5 · Según el tipo de torneo</h3><ul><li>⚔️ <b>Clásico</b> (8 participantes, mejor de 5): puntos normales, como se explica arriba.</li><li>👑 <b>Gran Clásico</b> (16 participantes, mejor de 5, final mejor de 7): <b>×1,5</b>. Es el torneo más importante.</li><li>🤝 <b>Amistoso</b> (4 o 6 participantes, o series más cortas): puntos muy bajos y aparte. Serie ganada <b>2</b>, partida ganada <b>1</b>, sin bonos de puesto ni de invicto. Cuentan para el historial y los logros normales, pero nunca para los de <i>Invicto</i> ni <i>Perfección</i>. Sus trofeos van aparte: no suman a «Títulos» ni a <i>Dinastía</i>.</li></ul></div>
         <div data-i18n-html="hHow5"><h3>Ejemplo</h3><p>En un Clásico de 8, un duo invicto que gana R1, semifinal y final de Winners y espera en la Gran Final suma: (15 + 20 + 25) de series + 20 sin derrotas + 75 de finalista = 155, más 3 por cada partida ganada (9 partidas = 27), total <b>182 puntos</b>.</p></div>
         <div data-i18n-html="hHow6"><h3>Duos y requisitos</h3><ul><li>En duos los puntos y logros son de los dos. Quien juega solo en un torneo de duos cuenta como un duo de una persona.</li><li>Para sumar hace falta tener perfil con tu Ronin personal (en duos, los dos).</li><li>Cada persona se reconoce por su <b>Ronin personal</b>. Si juegas con una cuenta secundaria, tu progreso se queda en tu perfil, no en esa cuenta. Si cambias de compañero, empiezas un duo nuevo con su propio récord.</li><li>Los torneos de prueba o anteriores a los perfiles no cuentan.</li></ul></div>
         <div data-i18n-html="hHow7"><h3>Logros</h3><p>Se desbloquean <b>durante</b> el torneo, al terminar la serie que los cumple, y te llega un aviso. Los que ya tienes no se repiten, salvo los que cuentan veces (×2, ×3…). Toca un logro en la campana 🔔 o en tu perfil para ver cómo se gana.</p></div>
@@ -72,6 +72,11 @@
     <section class="h-block">
       <h3 class="h-h3" data-i18n="hChT">🏆 Campeones de los torneos</h3>
       <div id="h-champs" class="champs"></div>
+      <div id="h-frwrap" class="hidden">
+        <h4 class="h-h4" data-i18n="hFrT">🤝 Torneos amistosos</h4>
+        <p class="muted" data-i18n="hFrP">Cuentan muy poco: tienen puntos aparte y no suman a los títulos.</p>
+        <div id="h-champsf" class="champs friendly"></div>
+      </div>
     </section>
 
     <section class="h-block" id="h-h2h">
@@ -101,20 +106,20 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="i18n.js?v=178"></script>
-  <script src="music.js?v=178"></script>
-  <script src="firebase-config.js?v=178"></script>
-  <script src="site.js?v=178"></script>
-  <script src="otono.js?v=178"></script>
-  <script src="invierno.js?v=178"></script>
-  <script src="mascota.js?v=178"></script>
-  <script src="perfil.js?v=178"></script>
-  <script src="baul.js?v=178"></script>
-  <script src="nuevo.js?v=178"></script>
-  <script src="chatg.js?v=178"></script>
-  <script src="sfx.js?v=178"></script>
-  <script src="logros.js?v=178"></script>
-  <script src="h2h.js?v=178"></script>
-  <script src="hall.js?v=178"></script>
+  <script src="i18n.js?v=179"></script>
+  <script src="music.js?v=179"></script>
+  <script src="firebase-config.js?v=179"></script>
+  <script src="site.js?v=179"></script>
+  <script src="otono.js?v=179"></script>
+  <script src="invierno.js?v=179"></script>
+  <script src="mascota.js?v=179"></script>
+  <script src="perfil.js?v=179"></script>
+  <script src="baul.js?v=179"></script>
+  <script src="nuevo.js?v=179"></script>
+  <script src="chatg.js?v=179"></script>
+  <script src="sfx.js?v=179"></script>
+  <script src="logros.js?v=179"></script>
+  <script src="h2h.js?v=179"></script>
+  <script src="hall.js?v=179"></script>
 </body>
 </html>

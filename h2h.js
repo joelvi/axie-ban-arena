@@ -81,7 +81,7 @@ window.H2H = (() => {
     const brow = (ico, lbl, x, y, p) => `<div class="h2h-brow"><span class="l">${ico} ${esc(lbl)}</span><b>${x}–${y}</b><span class="h2h-bar" role="img" aria-label="${p}% – ${100 - p}%"><u style="width:${p}%"></u></span></div>`;
     const side = (k, c, ps, pg) => `<div class="h2h-side ${c}${lead === c ? " lead" : ""}"><span class="h2h-av">${av(k)}</span><b>${nm(k)}</b><span class="pc">${ps}%</span><small>⚔️ ${esc(L("h2hSerS", "series"))}</small><span class="pc2">${pg}%</span><small>🎮 ${esc(L("h2hParS", "partidas"))}</small></div>`;
     return `<div class="h2h-head">${side(vs.a, "a", vs.pa, vs.pga)}
-      <div class="h2h-score"><strong>${vs.aw}<i>–</i>${vs.bw}</strong><small>${esc(L("h2hSeries", "{n} series jugadas", { n: vs.n }))}</small></div>
+      <div class="h2h-score"><strong>${vs.aw}<i>–</i>${vs.bw}</strong><small>${esc(L("h2hSeries", "{n} series jugadas", { n: vs.n }))}</small><small class="h2h-gp">${esc(L("h2hGames", "{n} partidas jugadas", { n: vs.ag + vs.bg }))}</small></div>
       ${side(vs.b, "b", vs.pb, vs.pgb)}</div>
     <div class="h2h-bars">${brow("⚔️", L("h2hSerC", "Series"), vs.aw, vs.bw, vs.pa)}${brow("🎮", L("h2hParC", "Partidas"), vs.ag, vs.bg, vs.pga)}</div>
     <p class="h2h-hint">${esc(L("h2hHint", "El porcentaje de partidas muestra qué tan reñidas fueron las series: ganar 3–2 no es lo mismo que 3–0."))}</p>`;

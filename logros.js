@@ -67,9 +67,9 @@
     A("semi", "Semifinalista", "Llega a las semifinales de un torneo de 6 o más jugadores.", "medal3", "rare", (P) => P.semis, 1, true),
     A("nodrop", "No te rindas", "Llega a semifinales viniendo desde el Losers Bracket.", "climb", "epic", (P) => P.noRindas, 1, true),
     A("final", "Finalista", "Llega a la Gran Final.", "medal2", "epic", (P) => P.finals, 1, true),
-    A("champ", "Campeón", "Gana un torneo, del tamaño que sea.", "trophy", "epic", (P) => P.titles, 1, true),
+    A("champ", "Campeón", "Gana un torneo, del tamaño que sea.", "trophy", "epic", (P) => P.titles + P.friendlyTitles, 1, true),
     A("abyss", "Del abismo a la gloria", "Sé campeón habiendo perdido al menos una serie en el camino.", "phoenix", "epic", (P) => P.abyssTitles, 1, true),
-    A("dynasty", "Dinastía", "Gana 3 torneos.", "crown", "legendary", (P) => P.titles, 3),
+    A("dynasty", "Dinastía", "Gana 3 torneos Clásicos o Gran Clásicos (los amistosos no cuentan).", "crown", "legendary", (P) => P.titles, 3),
     A("elite16", "Élite del Gran Clásico", "Llega a semifinales en un Gran Clásico (16 jugadores, mejor de 5).", "medal3", "epic", (P) => P.semis16, 1, true),
     A("final16", "Finalista del Gran Clásico", "Juega la Gran Final de un Gran Clásico (16 jugadores).", "medal2", "legendary", (P) => P.finals16, 1, true),
     A("classic", "Campeón clásico", "Gana un torneo clásico: 8 o 16 jugadores, series al mejor de 5.", "trophy", "legendary", (P) => P.classicTitles, 1, true),
@@ -101,7 +101,7 @@
     final: ["Dúo finalista", "Lleguen a la Gran Final."],
     champ: ["Dúo campeón", "Ganen un torneo de duos, del tamaño que sea."],
     abyss: ["Del abismo, juntos", "Sean campeones habiendo perdido al menos una serie en el camino."],
-    dynasty: ["Dinastía de dos", "Ganen 3 torneos de duos como duo."],
+    dynasty: ["Dinastía de dos", "Ganen 3 torneos de duos Clásicos o Gran Clásicos (los amistosos no cuentan)."],
     elite16: ["Élite del Gran Clásico de duos", "Lleguen a semifinales en un Gran Clásico (16 duos, mejor de 5)."],
     final16: ["Finalistas del Gran Clásico de duos", "Jueguen la Gran Final de un Gran Clásico de 16 duos."],
     classic: ["Dúo campeón clásico", "Ganen un torneo clásico de duos: 8 o 16 duos, series al mejor de 5."],
@@ -115,7 +115,7 @@
   // ---------- Motor de estadísticas ----------
   const norm = (w) => String(w || "").trim().toLowerCase().replace(/^ronin:/, "0x");
   const tierOf = (t) => (t.bo === 5 && t.size === 16 ? { k: "gran", n: "Gran Clásico", w: 1.5 } : t.bo === 5 && t.size === 8 ? { k: "clasico", n: "Clásico", w: 1 } : { k: "amistoso", n: "Amistoso", w: 1 });
-  const blank = (key, name) => ({ key, name, tournaments: 0, seriesW: 0, seriesL: 0, gamesW: 0, gamesL: 0, lWins: 0, r1Wins: 0, sweeps: 0, semis: 0, semis16: 0, noRindas: 0, finals: 0, finals16: 0, titles: 0, titles16: 0, classicTitles: 0, abyssTitles: 0, unbeaten: 0, unbeaten16: 0, perfect: 0, streakMax: 0, streakNow: 0, points: 0, hist: [], ev: [], lastAt: 0 });
+  const blank = (key, name) => ({ key, name, tournaments: 0, seriesW: 0, seriesL: 0, gamesW: 0, gamesL: 0, lWins: 0, r1Wins: 0, sweeps: 0, semis: 0, semis16: 0, noRindas: 0, finals: 0, finals16: 0, titles: 0, friendlyTitles: 0, titles16: 0, classicTitles: 0, abyssTitles: 0, unbeaten: 0, unbeaten16: 0, perfect: 0, streakMax: 0, streakNow: 0, points: 0, hist: [], ev: [], lastAt: 0 });
 
   // kind: "solo" (por defecto: torneos individuales, una persona = su Ronin personal),
   //       "team" (torneos de duos: cada duo de Ronin personales es una entrada) o "dp" (torneos de duos: cada integrante suma por separado).
@@ -188,13 +188,15 @@
         if (r.nod) p.noRindas++;
         if (r.fin) { p.finals++; if (tier.k === "gran") p.finals16++; }
         if (isChamp) {
-          p.titles++; if (t.size === 16 && t.bo === 5) p.titles16++;
-          if (tier.k !== "amistoso") {
+          // Los trofeos de torneos amistosos van aparte (friendlyTitles): «titles» solo cuenta Clásicos y Gran Clásicos
+          if (tier.k === "amistoso") p.friendlyTitles++;
+          else {
+            p.titles++; if (t.size === 16 && t.bo === 5) p.titles16++;
             p.classicTitles++;
             if (r.sL === 0) { p.unbeaten++; if (t.size === 16) p.unbeaten16++; }
             if (r.gL === 0 && r.ffW === 0) p.perfect++;
           }
-          if (r.sL > 0) p.abyssTitles++;
+          if (r.sL > 0 && tier.k !== "amistoso") p.abyssTitles++;
         }
         const bonus = { campeon: 100, final: 75, "3": 50, "4": 25 }[place] || 0;
         // Puntos de las series ganadas (suben con la ronda, ver arriba); sin ninguna derrota: +20; más el bonus del puesto
@@ -231,7 +233,8 @@
         return t;
       } catch (e) { return null; }
     }));
-    return out.filter(Boolean);
+    const res = out.filter(Boolean); res.failed = out.length - res.length; // cuántos torneos no se pudieron leer
+    return res;
   }
 
   // ---------- Aviso de logro desbloqueado ----------

@@ -92,13 +92,16 @@ function renderRecords() {
   box.innerHTML = R.map((r) => `<button type="button" class="rec" data-k="${esc(r.P.key)}"><span class="rec-ico">${r.ico}</span><small>${esc(r.label)}</small><b>${esc(r.P.name)}</b><span class="rec-v">${esc(r.txt)}</span></button>`).join("");
 }
 function renderChamps() {
-  const fin = counted().filter((t) => t.status === "final" && t.champion).sort((a, b) => b.created - a.created);
-  if (!fin.length) { $("h-champs").innerHTML = `<p class="muted">${tr("hNoChamps", "Todavía no hay torneos terminados.")}</p>`; return; }
-  $("h-champs").innerHTML = fin.map((t) => {
+  const all = counted().filter((t) => t.status === "final" && t.champion).sort((a, b) => b.created - a.created);
+  const fin = all.filter((t) => tierOf(t).k !== "amistoso"), fr = all.filter((t) => tierOf(t).k === "amistoso"); // los amistosos van en su propia sección
+  $("h-frwrap").classList.toggle("hidden", !fr.length);
+  const card = (t) => {
     const tr = tierOf(t), nm = (t.players[t.champion] || {}).name || "Jugador " + t.champion, a1 = norm((t.pw || {})[t.champion]), a2 = norm((t.pw2 || {})[t.champion]), w = t.mode === "duo" ? (a1 && a2 ? [a1, a2].sort().join("+") : "") : a1;
     const r = tr.k === "gran" ? "mythic" : tr.k === "clasico" ? "legendary" : "epic";
     return `<button type="button" class="champ ${tr.k}" ${w ? `data-k="${esc(w)}"` : ""}><span class="champ-ico">${icon("trophy", r)}</span><span class="champ-tag">${tr.n} · ${t.size} ${t.mode === "duo" ? "duos" : "jugadores"}</span><b>${esc(nm)}</b><small>${esc(t.name)}</small><small>${fmtDate(t.created)}</small></button>`;
-  }).join("");
+  };
+  $("h-champsf").innerHTML = fr.map(card).join("");
+  $("h-champs").innerHTML = fin.length ? fin.map(card).join("") : `<p class="muted">${tr("hNoChamps", "Todavía no hay torneos terminados.")}</p>`;
 }
 
 function renderAchievements() {
@@ -161,7 +164,7 @@ function profile(key) {
   const hist = P.hist.map((h) => `<div class="hi ${h.tier}"><span class="hi-t"><b>${esc(h.name)}</b><small>${h.tierName} · ${tr("hPlayers", h.size + " jugadores", { n: h.size })} · ${fmtDate(h.created)}</small></span><span class="hi-p">${PLACE[h.place] || (h.status === "final" ? tr("hPlPart", "Participó") : tr("hPlLive", "En curso"))}</span><span class="hi-s">${h.sW}-${h.sL}</span><span class="hi-pts">+${h.pts}</span></div>`).join("");
   $("h-pf").innerHTML = `<button type="button" class="pf-x close-x" id="pf-x" aria-label="Cerrar">✕</button>
     <header class="pf-head">${avatar(P, "huge")}<div><h2>${esc(P.name)}</h2>${P.members ? `<code title="${esc(P.members.join(" + "))}">${P.members.map(short).join(" + ")}</code>` : `<code title="${esc(P.key)}">${esc(short(P.key))}</code>`}<div class="pf-pts"><b>${P.points}</b> ${tr("hPfPts", "puntos")}${duoView ? "" : ` · ${tr("hPfAch", done.length + "/" + ACH.length + " logros", { a: done.length, b: ACH.length })}`}</div></div></header>
-    <div class="pf-stats">${stat("🏆", P.titles, tr("hPfTit", "Títulos"))}${stat("🥈", P.finals, tr("hPfFin", "Finales"))}${stat("🎖️", P.semis, tr("hPfSemi", "Semifinales"))}${stat("⚔️", `${P.seriesW}-${P.seriesL}`, tr("hPfSer", "Series"))}${stat("🎮", `${P.gamesW}-${P.gamesL}`, tr("hPfGam", "Partidas"))}${stat("📈", wr + "%", tr("hPfWin", "Victorias"))}${stat("🔥", P.streakMax, tr("hPfStreak", "Mejor racha"))}${stat("🔄", P.lWins, tr("hPfComeb", "Remontadas"))}</div>
+    <div class="pf-stats">${stat("🏆", P.titles, tr("hPfTit", "Títulos"))}${P.friendlyTitles ? stat("🤝", P.friendlyTitles, tr("hPfFr", "Amistosos")) : ""}${stat("🥈", P.finals, tr("hPfFin", "Finales"))}${stat("🎖️", P.semis, tr("hPfSemi", "Semifinales"))}${stat("⚔️", `${P.seriesW}-${P.seriesL}`, tr("hPfSer", "Series"))}${stat("🎮", `${P.gamesW}-${P.gamesL}`, tr("hPfGam", "Partidas"))}${stat("📈", wr + "%", tr("hPfWin", "Victorias"))}${stat("🔥", P.streakMax, tr("hPfStreak", "Mejor racha"))}${stat("🔄", P.lWins, tr("hPfComeb", "Remontadas"))}</div>
     ${rivalsHTML(key)}
     ${duoView ? "" : `<h3 class="h-h3">${tr("hPfAchT", "🎖️ Logros")}</h3><div class="pa-grid">${grid}</div>`}
     <h3 class="h-h3">${tr("hPfHist", "📜 Historial")}</h3><div class="hist">${hist || `<p class="muted">${tr("hPfNone", "Sin torneos todavía.")}</p>`}</div>`;
