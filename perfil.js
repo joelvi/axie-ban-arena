@@ -134,6 +134,7 @@
     const s = document.createElement("style"); s.id = "pf-css";
     s.textContent = `.pf-btn{position:relative}.pf-btn.ok::after{content:"";position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid var(--surface,#121a2b)}
 .pf-card{width:min(440px,100%);max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:10px;position:relative}
+.pf-sup{margin:4px 0;padding:12px;border:1px solid var(--gold,#f2c14e);border-radius:14px;display:grid;gap:8px;background:rgba(242,193,78,.07)}.pf-sup h4{margin:0 0 2px;font-size:.95rem;color:var(--gold,#f2c14e)}
 .pf-card h3{font:800 1.2rem Montserrat,sans-serif;padding-right:28px}.pf-x{position:absolute;top:10px;right:12px;background:none;border:0;font-size:1.1rem;color:inherit}
 .pf-why{background:rgba(242,193,78,.12);border:1px solid var(--line,rgba(242,193,78,.3));border-radius:10px;padding:9px 11px;font-size:.9rem;line-height:1.45}
 .pf-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pf-tabs button{padding:9px;border-radius:10px;border:1px solid var(--line,rgba(242,193,78,.3));background:transparent;font-weight:700}
@@ -170,11 +171,17 @@
       const keep = () => ["u", "p", "e", "r", "i"].forEach((k) => { const el = $("pf-" + k); if (el) f[k] = el.value; });
       const val = (k) => esc(f[k] || "");
       const note = (t, ok) => { const el = $("pf-err"); if (el) { el.textContent = t || ""; el.className = ok ? "pf-ok" : "pf-err"; } };
+      // Menú del administrador supremo: solo aparece si tu cuenta de Google es la del dueño (las reglas de Firebase lo comprueban de verdad)
+      const supMenu = () => {
+        const u = window.firebase && firebase.apps && firebase.apps.length ? firebase.auth().currentUser : null;
+        if (!u || u.isAnonymous || u.uid !== "qzZ5O79UU5eiNfvikWCs6HW0JFm2") return "";
+        return '<div class="pf-sup"><h4>👑 Administrador supremo</h4><button type="button" class="action-pill dark" data-a="s-theme">🎨 Tema del sitio</button><a class="action-pill dark" style="text-align:center;text-decoration:none" href="admin.html">📊 Visitantes</a><button type="button" class="action-pill dark" data-a="s-backup">💾 Descargar respaldo</button><button type="button" class="action-pill dark" data-a="s-check">🩺 Revisar los datos</button></div>';
+      };
       const wrap = (inner) => `<div class="modal-card pf-card"><button type="button" class="pf-x" data-a="x" aria-label="Cerrar">✕</button>${inner}</div>`;
       const googleBtn = '<div class="pf-or">o</div><button type="button" class="action-pill dark" data-a="g">🔵 Continuar con Google</button>';
       const view = () => {
         if (mode === "me") {
-          return wrap(`<h3>👤 ${esc(S.prof.u)}</h3><div class="pf-av"><span class="avbox">${myAvatar() ? avHtml(myAvatar()) : "👤"}</span><button type="button" class="action-pill gold" data-a="avatar">🖼️ ${myAvatar() ? "Cambiar mi foto" : "Poner foto de perfil"}</button></div><div class="pf-me"><div class="row"><span><small>Tu Ronin personal</small><br><code>${esc(S.prof.pw)}</code></span><button type="button" class="mini-btn" data-a="cp">Copiar</button></div><p class="muted" style="font-size:.85rem;line-height:1.45">Tu progreso en la Sala de la Fama se guarda con esta Ronin, juegues con la cuenta que juegues. Si necesitas cambiarla, pídeselo al administrador supremo.</p></div><button type="button" class="action-pill gold" data-a="baul" id="pf-baul">🧰 Mi baúl de Axies</button><a class="action-pill gold" style="text-align:center;text-decoration:none" href="hall.html">🏛️ Ver mi Sala de la Fama</a><button type="button" class="action-pill dark" data-a="out">Cerrar sesión</button><p id="pf-err" class="pf-err"></p>`);
+          return wrap(`<h3>👤 ${esc(S.prof.u)}</h3><div class="pf-av"><span class="avbox">${myAvatar() ? avHtml(myAvatar()) : "👤"}</span><button type="button" class="action-pill gold" data-a="avatar">🖼️ ${myAvatar() ? "Cambiar mi foto" : "Poner foto de perfil"}</button></div><div class="pf-me"><div class="row"><span><small>Tu Ronin personal</small><br><code>${esc(S.prof.pw)}</code></span><button type="button" class="mini-btn" data-a="cp">Copiar</button></div><p class="muted" style="font-size:.85rem;line-height:1.45">Tu progreso en la Sala de la Fama se guarda con esta Ronin, juegues con la cuenta que juegues. Si necesitas cambiarla, pídeselo al administrador supremo.</p></div><button type="button" class="action-pill gold" data-a="baul" id="pf-baul">🧰 Mi baúl de Axies</button><a class="action-pill gold" style="text-align:center;text-decoration:none" href="hall.html">🏛️ Ver mi Sala de la Fama</a>${supMenu()}<button type="button" class="action-pill dark" data-a="out">Cerrar sesión</button><p id="pf-err" class="pf-err"></p>`);
         }
         if (mode === "done") { // sesión iniciada (p. ej. con Google) pero sin usuario ni Ronin
           return wrap(`<h3>✨ Un último paso</h3>${why ? `<p class="pf-why">${esc(why)}</p>` : ""}<div class="mbox-form"><label for="pf-u">Elige tu usuario</label><input id="pf-u" class="text-input" maxlength="16" autocomplete="username" value="${val("u")}" placeholder="Tu usuario"><small>3 a 16 caracteres: letras, números o _. Es el nombre con el que te encuentra tu compañero en los duos.</small><label for="pf-r">Tu Ronin personal</label><input id="pf-r" class="text-input" autocomplete="off" value="${val("r")}" placeholder="ronin:0x…"><small>Tu cuenta real: ahí se guarda tu progreso en la Sala de la Fama, aunque juegues con una cuenta secundaria. No se puede cambiar después.</small><div id="pf-err" class="pf-err"></div></div><button type="button" class="action-pill gold" data-a="fin">Guardar mi perfil</button><button type="button" class="linkbtn" data-a="out">Cerrar sesión</button>`);
@@ -199,6 +206,13 @@
         if (a === "x") return close(false);
         if (a === "avatar") { close(false); setTimeout(() => window.Baul && Baul.pickAvatar(), 60); return; }
         if (a === "baul") { close(false); setTimeout(() => window.Baul && Baul.open(), 60); return; }
+        if (a === "s-theme") { close(false); setTimeout(() => window.siteThemePicker && window.siteThemePicker(), 60); return; }
+        if (a === "s-backup" || a === "s-check") {
+          close(false);
+          const run2 = () => window.Duenio && Duenio[a === "s-backup" ? "backup" : "check"](firebase.database());
+          if (window.Duenio) return setTimeout(run2, 60);
+          const sc = document.createElement("script"), v = ((document.querySelector('script[src*="perfil.js"]') || {}).src || "").match(/v=\d+/); sc.src = "duenio.js" + (v ? "?" + v[0] : ""); sc.onload = () => setTimeout(run2, 60); document.head.appendChild(sc); return;
+        }
         if (a === "m-up" || a === "m-in") { mode = a === "m-up" ? "up" : "in"; return paintView(); }
         if (a === "cp") { try { await navigator.clipboard.writeText(S.prof.pw); b.textContent = "✅"; } catch (x) { window.prompt("Tu Ronin:", S.prof.pw); } return; }
         if (a === "out") return run(async () => { try { localStorage.removeItem("axieWallet"); } catch (x) {} await A().signOut(); });

@@ -318,6 +318,7 @@
       ] });
     pr.then(() => { trial = null; apply(); }); // al cerrar vuelve a lo que está guardado
   }
+  window.siteThemePicker = picker;
   document.addEventListener("click", (e) => { if (e.target.closest("[data-themepick]")) picker(); });
   const init = () => { apply(); watch(); setTimeout(watch, 1500); };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", init) : init();
