@@ -53,6 +53,10 @@ $("btn-google").addEventListener("click", () => firebase.auth().signInWithPopup(
 $("btn-out").addEventListener("click", () => firebase.auth().signOut().then(() => location.reload()));
 $("btn-copy-uid").addEventListener("click", () => (navigator.clipboard ? navigator.clipboard.writeText($("a-uidv").textContent) : Promise.reject()).catch(() => window.prompt("UID:", $("a-uidv").textContent)));
 
+$("btn-theme").addEventListener("click", () => window.siteThemePicker && window.siteThemePicker());
+$("btn-backup").addEventListener("click", () => window.Duenio && Duenio.backup(firebase.database()));
+$("btn-check").addEventListener("click", () => window.Duenio && Duenio.check(firebase.database()));
+
 window.authReady.catch((e) => msg(authMsg(e)));
 if (typeof firebase !== "undefined" && firebase.apps.length) {
   firebase.auth().onAuthStateChanged((u) => { if (u && !u.isAnonymous) start(u); });

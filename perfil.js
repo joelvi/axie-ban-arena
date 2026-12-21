@@ -134,7 +134,6 @@
     const s = document.createElement("style"); s.id = "pf-css";
     s.textContent = `.pf-btn{position:relative}.pf-btn.ok::after{content:"";position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid var(--surface,#121a2b)}
 .pf-card{width:min(440px,100%);max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:10px;position:relative}
-.pf-sup{margin:4px 0;padding:12px;border:1px solid var(--gold,#f2c14e);border-radius:14px;display:grid;gap:8px;background:rgba(242,193,78,.07)}.pf-sup h4{margin:0 0 2px;font-size:.95rem;color:var(--gold,#f2c14e)}
 .pf-card h3{font:800 1.2rem Montserrat,sans-serif;padding-right:28px}.pf-x{position:absolute;top:10px;right:12px;background:none;border:0;font-size:1.1rem;color:inherit}
 .pf-why{background:rgba(242,193,78,.12);border:1px solid var(--line,rgba(242,193,78,.3));border-radius:10px;padding:9px 11px;font-size:.9rem;line-height:1.45}
 .pf-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pf-tabs button{padding:9px;border-radius:10px;border:1px solid var(--line,rgba(242,193,78,.3));background:transparent;font-weight:700}
@@ -175,7 +174,7 @@
       const supMenu = () => {
         const u = window.firebase && firebase.apps && firebase.apps.length ? firebase.auth().currentUser : null;
         if (!u || u.isAnonymous || u.uid !== "qzZ5O79UU5eiNfvikWCs6HW0JFm2") return "";
-        return '<div class="pf-sup"><h4>👑 Administrador supremo</h4><button type="button" class="action-pill dark" data-a="s-theme">🎨 Tema del sitio</button><a class="action-pill dark" style="text-align:center;text-decoration:none" href="admin.html">📊 Visitantes</a><button type="button" class="action-pill dark" data-a="s-backup">💾 Descargar respaldo</button><button type="button" class="action-pill dark" data-a="s-check">🩺 Revisar los datos</button></div>';
+        return '<a class="action-pill dark" style="text-align:center;text-decoration:none" href="admin.html">👑 Panel de administrador supremo</a>';
       };
       const wrap = (inner) => `<div class="modal-card pf-card"><button type="button" class="pf-x" data-a="x" aria-label="Cerrar">✕</button>${inner}</div>`;
       const googleBtn = '<div class="pf-or">o</div><button type="button" class="action-pill dark" data-a="g">🔵 Continuar con Google</button>';
@@ -206,13 +205,6 @@
         if (a === "x") return close(false);
         if (a === "avatar") { close(false); setTimeout(() => window.Baul && Baul.pickAvatar(), 60); return; }
         if (a === "baul") { close(false); setTimeout(() => window.Baul && Baul.open(), 60); return; }
-        if (a === "s-theme") { close(false); setTimeout(() => window.siteThemePicker && window.siteThemePicker(), 60); return; }
-        if (a === "s-backup" || a === "s-check") {
-          close(false);
-          const run2 = () => window.Duenio && Duenio[a === "s-backup" ? "backup" : "check"](firebase.database());
-          if (window.Duenio) return setTimeout(run2, 60);
-          const sc = document.createElement("script"), v = ((document.querySelector('script[src*="perfil.js"]') || {}).src || "").match(/v=\d+/); sc.src = "duenio.js" + (v ? "?" + v[0] : ""); sc.onload = () => setTimeout(run2, 60); document.head.appendChild(sc); return;
-        }
         if (a === "m-up" || a === "m-in") { mode = a === "m-up" ? "up" : "in"; return paintView(); }
         if (a === "cp") { try { await navigator.clipboard.writeText(S.prof.pw); b.textContent = "✅"; } catch (x) { window.prompt("Tu Ronin:", S.prof.pw); } return; }
         if (a === "out") return run(async () => { try { localStorage.removeItem("axieWallet"); } catch (x) {} await A().signOut(); });

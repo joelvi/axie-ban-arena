@@ -5,15 +5,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
-    <link rel="icon" href="favicon.ico?v=174" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=174" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=174" />
+    <link rel="icon" href="favicon.ico?v=175" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=175" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=175" />
   <title>Panel del dueño – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=174" />
-  <link rel="stylesheet" href="torneo.css?v=174" />
-  <link rel="stylesheet" href="otono.css?v=174" />
-  <link rel="stylesheet" href="invierno.css?v=174" />
+  <link rel="stylesheet" href="styles.css?v=175" />
+  <link rel="stylesheet" href="torneo.css?v=175" />
+  <link rel="stylesheet" href="otono.css?v=175" />
+  <link rel="stylesheet" href="invierno.css?v=175" />
   <style>
     .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
     .stat{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:12px}
@@ -50,6 +50,13 @@
     </section>
     <section id="a-data" class="hidden" style="display:grid;gap:16px">
       <div class="t-card">
+        <h3>🛠️ Poderes del administrador supremo</h3>
+        <p class="muted">Ninguno de los dos últimos cambia datos.</p>
+        <div class="cf-go"><button type="button" id="btn-theme" class="action-pill gold">🎨 Tema del sitio</button>
+        <button type="button" id="btn-backup" class="action-pill gold">💾 Descargar respaldo</button>
+        <button type="button" id="btn-check" class="action-pill dark">🩺 Revisar los datos</button></div>
+      </div>
+      <div class="t-card">
         <h3>🛡️ Administradores autorizados</h3>
         <p class="muted">Quien tenga uno de estos códigos puede crear torneos y administrarlos por completo, pero no borrarlos. Si quitas un acceso, esa persona deja de poder crear torneos y administrar los suyos.</p>
         <div class="paste-row"><input id="o-name" class="text-input" maxlength="20" placeholder="Nombre del administrador (máx. 20)" /><button type="button" id="o-add" class="mini-btn">Crear código</button></div>
@@ -85,11 +92,12 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=174"></script>
-  <script src="site.js?v=174"></script>
-  <script src="otono.js?v=174"></script>
-  <script src="invierno.js?v=174"></script>
-  <script src="music.js?v=174"></script>
-  <script src="admin.js?v=174"></script>
+  <script src="firebase-config.js?v=175"></script>
+  <script src="site.js?v=175"></script>
+  <script src="otono.js?v=175"></script>
+  <script src="invierno.js?v=175"></script>
+  <script src="music.js?v=175"></script>
+  <script src="duenio.js?v=175"></script>
+  <script src="admin.js?v=175"></script>
 </body>
 </html>
