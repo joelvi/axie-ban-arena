@@ -23,7 +23,7 @@
 .gc-last{margin:8px 0 0;padding:9px 12px;border-radius:12px;background:rgba(127,127,127,.14);font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .gc-last b{color:var(--gold,#f2c14e)}
 .chat-card .action-pill{position:relative}.chat-card .gc-n{top:-10px;right:-6px}
-@media (max-width:700px){.gc-top{display:none!important}#gc-fab{height:56px;padding:0 18px 0 14px;font-size:1rem}#gc-fab.mini{width:56px;padding:0}}
+@media (max-width:700px){body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}.arena-wrapper{padding-bottom:12px}.gc-top{display:none!important}#gc-fab{height:56px;padding:0 18px 0 14px;font-size:1rem}#gc-fab.mini{width:56px;padding:0}}
 #gc{position:fixed;right:14px;bottom:90px;z-index:1000;width:min(400px,calc(100vw - 20px));height:min(580px,calc(100vh - 110px));display:none;flex-direction:column;border-radius:20px;border:2px solid var(--gold,#f2c14e);background:var(--surface,#121a2b);color:var(--text,#e8edf7);box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden;font-family:Inter,system-ui,sans-serif}
 .t-body #gc{bottom:170px;height:min(540px,calc(100vh - 190px))}
 #gc.on{display:flex}
