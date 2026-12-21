@@ -3,7 +3,7 @@
    que el administrador supremo elige para todos con el botón 🎨. Claro y oscuro quedan intactos. */
 
 /* El botón ☀️/🌙 no hace falta cuando el administrador fijó un tema para todos */
-:root[data-forced] [data-theme-toggle]{display:none!important}
+:root[data-forced] [data-theme-toggle]{display:none!important} /* con otoño o navidad el botón sí se ve: cada jugador elige claro u oscuro */
 
 /* ---------- Colores ---------- */
 :root[data-skin="autumn"]{background:#f6c9a6}
@@ -82,3 +82,33 @@
   #otono-fx i{will-change:auto}
   #otono-fx i svg{animation:none}
 }
+
+/* ---------- Versión OSCURA (Bosque de otoño nocturno): misma temporada, de noche. Cada jugador elige claro u oscuro con el botón ☀️/🌙 ---------- */
+:root[data-skin="autumn"][data-theme="dark"]{background:#1c1116;
+  --sh:0,0,0;--k:1;--wh:255,255,255;--on-gold:#2a1308;--topbar:rgba(28,17,22,.92);--glow:#3a2024;--glow2:#2c181d;
+  --bg:#1c1116;--surface:rgba(46,28,35,.94);--surface-2:rgba(60,36,44,.96);--text:#f7e8dc;--muted:#d1b09c;--gold:#f0a050;--ink:#2a1308;
+  --panel:rgba(46,28,35,.94);--line:rgba(240,160,80,.38);--line-soft:rgba(255,255,255,.12);--red:#f87171;--ok:#4ade80;--info:#7db4f5;color-scheme:dark}
+:root[data-skin="autumn"][data-theme="dark"] #lobby{background:linear-gradient(rgba(20,10,14,.62),rgba(20,10,14,.62)),url(otono-copa.svg) 0 0/100% 100% no-repeat,url(otono-fondo.svg) 0 0/100% 100% no-repeat}
+:root[data-skin="autumn"][data-theme="dark"] #summary-modal,:root[data-skin="autumn"][data-theme="dark"] #match-modal{background:#1c1116}
+:root[data-skin="autumn"][data-theme="dark"] .overlay-modal{background:rgba(20,10,14,.82)}
+:root[data-skin="autumn"][data-theme="dark"] #h-modal{background:rgba(0,0,0,.6)}
+:root[data-skin="autumn"][data-theme="dark"] .t-tabs{background:linear-gradient(rgba(28,17,22,.94) 70%,transparent)}
+:root[data-skin="autumn"][data-theme="dark"] .home .menu-ico{background:rgba(255,255,255,.08)}
+:root[data-skin="autumn"][data-theme="dark"] .mbox-card{background:rgba(60,36,44,.96);color:#f7e8dc}
+:root[data-skin="autumn"][data-theme="dark"] .mbox-card h3,:root[data-skin="autumn"][data-theme="dark"] .mbox-body,:root[data-skin="autumn"][data-theme="dark"] .mbox-form .chk{color:#f7e8dc}
+:root[data-skin="autumn"][data-theme="dark"] .mbox-form label{color:#f0a050}
+:root[data-skin="autumn"][data-theme="dark"] .mbox-body code{background:rgba(255,255,255,.1);color:#f7e8dc}
+:root[data-skin="autumn"][data-theme="dark"] .text-input{background:rgba(255,255,255,.07);color:#f7e8dc}
+:root[data-skin="autumn"][data-theme="dark"] .action-pill.dark{background:rgba(255,255,255,.1);color:#f7e8dc}
+:root[data-skin="autumn"][data-theme="dark"] .t-body .hud-btn{background:rgba(255,255,255,.08);color:#f7e8dc}
+:root[data-skin="autumn"][data-theme="dark"] .hcard{background:rgba(46,28,35,.94)}
+:root[data-skin="autumn"][data-theme="dark"] .hhead{background:rgba(255,255,255,.07)}
+:root[data-skin="autumn"][data-theme="dark"] .hscore{background:rgba(255,255,255,.1);color:#f7e8dc}
+:root[data-skin="autumn"][data-theme="dark"] .gate{background:rgba(255,255,255,.07)}
+:root[data-skin="autumn"][data-theme="dark"] .pwbox code{color:#f0a050}
+:root[data-skin="autumn"][data-theme="dark"] .chat-fab{background:linear-gradient(180deg,rgba(60,36,44,.96),rgba(46,28,35,.94))}
+/* El paisaje se oscurece (noche) y la luz de la mañana se apaga */
+:root[data-skin="autumn"][data-theme="dark"] #otono-bg .sc,:root[data-skin="autumn"][data-theme="dark"] #otono-bg .cn{filter:brightness(.42) saturate(.85)}
+:root[data-skin="autumn"][data-theme="dark"] #otono-bg .rays{display:none}
+:root[data-skin="autumn"][data-theme="dark"] #otono-bg::after{background:linear-gradient(180deg,rgba(0,0,0,.25) 0,rgba(0,0,0,.12) 40%,rgba(0,0,0,0) 70%)}
+@media (max-width:700px){:root[data-skin="autumn"][data-theme="dark"] #lobby{background-size:100% 100%,320% 100%,100% 100%;background-position:0 0,50% 0,0 0}}

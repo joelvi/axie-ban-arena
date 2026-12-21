@@ -233,10 +233,11 @@
   const own = () => get("axieTheme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
   const apply = () => {
     const f = trial !== null ? (trial === "free" ? null : trial) : (mine && reg() ? mine : forced);
-    const t = f ? (SKINS.indexOf(f) >= 0 ? "light" : f) : own();
+    const sk = SKINS.indexOf(f) >= 0; // con un tema de temporada, cada persona elige su versión clara u oscura
+    const t = f ? (sk ? (get("axieSkinMode") === "dark" ? "dark" : "light") : f) : own();
     root.dataset.theme = t;
-    if (SKINS.indexOf(f) >= 0) root.dataset.skin = f; else delete root.dataset.skin;
-    if (f) root.dataset.forced = "1"; else delete root.dataset.forced;
+    if (sk) root.dataset.skin = f; else delete root.dataset.skin;
+    if (f && !sk) root.dataset.forced = "1"; else delete root.dataset.forced;
     document.querySelectorAll("[data-theme-toggle]").forEach((b) => {
       b.textContent = t === "light" ? "🌙" : "☀️";
       b.title = t === "light" ? "Cambiar a modo oscuro" : "Cambiar a modo claro";
@@ -246,6 +247,7 @@
   document.addEventListener("click", (e) => {
     if (!e.target.closest("[data-theme-toggle]")) return;
     const next = (root.dataset.theme || "dark") === "light" ? "dark" : "light";
+    if (root.dataset.skin) { put("axieSkinMode", next); apply(); return; } // otoño / navidad: claro u oscuro a elección de cada jugador
     if (root.dataset.forced && !reg()) return; // el administrador fijó el tema (los registrados pueden cambiarlo)
     if (root.dataset.forced) saveMine(next); else put("axieTheme", next);
     apply();
