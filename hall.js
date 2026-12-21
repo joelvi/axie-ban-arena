@@ -107,14 +107,14 @@ function renderChamps() {
 function renderAchievements() {
   const solo = md === "solo", C = cur();
   const total = C.size || 1, MP = solo && mine ? ALL.get(mine) : null, ev = MP ? Object.fromEntries(evaluate(MP).map((r) => [r.a.id, r])) : {};
-  $("h-rarf").innerHTML = ['all', ...Object.keys(RAR)].map((k) => `<button type="button" class="rf${rarF === k ? " on" : ""}" data-r="${k}"${k !== "all" ? ` style="--rc:${RAR[k].c}"` : ""}>${k === "all" ? "Todos" : RAR[k].n}</button>`).join("");
-  $("h-mine").innerHTML = !solo ? "Aquí se cuentan los logros de los duos. Toca un duo del ranking para ver los suyos." : MP ? `Mostrando tu progreso como <b>${esc(MP.name)}</b> · ${doneList(MP).length} de ${ACH.length} logros. ${window.Perfil && Perfil.has() ? "" : '<button type="button" class="linkbtn" id="h-unw">Cambiar wallet</button>'}`
-    : `<span>Para ver tu progreso, entra con tu perfil (el botón 👤 de arriba) o escribe tu Ronin personal:</span> <span class="wl"><input id="h-wal" class="text-input" placeholder="ronin:… o 0x…" /><button type="button" class="mini-btn" id="h-setw">Ver</button></span>`;
+  $("h-rarf").innerHTML = ['all', ...Object.keys(RAR)].map((k) => `<button type="button" class="rf${rarF === k ? " on" : ""}" data-r="${k}"${k !== "all" ? ` style="--rc:${RAR[k].c}"` : ""}>${k === "all" ? tr("hAchAll", "Todos") : RAR[k].n}</button>`).join("");
+  $("h-mine").innerHTML = !solo ? tr("hAchDuoNote", "Aquí se cuentan los logros de los duos. Toca un duo del ranking para ver los suyos.") : MP ? `${tr("hAchShowing", "Mostrando tu progreso como", {})} <b>${esc(MP.name)}</b> · ${tr("hAchOf", "{a} de {b} logros.", { a: doneList(MP).length, b: ACH.length })} ${window.Perfil && Perfil.has() ? "" : `<button type="button" class="linkbtn" id="h-unw">${tr("hAchChange", "Cambiar wallet")}</button>`}`
+    : `<span>${tr("hAchLogin", "Para ver tu progreso, entra con tu perfil (el botón 👤 de arriba) o escribe tu Ronin personal:")}</span> <span class="wl"><input id="h-wal" class="text-input" placeholder="ronin:… o 0x…" /><button type="button" class="mini-btn" id="h-setw">${tr("hAchSee", "Ver")}</button></span>`;
   const list = ACH.filter((a) => rarF === "all" || a.r === rarF).sort((a, b) => RAR[a.r].w - RAR[b.r].w);
   $("h-ach").innerHTML = list.map((a) => {
     const holders = [...C.values()].filter((P) => a.v(P) >= a.t).length, pct = Math.round((holders / total) * 100), r = ev[a.id], R = RAR[a.r];
     const prog = r && !r.done && a.t > 1 ? `<div class="bar"><i style="width:${Math.min(100, (r.v / a.t) * 100)}%"></i></div><small>${r.v}/${a.t}</small>` : "";
-    return `<article class="ach ${a.r}${r && r.done ? " got" : MP ? " lock" : ""}" style="--rc:${R.c}"><div class="ach-ic">${icon(a.g, a.r, MP && !(r && r.done))}</div><div><span class="ach-r">${R.n}</span><b>${esc(a.name)}${r && r.done && a.cnt && r.v > 1 ? `<em>×${r.v}</em>` : ""}</b><p>${esc(a.desc)}</p>${prog}<small class="ach-h">${holders ? `🧑 ${holders} jugador${holders === 1 ? "" : "es"} (${pct}%)` : "Nadie lo ha conseguido todavía"}</small></div></article>`;
+    return `<article class="ach ${a.r}${r && r.done ? " got" : MP ? " lock" : ""}" style="--rc:${R.c}"><div class="ach-ic">${icon(a.g, a.r, MP && !(r && r.done))}</div><div><span class="ach-r">${R.n}</span><b>${esc(a.name)}${r && r.done && a.cnt && r.v > 1 ? `<em>×${r.v}</em>` : ""}</b><p>${esc(a.desc)}</p>${prog}<small class="ach-h">${holders ? `🧑 ${tr(holders === 1 ? "hAchHold1" : "hAchHoldN", holders === 1 ? "{n} jugador ({p}%)" : "{n} jugadores ({p}%)", { n: holders, p: pct })}` : tr("hAchNone", "Nadie lo ha conseguido todavía")}</small></div></article>`;
   }).join("");
 }
 
