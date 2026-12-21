@@ -74,3 +74,44 @@
   #inv-fx i{filter:none;will-change:auto}
   #inv-fx i svg{animation:none}
 }
+
+/* ---------- Versión OSCURA (Noche navideña): misma temporada, de noche. Cada jugador elige claro u oscuro con el botón ☀️/🌙 ---------- */
+:root[data-skin="winter"][data-theme="dark"]{background:#0d1430;
+  --sh:0,0,0;--k:1;--wh:255,255,255;--on-gold:#1a1200;--topbar:rgba(13,20,48,.92);--glow:#1c2a5c;--glow2:#162248;
+  --bg:#0d1430;--surface:rgba(22,31,68,.94);--surface-2:rgba(30,42,88,.96);--text:#eaeeff;--muted:#aab7e2;--gold:#f2c14e;--ink:#1a1200;
+  --panel:rgba(22,31,68,.94);--line:rgba(242,193,78,.34);--line-soft:rgba(255,255,255,.12);--red:#f87171;--ok:#4ade80;--info:#7db4f5;color-scheme:dark}
+:root[data-skin="winter"][data-theme="dark"] #lobby{background:linear-gradient(rgba(8,12,34,.6),rgba(8,12,34,.6)),url(invierno-copa.svg) 0 0/100% 100% no-repeat,url(invierno-fondo.svg) 0 0/100% 100% no-repeat}
+:root[data-skin="winter"][data-theme="dark"] #summary-modal,:root[data-skin="winter"][data-theme="dark"] #match-modal{background:#0d1430}
+:root[data-skin="winter"][data-theme="dark"] .overlay-modal{background:rgba(8,12,34,.82)}
+:root[data-skin="winter"][data-theme="dark"] #h-modal{background:rgba(0,0,0,.6)}
+:root[data-skin="winter"][data-theme="dark"] .t-tabs{background:linear-gradient(rgba(13,20,48,.94) 70%,transparent)}
+:root[data-skin="winter"][data-theme="dark"] .home .menu-ico{background:rgba(255,255,255,.08)}
+:root[data-skin="winter"][data-theme="dark"] .mbox-card{background:rgba(30,42,88,.96);color:#eaeeff}
+:root[data-skin="winter"][data-theme="dark"] .mbox-card h3,:root[data-skin="winter"][data-theme="dark"] .mbox-body,:root[data-skin="winter"][data-theme="dark"] .mbox-form .chk{color:#eaeeff}
+:root[data-skin="winter"][data-theme="dark"] .mbox-form label{color:#f2c14e}
+:root[data-skin="winter"][data-theme="dark"] .mbox-body code{background:rgba(255,255,255,.1);color:#eaeeff}
+:root[data-skin="winter"][data-theme="dark"] .text-input{background:rgba(255,255,255,.07);color:#eaeeff}
+:root[data-skin="winter"][data-theme="dark"] .action-pill.dark{background:rgba(255,255,255,.1);color:#eaeeff}
+:root[data-skin="winter"][data-theme="dark"] .t-body .hud-btn{background:rgba(255,255,255,.08);color:#eaeeff}
+:root[data-skin="winter"][data-theme="dark"] .hcard{background:rgba(22,31,68,.94)}
+:root[data-skin="winter"][data-theme="dark"] .hhead{background:rgba(255,255,255,.07)}
+:root[data-skin="winter"][data-theme="dark"] .hscore{background:rgba(255,255,255,.1);color:#eaeeff}
+:root[data-skin="winter"][data-theme="dark"] .gate{background:rgba(255,255,255,.07)}
+:root[data-skin="winter"][data-theme="dark"] .pwbox code{color:#f2c14e}
+:root[data-skin="winter"][data-theme="dark"] .chat-fab{background:linear-gradient(180deg,rgba(30,42,88,.96),rgba(22,31,68,.94))}
+/* El paisaje se oscurece (noche) y la luz de la mañana se apaga */
+:root[data-skin="winter"][data-theme="dark"] #inv-bg .sc,:root[data-skin="winter"][data-theme="dark"] #inv-bg .cn{filter:brightness(.38) saturate(.85)}
+:root[data-skin="winter"][data-theme="dark"] #inv-bg .rays{display:none}
+:root[data-skin="winter"][data-theme="dark"] #inv-bg::after{background:linear-gradient(180deg,rgba(0,0,0,.25) 0,rgba(0,0,0,.12) 40%,rgba(0,0,0,0) 70%)}
+@media (max-width:700px){:root[data-skin="winter"][data-theme="dark"] #lobby{background-size:100% 100%,320% 100%,100% 100%;background-position:0 0,50% 0,0 0}}
+
+/* ---------- Noche navideña: cielo nocturno con luna y estrellas (reemplaza la versión "día oscurecido") ---------- */
+:root[data-skin="winter"][data-theme="dark"]{--nightsky:linear-gradient(180deg,rgba(3,6,28,.88) 0,rgba(10,16,56,.8) 55%,rgba(26,22,72,.68) 100%)}
+:root[data-skin="winter"][data-theme="dark"] #inv-bg .sc{background:var(--nightsky),url(invierno-fondo.svg) 0 0/100% 100% no-repeat;filter:none}
+:root[data-skin="winter"][data-theme="dark"] #inv-bg .sc::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 84% 15%,#fffdf0 0 22px,rgba(255,248,214,.55) 25px,rgba(255,248,214,.18) 62px,rgba(255,248,214,.06) 120px,transparent 190px),radial-gradient(1.6px 1.6px at 43% 11%,#fff,transparent),radial-gradient(1px 1px at 85% 5%,#fff,transparent),radial-gradient(1.3px 1.3px at 70% 8%,#fff,transparent),radial-gradient(2px 2px at 76% 5%,#fff,transparent),radial-gradient(1px 1px at 29% 4%,#fff,transparent),radial-gradient(1px 1px at 57% 28%,#fff,transparent),radial-gradient(2px 2px at 32% 7%,#fff,transparent),radial-gradient(2px 2px at 56% 5%,#fff,transparent),radial-gradient(2px 2px at 17% 16%,#fff,transparent),radial-gradient(2px 2px at 9% 38%,#fff,transparent),radial-gradient(1px 1px at 52% 5%,#fff,transparent),radial-gradient(1px 1px at 7% 37%,#fff,transparent),radial-gradient(1px 1px at 39% 28%,#fff,transparent),radial-gradient(2px 2px at 71% 9%,#fff,transparent),radial-gradient(1px 1px at 41% 37%,#fff,transparent),radial-gradient(2px 2px at 15% 39%,#fff,transparent),radial-gradient(1.3px 1.3px at 83% 14%,#fff,transparent),radial-gradient(1px 1px at 14% 37%,#fff,transparent),radial-gradient(2px 2px at 74% 5%,#fff,transparent),radial-gradient(2px 2px at 28% 33%,#fff,transparent),radial-gradient(1.3px 1.3px at 56% 51%,#fff,transparent),radial-gradient(1.6px 1.6px at 61% 39%,#fff,transparent),radial-gradient(1px 1px at 48% 21%,#fff,transparent),radial-gradient(1px 1px at 25% 46%,#fff,transparent),radial-gradient(1.3px 1.3px at 12% 38%,#fff,transparent),radial-gradient(1.3px 1.3px at 69% 33%,#fff,transparent),radial-gradient(1.3px 1.3px at 95% 30%,#fff,transparent),radial-gradient(1px 1px at 79% 6%,#fff,transparent),radial-gradient(1px 1px at 67% 28%,#fff,transparent),radial-gradient(1px 1px at 98% 23%,#fff,transparent),radial-gradient(1px 1px at 64% 28%,#fff,transparent),radial-gradient(2px 2px at 87% 6%,#fff,transparent),radial-gradient(1.3px 1.3px at 75% 52%,#fff,transparent),radial-gradient(1.3px 1.3px at 45% 46%,#fff,transparent);animation:invStars 5s ease-in-out infinite alternate}
+:root[data-skin="winter"][data-theme="dark"] #inv-bg .cn{filter:brightness(.62) saturate(1.15) contrast(1.05)}
+:root[data-skin="winter"][data-theme="dark"] #inv-bg::after{background:linear-gradient(180deg,rgba(2,4,20,.2) 0,rgba(2,4,20,0) 50%)}
+@keyframes invStars{from{opacity:.7}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){:root[data-skin="winter"][data-theme="dark"] #inv-bg .sc::after{animation:none}}
+:root[data-skin="winter"][data-theme="dark"] #lobby{background:radial-gradient(circle at 84% 15%,#fffdf0 0 22px,rgba(255,248,214,.55) 25px,rgba(255,248,214,.18) 62px,rgba(255,248,214,.06) 120px,transparent 190px),var(--nightsky),url(invierno-copa.svg) 0 0/100% 100% no-repeat,url(invierno-fondo.svg) 0 0/100% 100% no-repeat}
+@media (max-width:700px){:root[data-skin="winter"][data-theme="dark"] #lobby{background-size:100% 100%,100% 100%,320% 100%,100% 100%;background-position:0 0,0 0,50% 0,0 0}}
