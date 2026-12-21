@@ -193,6 +193,7 @@
       document.querySelectorAll("[data-music]").forEach((mb) => { const pk = document.createElement("button"); pk.type = "button"; pk.className = mb.className; pk.setAttribute("data-musicpick", ""); pk.title = "Elegir la música oficial"; pk.textContent = "🎼"; mb.parentNode.insertBefore(pk, mb); });
     });
   }
+  window.axieMusicPaint = () => paint(); // para botones que aparecen después (por ejemplo, el de la ventana de perfil)
   function init() {
     new MutationObserver(() => sync()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-skin"] }); // al cambiar de tema cambia la música general
     sync();

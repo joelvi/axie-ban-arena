@@ -134,7 +134,7 @@
     const s = document.createElement("style"); s.id = "pf-css";
     s.textContent = `.pf-btn{position:relative}.pf-btn.ok::after{content:"";position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid var(--surface,#121a2b)}
 .pf-card{width:min(440px,100%);max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:10px;position:relative}
-.pf-card h3{font:800 1.2rem Montserrat,sans-serif;padding-right:28px}.pf-x{position:absolute;top:10px;right:12px;background:none;border:0;font-size:1.1rem;color:inherit}
+.pf-card h3{font:800 1.2rem Montserrat,sans-serif;padding-right:28px}.pf-x{position:absolute;top:10px;right:12px;background:none;border:0;font-size:1.1rem;color:inherit}.pf-mu{position:absolute;top:6px;right:46px;width:40px;height:40px;border-radius:12px;border:1px solid rgba(128,128,128,.35);background:rgba(128,128,128,.12);font-size:1.15rem;color:inherit;cursor:pointer}
 .pf-why{background:rgba(242,193,78,.12);border:1px solid var(--line,rgba(242,193,78,.3));border-radius:10px;padding:9px 11px;font-size:.9rem;line-height:1.45}
 .pf-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pf-tabs button{padding:9px;border-radius:10px;border:1px solid var(--line,rgba(242,193,78,.3));background:transparent;font-weight:700}
 .pf-tabs button.on{background:var(--gold,#f2c14e);color:var(--on-gold,#0b0f1a)}
@@ -176,7 +176,7 @@
         if (!u || u.isAnonymous || u.uid !== "qzZ5O79UU5eiNfvikWCs6HW0JFm2") return "";
         return '<a class="action-pill dark" style="text-align:center;text-decoration:none" href="admin.html">👑 Panel de administrador supremo</a>';
       };
-      const wrap = (inner) => `<div class="modal-card pf-card"><button type="button" class="pf-x" data-a="x" aria-label="Cerrar">✕</button>${inner}</div>`;
+      const wrap = (inner) => `<div class="modal-card pf-card"><button type="button" class="pf-x" data-a="x" aria-label="Cerrar">✕</button>${window.axieMusicPaint ? '<button type="button" class="pf-mu" data-music aria-label="Música">🔇</button>' : ""}${inner}</div>`;
       const googleBtn = '<div class="pf-or">o</div><button type="button" class="action-pill dark" data-a="g">🔵 Continuar con Google</button>';
       const view = () => {
         if (mode === "me") {
@@ -191,7 +191,7 @@
         }
         return wrap(`<h3>👤 Crea tu perfil</h3>${why ? `<p class="pf-why">${esc(why)}</p>` : '<p class="muted" style="font-size:.88rem;line-height:1.45">Guarda tu progreso en la Sala de la Fama. Es gratis y solo lo haces una vez.</p>'}${tabs}<div class="mbox-form"><label for="pf-u">Usuario</label><input id="pf-u" class="text-input" maxlength="16" autocomplete="username" value="${val("u")}" placeholder="Tu usuario"><small>3 a 16 caracteres: letras, números o _. Tu compañero de duos te buscará con él.</small><label for="pf-p">Contraseña</label><input id="pf-p" type="password" class="text-input" autocomplete="new-password" value="${val("p")}"><label for="pf-e">Email <span style="opacity:.7">(opcional)</span></label><input id="pf-e" type="email" class="text-input" autocomplete="email" value="${val("e")}"><small>Solo sirve para recuperar tu contraseña si la olvidas. Si lo escribes, entrarás con ese email.</small><label for="pf-r">Tu Ronin personal</label><input id="pf-r" class="text-input" autocomplete="off" value="${val("r")}" placeholder="ronin:0x…"><small>Tu cuenta real: ahí se guarda tu progreso en la Sala de la Fama, aunque juegues con una cuenta secundaria. No se puede cambiar después.</small><div id="pf-err" class="pf-err"></div></div><button type="button" class="action-pill gold" data-a="up">Crear mi perfil</button>${googleBtn}`);
       };
-      const paintView = () => { ov.innerHTML = view(); const first = ov.querySelector("input"); if (first && !busy) first.focus(); };
+      const paintView = () => { ov.innerHTML = view(); if (window.axieMusicPaint) window.axieMusicPaint(); const first = ov.querySelector("input"); if (first && !busy) first.focus(); };
       const run = async (fn, okMsg) => {
         if (busy) return; busy = true; ov.querySelectorAll("button").forEach((b) => (b.disabled = true)); note("");
         try { await fn(); if (okMsg) { note(okMsg, true); } else { await new Promise((r) => setTimeout(r, 150)); location.reload(); return; } }
