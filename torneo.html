@@ -4,21 +4,21 @@
   <script>try{var f=localStorage.axieSite,d=document.documentElement,sk=f==="autumn"||f==="winter",t=sk?"light":(f==="light"||f==="dark"?f:(localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")));d.dataset.theme=t;if(sk)d.dataset.skin=f;if(sk||f==="light"||f==="dark")d.dataset.forced="1"}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="favicon.ico?v=172" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=172" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=172" />
+    <link rel="icon" href="favicon.ico?v=173" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=173" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=173" />
   <title>Torneos – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=172" />
-  <link rel="stylesheet" href="torneo.css?v=172" />
-  <link rel="stylesheet" href="otono.css?v=172" />
-  <link rel="stylesheet" href="invierno.css?v=172" />
-  <link rel="stylesheet" href="mascota.css?v=172" />
+  <link rel="stylesheet" href="styles.css?v=173" />
+  <link rel="stylesheet" href="torneo.css?v=173" />
+  <link rel="stylesheet" href="otono.css?v=173" />
+  <link rel="stylesheet" href="invierno.css?v=173" />
+  <link rel="stylesheet" href="mascota.css?v=173" />
 </head>
 <body class="t-body">
   <header class="t-top">
     <a href="index.html" class="hud-btn" data-i18n="pArena">🏠 Menú principal</a>
-    <h1><img class="top-logo" src="favicon.png?v=172" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
+    <h1><img class="top-logo" src="favicon.png?v=173" alt="" /> <span data-i18n="pTitle">Torneos Axie Classic</span></h1>
     <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button><button type="button" id="t-home" class="hud-btn hidden" data-i18n="pAll">← Todos los torneos</button></span>
   </header>
   <p id="t-error" class="t-error hidden"></p>
@@ -35,6 +35,12 @@
       <h3 class="sec-title" data-i18n="pListH">🏆 Torneos</h3>
       <p class="muted" data-i18n="pListP">Cualquiera puede abrir un torneo para ver el progreso, los equipos y los brackets.</p>
       <div id="t-list"><p class="muted" data-i18n="pLoading">Cargando…</p></div>
+    </section>
+    <section class="t-card hidden" id="owner-tools">
+      <h3 class="sec-title">🛠️ Herramientas del administrador supremo</h3>
+      <p class="muted">Solo tú ves esto. Ninguna de las dos cambia datos.</p>
+      <div class="cf-go"><button type="button" id="btn-backup" class="action-pill gold">💾 Descargar respaldo</button>
+      <button type="button" id="btn-check" class="action-pill dark">🩺 Revisar los datos</button></div>
     </section>
     <section class="t-card">
       <h3 class="sec-title" data-i18n="pCreateH">➕ Crear un torneo</h3>
@@ -164,23 +170,24 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="i18n.js?v=172"></script>
-  <script src="music.js?v=172"></script>
-  <script src="firebase-config.js?v=172"></script>
-  <script src="site.js?v=172"></script>
-  <script src="otono.js?v=172"></script>
-  <script src="invierno.js?v=172"></script>
-  <script src="mascota.js?v=172"></script>
+  <script src="i18n.js?v=173"></script>
+  <script src="music.js?v=173"></script>
+  <script src="firebase-config.js?v=173"></script>
+  <script src="site.js?v=173"></script>
+  <script src="otono.js?v=173"></script>
+  <script src="invierno.js?v=173"></script>
+  <script src="mascota.js?v=173"></script>
   <script>window.SFX_NOCLICK = true;</script>
-  <script src="sfx.js?v=172"></script>
-  <script src="logros.js?v=172"></script>
-  <script src="h2h.js?v=172"></script>
-  <script src="perfil.js?v=172"></script>
-  <script src="baul.js?v=172"></script>
-  <script src="nuevo.js?v=172"></script>
-  <script src="chatg.js?v=172"></script>
-  <script src="series.js?v=172"></script>
-  <script src="fiesta.js?v=172"></script>
-  <script src="torneo.js?v=172"></script>
+  <script src="sfx.js?v=173"></script>
+  <script src="logros.js?v=173"></script>
+  <script src="h2h.js?v=173"></script>
+  <script src="perfil.js?v=173"></script>
+  <script src="baul.js?v=173"></script>
+  <script src="nuevo.js?v=173"></script>
+  <script src="chatg.js?v=173"></script>
+  <script src="series.js?v=173"></script>
+  <script src="fiesta.js?v=173"></script>
+  <script src="duenio.js?v=173"></script>
+  <script src="torneo.js?v=173"></script>
 </body>
 </html>

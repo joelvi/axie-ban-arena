@@ -76,6 +76,15 @@ const nrm = (w) => String(w || "").trim().toLowerCase().replace(/^ronin:/, "0x")
 let nameFilled = false, orgInfo = null, lastNums = {}, isOwner = false, lastList = null, autoBusy = false, lastAuto = "", lastCheck = 0;
 const REVERT_MS = 24 * 3600 * 1000; // ventana para revertir un resultado
 const closed = () => !!T.meta && (T.meta.status === "cancelado" || T.meta.status === "final");
+// ---------- Avisos a Discord (opcional): solo si AVISOS_URL tiene la dirección de tu Worker ----------
+const AV = { tid: "", st: undefined, win: undefined };
+function avisar(tipo, mid) {
+  try {
+    const u = typeof AVISOS_URL !== "undefined" && AVISOS_URL, cu = firebase.auth().currentUser;
+    if (!u || !cu || !staffRole() || !tid || (T.meta && (T.meta.test || T.meta.hidden))) return; // solo la administración avisa, así no se repite
+    cu.getIdToken().then((tok) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ tipo, tid, mid: mid || "" }) }).catch(() => {})).catch(() => {});
+  } catch (e) { /* los avisos nunca deben romper el torneo */ }
+}
 const staff = () => (me.admin || me.helper || isOwner) && !closed();
 const manager = () => (me.admin || isOwner) && !!T.meta && !closed() && T.meta.status !== "final";
 const rawName = (s) => `#${s} ${(T.players[s] || {}).name || "sin nombre"}`;
@@ -144,8 +153,11 @@ function renderCreate() {
   $("create-lock").classList.toggle("hidden", ok);
   if (ok && !$("c-admin").dataset.set) { $("c-admin").dataset.set = "1"; if (!$("c-admin").value) $("c-admin").value = ((window.Perfil && Perfil.name()) || (orgInfo && orgInfo.name) || "").slice(0, 20); }
   $("btn-create-test").classList.toggle("hidden", !isOwner);
+  $("owner-tools").classList.toggle("hidden", !isOwner);
   $("create-who").textContent = isOwner ? "Administrador supremo" : orgInfo ? `Administrador: ${orgInfo.name}` : "";
 }
+$("btn-backup").addEventListener("click", () => window.Duenio && Duenio.backup(db));
+$("btn-check").addEventListener("click", () => window.Duenio && Duenio.check(db));
 async function loadOrg() { try { orgInfo = await Org.current(); } catch (e) { orgInfo = null; } renderCreate(); }
 $("btn-org").addEventListener("click", async () => {
   const r = await Org.enter($("org-in").value);
@@ -441,11 +453,13 @@ async function openTourney(id) {
   } catch (e) { /* sin almacenamiento */ }
   $("v-home").classList.add("hidden"); $("v-t").classList.remove("hidden"); $("t-home").classList.remove("hidden");
   if (window.Fiesta) Fiesta.watch(db, id, () => me.slot);
-  db.ref("tlist/" + id).on("value", (s) => { T.meta = s.val(); if (!T.meta) { showErr("Ese torneo no existe."); return; } if (T.meta.hidden && !isOwner) { showErr("Este torneo no está disponible."); return; } if (T.meta.hidden) $("t-error").classList.add("hidden"); syncPrivate(); render(); }, showErr);
+  AV.tid = id; AV.st = undefined; AV.win = undefined;
+  db.ref("tlist/" + id).on("value", (s) => { T.meta = s.val(); if (!T.meta) { showErr("Ese torneo no existe."); return; } if (T.meta.hidden && !isOwner) { showErr("Este torneo no está disponible."); return; } if (T.meta.hidden) $("t-error").classList.add("hidden"); { const st = T.meta.status; if (AV.st !== undefined && AV.st !== "progreso" && st === "progreso") avisar("inicio"); AV.st = st; } syncPrivate(); render(); }, showErr);
   ["players", "draw", "bracket", "presence", "edits", "released"].forEach((k) => db.ref(`${base()}/${k}`).on("value", (s) => {
     T[k] = s.val() || (k === "players" || k === "presence" || k === "edits" ? {} : null);
     if (k === "players") { playersLoaded = true; recheck(); }
     if (k === "bracket" && T.bracket && (me.slot || staffRole())) Object.entries(T.bracket).forEach(([mid, x]) => { if (x.va && x.vb && !x.winner) Series.apply(db, tid, mid).catch(() => {}); });
+    if (k === "bracket") { const cur = {}; Object.values(T.bracket || {}).forEach((x) => { if (x && x.winner) cur[x.id] = 1; }); if (AV.win) Object.keys(cur).forEach((mid) => { if (!AV.win[mid]) avisar("serie", mid); }); AV.win = cur; }
     if (k === "released") syncPrivate();
     if (k === "edits") loadMySec();
     render(k === "presence" ? 2500 : 0);

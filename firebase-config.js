@@ -13,3 +13,6 @@ const APPCHECK_SITE_KEY = "6LfkykYuAAAAAFIWK_t1EW9KLJyMy-9a4p1zJqZ-";
 
 // Dirección de tu Worker de Cloudflare que trae los Axies de una Ronin (ver «Cloudflare - Cargar Axies por Ronin.md»). Vacío = función apagada.
 const AXIE_PROXY = "https://axie-ronin.joelvimartinez59.workers.dev";
+
+// Dirección de tu Worker de Cloudflare que manda avisos a Discord (ver «Cloudflare - Avisos de Discord.md»). Vacío = sin avisos.
+const AVISOS_URL = "";
