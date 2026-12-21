@@ -4,22 +4,22 @@
   <script>try{var f=localStorage.axieSite,d=document.documentElement,sk=f==="autumn"||f==="winter",t=sk?"light":(f==="light"||f==="dark"?f:(localStorage.axieTheme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")));d.dataset.theme=t;if(sk)d.dataset.skin=f;if(sk||f==="light"||f==="dark")d.dataset.forced="1"}catch(e){}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="favicon.ico?v=175" sizes="any" />
-  <link rel="icon" type="image/png" href="favicon.png?v=175" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=175" />
+  <link rel="icon" href="favicon.ico?v=177" sizes="any" />
+  <link rel="icon" type="image/png" href="favicon.png?v=177" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=177" />
   <title>Sala de la Fama – Axie Classic</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=175" />
-  <link rel="stylesheet" href="torneo.css?v=175" />
-  <link rel="stylesheet" href="hall.css?v=175" />
-  <link rel="stylesheet" href="otono.css?v=175" />
-  <link rel="stylesheet" href="invierno.css?v=175" />
-  <link rel="stylesheet" href="mascota.css?v=175" />
+  <link rel="stylesheet" href="styles.css?v=177" />
+  <link rel="stylesheet" href="torneo.css?v=177" />
+  <link rel="stylesheet" href="hall.css?v=177" />
+  <link rel="stylesheet" href="otono.css?v=177" />
+  <link rel="stylesheet" href="invierno.css?v=177" />
+  <link rel="stylesheet" href="mascota.css?v=177" />
 </head>
 <body class="t-body hall-body">
   <header class="t-top">
-    <a href="index.html" class="hud-btn">🏠 Menú principal</a>
-    <h1><img class="top-logo" src="favicon.png?v=175" alt="" /> <span>Sala de la Fama</span></h1>
+    <a href="index.html" class="hud-btn" data-i18n="hMenu">🏠 Menú principal</a>
+    <h1><img class="top-logo" src="favicon.png?v=177" alt="" /> <span data-i18n="hallT">Sala de la Fama</span></h1>
     <span class="top-act"><button type="button" class="hud-btn" data-theme-toggle>☀️</button></span>
   </header>
   <p id="h-error" class="t-error hidden"></p>
@@ -33,83 +33,61 @@
         <svg viewBox="0 0 120 120"><defs><linearGradient id="htg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#f2c14e"/><stop offset="1" stop-color="#b9770e"/></linearGradient></defs>
           <path d="M34 14h52v28c0 18-12 30-26 30S34 60 34 42z" fill="url(#htg)"/><path d="M34 24H16c0 22 8 32 22 34M86 24h18c0 22-8 32-22 34" fill="none" stroke="url(#htg)" stroke-width="7" stroke-linecap="round"/><rect x="54" y="70" width="12" height="18" fill="url(#htg)"/><rect x="38" y="88" width="44" height="12" rx="5" fill="url(#htg)"/><rect x="30" y="100" width="60" height="9" rx="4" fill="#8a5a0b"/><path d="M44 22v22c0 8 4 14 9 17" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/></svg>
       </div>
-      <h2 class="hero-title">Sala de la Fama</h2>
-      <p class="hero-sub">Los gladiadores de la comunidad: puntos, títulos y logros ganados en cada torneo.</p>
+      <h2 class="hero-title" data-i18n="hallT">Sala de la Fama</h2>
+      <p class="hero-sub" data-i18n="hHeroSub">Los gladiadores de la comunidad: puntos, títulos y logros ganados en cada torneo.</p>
       <div class="hero-stats" id="h-stats"></div>
     </section>
 
     <nav class="h-tabs h-mode" id="h-mode" aria-label="Individual o duos">
-      <button type="button" class="on" data-md="solo">🧍 Individual</button>
-      <button type="button" data-md="duo">👥 Duos</button>
+      <button type="button" class="on" data-md="solo" data-i18n="hSolo">🧍 Individual</button>
+      <button type="button" data-md="duo" data-i18n="hDuo">👥 Duos</button>
     </nav>
     <nav class="h-tabs" id="h-tabs" aria-label="Clasificación">
-      <button type="button" class="on" data-f="all">🏛️ General</button>
-      <button type="button" data-f="classic">⚔️ Clásicos (8 y 16)</button>
-      <button type="button" data-f="gran">👑 Gran Clásico (16)</button>
+      <button type="button" class="on" data-f="all" data-i18n="hAll">🏛️ General</button>
+      <button type="button" data-f="classic" data-i18n="hClassic">⚔️ Clásicos (8 y 16)</button>
+      <button type="button" data-f="gran" data-i18n="hGran">👑 Gran Clásico (16)</button>
     </nav>
 
     <details class="how" id="h-how">
-      <summary>ℹ️ ¿Cómo se puntúa y se ganan los logros?</summary>
+      <summary data-i18n="hHowSum">ℹ️ ¿Cómo se puntúa y se ganan los logros?</summary>
       <div class="how-body">
-        <h3>1 · Cada serie ganada suma puntos</h3>
-        <p>Cuanto más lejos llegas, más vale cada victoria:</p>
-        <ul>
-          <li><b>Winners:</b> 10 + 5 por cada ronda. Ronda 1 = <b>15</b> · Semifinal = <b>20</b> · Final de Winners = <b>25</b> (en torneos de 16 hay una ronda más: 30).</li>
-          <li><b>Losers:</b> 10 + 3 por cada ronda. Ronda 1 = <b>10</b> · Ronda 2 = <b>13</b> · Ronda 3 = <b>16</b> · Ronda 4 = <b>19</b> · y así sigue.</li>
-          <li><b>Gran Final:</b> el escalón más alto: <b>30</b> en torneos de 8 y <b>35</b> en torneos de 16.</li>
-        </ul>
-        <h3>2 · Cada partida ganada también suma</h3>
-        <p>Dentro de una serie, cada partida que ganas suma <b>+3</b>, aunque pierdas la serie. Así quien pelea y se lleva alguna partida también puntúa.</p>
-        <h3>3 · Sin derrotas, más puntos</h3>
-        <p>Mientras no hayas perdido ninguna serie (y hayas ganado al menos una) sumas <b>+20</b>. Si pierdes una, ese bonus se quita.</p>
-        <h3>4 · Bonus por puesto</h3>
-        <p>Se suma en cuanto lo tienes asegurado, sin esperar a que termine el torneo:</p>
-        <ul>
-          <li>Campeón <b>+100</b> · 2.º (finalista) <b>+75</b> · 3.º <b>+50</b> · 4.º <b>+25</b></li>
-          <li>Estar ya en la final de Winners o en la final de Losers asegura al menos el 3.º. Estar en la ronda anterior de Losers asegura al menos el 4.º.</li>
-        </ul>
-        <h3>5 · Según el tipo de torneo</h3>
-        <ul>
-          <li>⚔️ <b>Clásico</b> (8 participantes, mejor de 5): puntos normales, como se explica arriba.</li>
-          <li>👑 <b>Gran Clásico</b> (16 participantes, mejor de 5, final mejor de 7): <b>×1,5</b>. Es el torneo más importante.</li>
-          <li>🤝 <b>Amistoso</b> (4 o 6 participantes, o series más cortas): puntos muy bajos y aparte. Serie ganada <b>2</b>, partida ganada <b>1</b>, sin bonos de puesto ni de invicto. Cuentan para el historial y los logros normales, pero nunca para los logros de <i>Invicto</i> ni <i>Perfección</i>.</li>
-        </ul>
-        <h3>Ejemplo</h3>
-        <p>En un Clásico de 8, un duo invicto que gana R1, semifinal y final de Winners y espera en la Gran Final suma: (15 + 20 + 25) de series + 20 sin derrotas + 75 de finalista = 155, más 3 por cada partida ganada (9 partidas = 27), total <b>182 puntos</b>.</p>
-        <h3>Duos y requisitos</h3>
-        <ul>
-          <li>En duos los puntos y logros son de la pareja. Quien juega solo en un torneo de duos cuenta como un duo de una persona.</li>
-          <li>Para sumar hace falta tener perfil con tu Ronin personal (en duos, los dos).</li>
-          <li>Cada persona se reconoce por su <b>Ronin personal</b>. Si juegas con una cuenta secundaria, tu progreso se queda en tu perfil, no en esa cuenta. Si cambias de compañero, empiezas un duo nuevo con su propio récord.</li>
-          <li>Los torneos de prueba o anteriores a los perfiles no cuentan.</li>
-        </ul>
-        <h3>Logros</h3>
-        <p>Se desbloquean <b>durante</b> el torneo, al terminar la serie que los cumple, y te llega un aviso. Los que ya tienes no se repiten, salvo los que cuentan veces (×2, ×3…). Toca un logro en la campana 🔔 o en tu perfil para ver cómo se gana.</p>
+        <div data-i18n-html="hHow0"><h3>1 · Cada serie ganada suma puntos</h3><p>Cuanto más lejos llegas, más vale cada victoria:</p><ul><li><b>Winners:</b> 10 + 5 por cada ronda. Ronda 1 = <b>15</b> · Semifinal = <b>20</b> · Final de Winners = <b>25</b> (en torneos de 16 hay una ronda más: 30).</li><li><b>Losers:</b> 10 + 3 por cada ronda. Ronda 1 = <b>10</b> · Ronda 2 = <b>13</b> · Ronda 3 = <b>16</b> · Ronda 4 = <b>19</b> · y así sigue.</li><li><b>Gran Final:</b> el escalón más alto: <b>30</b> en torneos de 8 y <b>35</b> en torneos de 16.</li></ul></div>
+        <div data-i18n-html="hHow1"><h3>2 · Cada partida ganada también suma</h3><p>Dentro de una serie, cada partida que ganas suma <b>+3</b>, aunque pierdas la serie. Así quien pelea y se lleva alguna partida también puntúa.</p></div>
+        <div data-i18n-html="hHow2"><h3>3 · Sin derrotas, más puntos</h3><p>Mientras no hayas perdido ninguna serie (y hayas ganado al menos una) sumas <b>+20</b>. Si pierdes una, ese bonus se quita.</p></div>
+        <div data-i18n-html="hHow3"><h3>4 · Bonus por puesto</h3><p>Se suma en cuanto lo tienes asegurado, sin esperar a que termine el torneo:</p><ul><li>Campeón <b>+100</b> · 2.º (finalista) <b>+75</b> · 3.º <b>+50</b> · 4.º <b>+25</b></li><li>Estar ya en la final de Winners o en la final de Losers asegura al menos el 3.º. Estar en la ronda anterior de Losers asegura al menos el 4.º.</li></ul></div>
+        <div data-i18n-html="hHow4"><h3>5 · Según el tipo de torneo</h3><ul><li>⚔️ <b>Clásico</b> (8 participantes, mejor de 5): puntos normales, como se explica arriba.</li><li>👑 <b>Gran Clásico</b> (16 participantes, mejor de 5, final mejor de 7): <b>×1,5</b>. Es el torneo más importante.</li><li>🤝 <b>Amistoso</b> (4 o 6 participantes, o series más cortas): puntos muy bajos y aparte. Serie ganada <b>2</b>, partida ganada <b>1</b>, sin bonos de puesto ni de invicto. Cuentan para el historial y los logros normales, pero nunca para los logros de <i>Invicto</i> ni <i>Perfección</i>.</li></ul></div>
+        <div data-i18n-html="hHow5"><h3>Ejemplo</h3><p>En un Clásico de 8, un duo invicto que gana R1, semifinal y final de Winners y espera en la Gran Final suma: (15 + 20 + 25) de series + 20 sin derrotas + 75 de finalista = 155, más 3 por cada partida ganada (9 partidas = 27), total <b>182 puntos</b>.</p></div>
+        <div data-i18n-html="hHow6"><h3>Duos y requisitos</h3><ul><li>En duos los puntos y logros son de los dos. Quien juega solo en un torneo de duos cuenta como un duo de una persona.</li><li>Para sumar hace falta tener perfil con tu Ronin personal (en duos, los dos).</li><li>Cada persona se reconoce por su <b>Ronin personal</b>. Si juegas con una cuenta secundaria, tu progreso se queda en tu perfil, no en esa cuenta. Si cambias de compañero, empiezas un duo nuevo con su propio récord.</li><li>Los torneos de prueba o anteriores a los perfiles no cuentan.</li></ul></div>
+        <div data-i18n-html="hHow7"><h3>Logros</h3><p>Se desbloquean <b>durante</b> el torneo, al terminar la serie que los cumple, y te llega un aviso. Los que ya tienes no se repiten, salvo los que cuentan veces (×2, ×3…). Toca un logro en la campana 🔔 o en tu perfil para ver cómo se gana.</p></div>
       </div>
     </details>
 
     <section id="h-podium" class="podium" aria-label="Podio"></section>
     <section id="h-rank" class="rank"></section>
 
+    <section class="h-block hidden" id="h-rec">
+      <h3 class="h-h3" data-i18n="hRecT">📌 Récords</h3>
+      <div id="h-recs" class="recs"></div>
+    </section>
     <section class="h-block">
-      <h3 class="h-h3">🏆 Campeones de los torneos</h3>
+      <h3 class="h-h3" data-i18n="hChT">🏆 Campeones de los torneos</h3>
       <div id="h-champs" class="champs"></div>
     </section>
 
     <section class="h-block" id="h-h2h">
-      <h3 class="h-h3">⚔️ Cara a cara</h3>
-      <p class="muted">Elige dos jugadores (o dos duos): verás el porcentaje de victorias entre ellos, quién ganó cada serie y, al tocarla, con qué equipo.</p>
+      <h3 class="h-h3" data-i18n="hH2hT">⚔️ Cara a cara</h3>
+      <p class="muted" data-i18n="hH2hP">Elige dos jugadores (o dos duos): verás el porcentaje de victorias entre ellos, quién ganó cada serie y, al tocarla, con qué equipo.</p>
       <div class="h2h-pick">
-        <label><span>Jugador 1</span><select id="h2h-a" class="text-input" aria-label="Jugador 1"></select></label>
+        <label><span data-i18n="hP1">Jugador 1</span><select id="h2h-a" class="text-input" aria-label="Jugador 1"></select></label>
         <div class="vs"><b>VS</b><button type="button" class="h2h-swap" id="h2h-swap" title="Intercambiar" aria-label="Intercambiar">⇄</button></div>
-        <label><span>Jugador 2</span><select id="h2h-b" class="text-input" aria-label="Jugador 2"></select></label>
+        <label><span data-i18n="hP2">Jugador 2</span><select id="h2h-b" class="text-input" aria-label="Jugador 2"></select></label>
       </div>
       <div id="h2h-hot" class="h2h-hot"></div>
       <div id="h2h-out" class="h2h-box"></div>
     </section>
 
     <section class="h-block" id="h-achsec">
-      <div class="h-h3row"><h3 class="h-h3">🎖️ Catálogo de logros</h3>
+      <div class="h-h3row"><h3 class="h-h3" data-i18n="hAchT">🎖️ Catálogo de logros</h3>
         <div class="rar-filter" id="h-rarf"></div></div>
       <p class="muted" id="h-mine"></p>
       <div id="h-ach" class="ach-grid"></div>
@@ -123,19 +101,20 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="music.js?v=175"></script>
-  <script src="firebase-config.js?v=175"></script>
-  <script src="site.js?v=175"></script>
-  <script src="otono.js?v=175"></script>
-  <script src="invierno.js?v=175"></script>
-  <script src="mascota.js?v=175"></script>
-  <script src="perfil.js?v=175"></script>
-  <script src="baul.js?v=175"></script>
-  <script src="nuevo.js?v=175"></script>
-  <script src="chatg.js?v=175"></script>
-  <script src="sfx.js?v=175"></script>
-  <script src="logros.js?v=175"></script>
-  <script src="h2h.js?v=175"></script>
-  <script src="hall.js?v=175"></script>
+  <script src="i18n.js?v=177"></script>
+  <script src="music.js?v=177"></script>
+  <script src="firebase-config.js?v=177"></script>
+  <script src="site.js?v=177"></script>
+  <script src="otono.js?v=177"></script>
+  <script src="invierno.js?v=177"></script>
+  <script src="mascota.js?v=177"></script>
+  <script src="perfil.js?v=177"></script>
+  <script src="baul.js?v=177"></script>
+  <script src="nuevo.js?v=177"></script>
+  <script src="chatg.js?v=177"></script>
+  <script src="sfx.js?v=177"></script>
+  <script src="logros.js?v=177"></script>
+  <script src="h2h.js?v=177"></script>
+  <script src="hall.js?v=177"></script>
 </body>
 </html>

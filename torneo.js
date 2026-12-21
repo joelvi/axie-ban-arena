@@ -853,6 +853,8 @@ function renderPlayers() {
     const p = T.players[i], st = !p || !(p.joined || p.name) ? "vac" : p.ready ? "ok" : "wip", own = i === me.slot;
     h += `<article id="pl-${i}" class="pcard ${st}${own ? " mine" : ""}${cls}"><header><span class="num">${i}</span>${avOf(i, "md")}<h3>${p && p.name ? esc(p.name) : "Vacante"}</h3><span class="pill">${{ vac: "Vacante", wip: "Preparando…", ok: "Listo" }[st]}${p && p.alert ? " · ⚠️ revisión" : ""}</span><small>${own ? "Tú" : claimed(i) ? "🔐" : ""}</small></header>`;
     h += extra;
+    { const acL = (w, k) => (/^0x[a-f0-9]{40}$/i.test(String(w || "")) ? `<a class="ac-link" href="https://axieclassic.com/profile/${String(w).toLowerCase()}" target="_blank" rel="noopener noreferrer">${tt(k)}</a>` : ""); // abre el perfil público del jugador (sus últimas repeticiones) en otra pestaña
+      const ls = acL(T.pw[i], "acLink") + (isDuo() ? acL(T.pw2[i], "acLink2") : ""); if (ls) h += `<div class="ac-links">${ls}</div>`; }
     if (isDuo() && T.pn2[i]) h += `<p class="duo-with">👥 Duo</p>`;
     else if (isDuo() && p && p.ready) h += `<p class="duo-with">🙋 Juega solo</p>`;
     if (st !== "vac") {
