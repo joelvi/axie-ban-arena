@@ -113,7 +113,7 @@
     lTitle: ["Modo local", "Local mode", "Local mode"],
     lDesc: ["Una sola pantalla y una persona maneja todo. Una cortina de privacidad tapa el baneo secreto.", "One screen and one person runs everything. A privacy curtain hides the secret ban.", "Isang screen at isang tao ang nagpapatakbo ng lahat. Tinatakpan ng privacy curtain ang lihim na ban."],
     lPlay: ["Jugar local", "Play local", "Maglaro nang local"],
-    aTitle: ["Acceder como administrador", "Sign in as administrator", "Mag-sign in bilang administrator"],
+    aTitle: ["Acceder como administrador de torneos", "Sign in as tournament administrator", "Mag-sign in bilang administrator ng torneo"],
     aState: ["Con un código de administrador puedes crear y dirigir torneos.", "With an administrator code you can create and run tournaments.", "Gamit ang administrator code, maaari kang gumawa at magpatakbo ng mga torneo."],
     aStateOn: ["✅ Acceso activo: {n}. Ya puedes crear y administrar torneos.", "✅ Access active: {n}. You can now create and manage tournaments.", "✅ Aktibo ang access: {n}. Maaari ka nang gumawa at mamahala ng mga torneo."],
     aPh: ["Código de administrador", "Administrator code", "Administrator code"],
